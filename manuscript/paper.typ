@@ -4,7 +4,7 @@
 // bin/emit-manifest generates from provenance.db. Nothing is typed in by
 // hand, so the text cannot drift from the data. `make verify` checks this.
 
-#import "prov.typ": metric, verified-fig, allow-datasets, paper, manifest, short
+#import "prov.typ": metric, verified-fig, allow-datasets, claim, literal, paper, manifest, short
 
 #show: paper.with(
   title: [Linear drift in a three-sensor array: a reproducible worked example],
@@ -56,7 +56,10 @@ deviation of #metric("sd") a.u. The fitted pooled model is
 $ hat(y) = #metric("intercept", math: true) + #metric("slope", math: true) dot t, $
 
 which explains $R^2 = #metric("r_squared", math: true)$ of the variance. @fig:trend shows
-that the three sensors drift in the same direction at different rates.
+that #claim("slope_alpha > 0 and slope_beta > 0 and slope_gamma > 0")[the three
+sensors drift in the same direction], at #metric("slope_alpha"),
+#metric("slope_beta") and #metric("slope_gamma") a.u. per day for alpha, beta
+and gamma respectively.
 
 #verified-fig(
   "fig1",
@@ -66,13 +69,15 @@ that the three sensors drift in the same direction at different rates.
   alt: "Line chart of daily mean readings for sensors alpha, beta and gamma over 14 days, all rising.",
 ) <fig:trend>
 
-@fig:spread shows the distribution of individual readings per sensor; gamma,
-which drifts fastest, spans the widest range.
+@fig:spread shows the distribution of individual readings per sensor;
+#claim("slope_gamma > slope_alpha and slope_gamma > slope_beta")[gamma, which
+drifts fastest,] #claim("range_gamma > range_alpha and range_gamma > range_beta")[spans
+the widest range] (#metric("range_gamma") a.u.).
 
 #verified-fig(
   "fig2",
   [Distribution of all readings per sensor (box: interquartile range; line:
-   median; whiskers: 1.5 IQR).],
+   median; whiskers: #literal[1.5] IQR).],
   width: 80%,
   alt: "Box plots of all readings for sensors alpha, beta and gamma.",
 ) <fig:spread>
@@ -80,7 +85,7 @@ which drifts fastest, spans the widest range.
 = Reproducibility statement
 
 This document was compiled from the provenance manifest with DAG root
-#raw(short(manifest.dag_root, n: 16)) (#manifest.hash_algo). The figure is
+#raw(short(manifest.dag_root, n: 16)) (#raw(manifest.hash_algo)). @fig:trend is
 loaded from the content-addressed object with hash
 #raw(short(manifest.artifacts.fig1.hash, n: 16)), produced by action
 #raw(short(manifest.artifacts.fig1.action_hash, n: 16)). Running

@@ -9,7 +9,16 @@
 //   #verified-fig("fig1", [Caption])     figure from a CAS-pinned image
 //                                        (SVG, PNG, JPEG, GIF, WebP or PDF)
 //   #allow-datasets("a", "b")            permit citations from several datasets
-//   #show: paper.with(title: ..., ...)   document template
+//   #claim("slope > 0")[it rises]        a sentence backed by a test on metrics
+//   #literal[1.5]                        a deliberate constant (exempt from the lint)
+//   #show: paper.with(title: ..., ...)   document template (applies the lint)
+//
+// Number lint: inside the template, every number in the text records a
+// <prov-bare> marker unless it comes from #metric(), #literal[], generated
+// numbering (headings, equations, figures, lists), a reference, or raw/code.
+// In equations, integers (exponents, constants) pass and decimals are
+// flagged. verify-manuscript fails on <prov-bare> markers (PROV_LINT=warn
+// reports them only, PROV_LINT=off skips the lint).
 //
 // The same source compiles to PDF (paged) and HTML (--features html). In HTML
 // the citations carry data-* attributes holding their hashes.
@@ -17,6 +26,48 @@
 #let manifest = json("/build/provenance.json")
 
 #let short(h, n: 12) = if h == none or h == "" { "—" } else { h.slice(0, n) }
+
+// --- Number lint ------------------------------------------------------------
+#let _exempt = state("prov-lint-exempt", 0)
+#let _in-math = state("prov-lint-math", 0)
+#let _NUM = regex("\d+(?:[.,]\d+)*")
+
+// Content whose digits are not prose numbers (values, numbering, hashes).
+#let _quiet(body) = {
+  _exempt.update(n => n + 1)
+  body
+  _exempt.update(n => n - 1)
+}
+
+// A deliberate constant in the prose, e.g. "whiskers at #literal[1.5] IQR".
+// Recorded as <prov-literal> so reviewers can list every exemption.
+#let literal(body) = {
+  [#metadata((text: if type(body) == str { body } else { repr(body) }))<prov-literal>]
+  _quiet(body)
+}
+
+#let lint-numbers(body) = {
+  show raw: it => _quiet(it)
+  show ref: it => _quiet(it)
+  show math.equation: it => {
+    _in-math.update(n => n + 1)
+    it
+    _in-math.update(n => n - 1)
+  }
+  show _NUM: it => context {
+    if _exempt.get() > 0 or (_in-math.get() > 0 and not it.text.contains(".")) {
+      it
+    } else {
+      [#metadata((text: it.text, page: here().page()))<prov-bare>]
+      it
+    }
+  }
+  [#metadata(true)<prov-lint-active>]
+  body
+}
+
+// Numbering patterns that do not trip the lint.
+#let _numbering(pattern) = (..n) => _quiet(numbering(pattern, ..n))
 
 // The marker verify-manuscript collects. `ref` names the manifest artifact
 // whose hash is cited (for metrics: the TSV the value came from).
@@ -38,13 +89,13 @@
   [#metadata((keys: keys.pos()))<prov-datasets>]
 }
 
-#let _badge(hash) = context {
+#let _badge(hash) = _quiet(context {
   if target() == "html" {
     html.elem("code", attrs: ("class": "prov-hash", "title": hash), "#" + short(hash))
   } else {
     text(size: 0.78em, fill: luma(90), raw("#" + short(hash)))
   }
-}
+})
 
 // Inline scalar metric, e.g. `#metric("slope")`. Inside an equation, pass
 // `math: true`: the <prov-ref> marker is still emitted, but HTML gets a plain
@@ -52,7 +103,7 @@
 #let metric(key, field: "value", math: false) = {
   let m = manifest.metrics.at(key, default: none)
   assert(m != none, message: "prov: unknown metric '" + key + "' (not in build/provenance.json)")
-  let v = str(m.at(field))
+  let v = _quiet(str(m.at(field)))
   _marker("metric", key, m.source, m)
   context if target() == "html" and not math {
     html.elem("span", attrs: (
@@ -65,6 +116,46 @@
     ), v)
   } else {
     v
+  }
+}
+
+// --- Claims -----------------------------------------------------------------
+// A sentence backed by a test on metrics, e.g.
+//   #claim("slope_gamma > slope_alpha and slope_gamma > slope_beta")[gamma drifts fastest]
+// `expr` is Typst code evaluated with every numeric metric in scope as a
+// float (keys with '.' are not usable). It must name at least one metric and
+// yield a boolean. Each named metric is cited (<prov-ref>), so the gate checks
+// its provenance, and verify-manuscript fails when the claim is false.
+#let _numeric = regex("^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$")
+
+#let claim(expr, body) = {
+  assert(type(expr) == str, message: "prov: claim expects its test as a string, e.g. \"slope > 0\"")
+  let scope = (:)
+  for (k, m) in manifest.metrics {
+    if not k.contains(".") and m.value.match(_numeric) != none { scope.insert(k, float(m.value)) }
+  }
+  let used = scope.keys().filter(k => expr.match(regex("(^|[^A-Za-z0-9_-])" + k + "($|[^A-Za-z0-9_-])")) != none)
+  assert(used.len() > 0, message: "prov: claim \"" + expr + "\" names no numeric metric")
+  let holds = eval(expr, scope: scope)
+  assert(type(holds) == bool, message: "prov: claim \"" + expr + "\" is not a boolean test")
+  for k in used {
+    let m = manifest.metrics.at(k)
+    _marker("metric", k, m.source, m)
+  }
+  [#metadata((
+    expr: expr,
+    holds: holds,
+    values: used.map(k => k + "=" + manifest.metrics.at(k).value).join(", "),
+  ))<prov-claim>]
+  context if target() == "html" {
+    html.elem("span", attrs: (
+      "class": "prov-claim",
+      "data-expr": expr,
+      "data-holds": if holds { "true" } else { "false" },
+      "title": "claim: " + expr,
+    ), body)
+  } else {
+    body
   }
 }
 
@@ -111,8 +202,12 @@
 // Document template.
 #let paper(title: none, authors: (), abstract: none, body) = {
   set document(title: title, author: authors, date: none)
-  set heading(numbering: "1.")
-  set math.equation(numbering: "(1)")
+  set heading(numbering: _numbering("1."))
+  set math.equation(numbering: _numbering("(1)"))
+  set figure(numbering: _numbering("1"))
+  set enum(numbering: _numbering("1."))
+  let abstract = if abstract != none { lint-numbers(abstract) }
+  let body = lint-numbers(body)
   let dag = manifest.dag_root
   let byline = authors.join(", ")
 

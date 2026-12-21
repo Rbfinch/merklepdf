@@ -195,6 +195,51 @@ Then cite it in the paper with `#verified-fig("fig2", [Caption]) <fig:spread>`.
   manifest on the next `make`. `make manifest` re-emits the manifest from the
   current refs without rebuilding anything.
 
+## Guarding the prose: number lint and claims
+
+Provenance proves where a cited value came from. It cannot stop text that
+bypasses the citation helpers. Two checks in `make verify` narrow that gap,
+which matters most when a draft is written or edited by an AI model.
+
+* **Number lint.** The paper template marks every number in the text. A
+  number is fine if it comes from `#metric()`, from generated numbering
+  (headings, equations, figures, lists, references) or from raw/code. A
+  deliberate constant wrapped in `#literal[1.5]` is also fine; literals are
+  counted in the verify summary so a reviewer can audit them. In equations,
+  integers pass (exponents, small constants) and decimals are flagged, so a
+  hand-typed `$ y = 12.19 + ... $` fails. Anything else fails the gate:
+
+  ```
+  verify: FAIL: bare number on page 1: 14.79
+  verify:   cite it with #metric(), back it with #claim(), or mark a deliberate constant with #literal[]
+  ```
+
+  `PROV_LINT=warn make verify` only reports, and `PROV_LINT=off` skips the
+  lint. Numbers written as words ("three sensors") are not checked.
+* **Checkable claims.** `#claim("expr")[sentence]` attaches a test to a
+  qualitative sentence. `expr` is Typst code evaluated with every numeric
+  metric in scope as a float:
+
+  ```typst
+  #claim("slope_gamma > slope_alpha and slope_gamma > slope_beta")[gamma drifts fastest]
+  ```
+
+  The test must name at least one metric and return a boolean, or the paper
+  does not compile. The metrics it names are cited, so their provenance goes
+  through the same gate. `make verify` fails when a claim is false:
+
+  ```
+  verify: FAIL: claim does not hold: slope_alpha > slope_gamma  (slope_alpha=0.347, slope_gamma=0.496)
+  ```
+
+  In HTML a claim becomes `<span class="prov-claim" data-expr=… data-holds=…>`.
+  Claims usually need metrics that exist only to back them, such as
+  `queries/sensor_stats.sql` (per-sensor slope and range).
+
+Neither check judges whether a sentence is *right*. A claim proves its test
+holds, not that the test captures what the sentence means. The code behind a
+metric, the Methods prose and the bibliography still need review.
+
 ## Determinism notes
 
 * PDF: `SOURCE_DATE_EPOCH=0` and `--creation-timestamp 0` fix the document

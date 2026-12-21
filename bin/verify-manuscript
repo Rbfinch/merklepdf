@@ -14,7 +14,12 @@
 #   5. all citations trace back to exactly one dataset root, or, when the
 #      paper declares #allow-datasets("a", "b", ...), every root of every
 #      citation is one of those registered datasets;
-#   6. every image figure in the document carries a <prov-ref> marker.
+#   6. every image figure in the document carries a <prov-ref> marker;
+#   7. every #claim() test holds;
+#   8. number lint: no number in the text bypasses #metric() / #literal[]
+#      (<prov-bare> markers). PROV_LINT=error (default) fails, warn only
+#      reports, off skips it. With error/warn, the lint must be active
+#      (the paper template applies it; or use #show: lint-numbers).
 #
 # MANIFEST (default build/provenance.json) maps cited keys to working paths.
 set -eu
@@ -23,6 +28,8 @@ set -eu
 
 doc=${1:-manuscript/paper.typ}
 manifest=${MANIFEST:-build/provenance.json}
+lint=${PROV_LINT:-error}
+case $lint in error|warn|off) ;; *) p_die "PROV_LINT must be error, warn or off (got '$lint')" ;; esac
 root=${TYPST_ROOT:-.}
 command -v typst >/dev/null 2>&1 || p_die "typst not found in PATH"
 command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
@@ -33,13 +40,27 @@ p_algo
 fails=0
 fail() { printf 'verify: FAIL: %s\n' "$*" >&2; fails=$((fails + 1)); }
 
-refs=$(typst eval --root "$root" --in "$doc" 'query(<prov-ref>).map(it => it.value)' 2>/dev/null) ||
-  p_die "typst could not evaluate $doc (run: typst eval --root $root --in $doc 'query(<prov-ref>)')"
+# Everything the gate needs from the document, in one layout pass.
+q='(
+  refs: query(<prov-ref>).map(it => it.value),
+  figures: query(figure.where(kind: image)).len(),
+  datasets: query(<prov-datasets>).map(it => it.value.keys).flatten().dedup(),
+  claims: query(<prov-claim>).map(it => it.value),
+  bare: query(<prov-bare>).map(it => it.value),
+  literals: query(<prov-literal>).len(),
+  lint: query(<prov-lint-active>).len(),
+)'
+facts=$(typst eval --root "$root" --in "$doc" "$q" 2>"${TMPDIR:-/tmp}/prov-verify.$$") || {
+  sed 's/^/  /' "${TMPDIR:-/tmp}/prov-verify.$$" >&2; rm -f "${TMPDIR:-/tmp}/prov-verify.$$"
+  p_die "typst could not evaluate $doc"
+}
+rm -f "${TMPDIR:-/tmp}/prov-verify.$$"
+refs=$(printf '%s' "$facts" | jq -c '.refs')
 nrefs=$(printf '%s' "$refs" | jq 'length')
 [ "$nrefs" -gt 0 ] || p_die "no <prov-ref> markers found in $doc"
 
 # 6. Every image figure must be a verified figure.
-nfig=$(typst eval --root "$root" --in "$doc" 'query(figure.where(kind: image)).len()' 2>/dev/null)
+nfig=$(printf '%s' "$facts" | jq '.figures')
 nvfig=$(printf '%s' "$refs" | jq '[.[] | select(.kind == "figure")] | length')
 [ "$nfig" -le "$nvfig" ] ||
   fail "$((nfig - nvfig)) image figure(s) lack a <prov-ref> marker (use #verified-fig)"
@@ -50,9 +71,7 @@ nl='
 tab='	'
 
 # Datasets the paper allows (#allow-datasets); empty means "exactly one root".
-allowed_keys=$(typst eval --root "$root" --in "$doc" \
-  'query(<prov-datasets>).map(it => it.value.keys).flatten().dedup()' 2>/dev/null | jq -r '.[]') ||
-  p_die "typst could not evaluate <prov-datasets> in $doc"
+allowed_keys=$(printf '%s' "$facts" | jq -r '.datasets[]')
 allowed=''
 for k in $allowed_keys; do
   h=$(p_sql "SELECT lower(hex(r.hash)) FROM refs r JOIN artifacts a ON a.hash = r.hash
@@ -137,6 +156,30 @@ if [ -z "$allowed_keys" ] && [ "$nroots" -ne 1 ]; then
   printf '%s' "$roots" | sort | awk -F'\t' '{ printf "    root %s <- %s\n", substr($1, 1, 12), $2 }' >&2
 fi
 
+# 7. Claims
+nclaims=$(printf '%s' "$facts" | jq '.claims | length')
+printf '%s' "$facts" | jq -r '.claims[] | select(.holds | not) | "\(.expr)\t\(.values)"' |
+  while IFS="$tab" read -r expr vals; do
+    printf 'verify: FAIL: claim does not hold: %s  (%s)\n' "$expr" "$vals" >&2
+  done
+nfalse=$(printf '%s' "$facts" | jq '[.claims[] | select(.holds | not)] | length')
+fails=$((fails + nfalse))
+
+# 8. Number lint
+nbare=$(printf '%s' "$facts" | jq '.bare | length')
+nlit=$(printf '%s' "$facts" | jq '.literals')
+if [ "$lint" != off ]; then
+  if [ "$(printf '%s' "$facts" | jq '.lint')" -eq 0 ]; then
+    fail "number lint is not active in $doc (use the paper template or #show: lint-numbers; PROV_LINT=off skips it)"
+  elif [ "$nbare" -gt 0 ]; then
+    printf '%s' "$facts" | jq -r '.bare | group_by([.page, .text])[] |
+      "page \(.[0].page): \(.[0].text)" + (if length > 1 then " (x\(length))" else "" end)' |
+      sed "s/^/verify: $( [ "$lint" = error ] && echo FAIL || echo WARN ): bare number on /" >&2
+    echo "verify:   cite it with #metric(), back it with #claim(), or mark a deliberate constant with #literal[]" >&2
+    [ "$lint" = warn ] || fails=$((fails + nbare))
+  fi
+fi
+
 if [ "$fails" -gt 0 ]; then
   printf 'verify: %d problem(s) found in %s\n' "$fails" "$doc" >&2
   exit 1
@@ -146,5 +189,9 @@ if [ -z "$allowed_keys" ]; then
 else
   scope="$nroots dataset root(s) within #allow-datasets($(printf '%s' "$allowed_keys" | tr '\n' ' ' | sed 's/ $//'))"
 fi
-printf 'verify: OK: %d citation(s), %d figure(s), %s (%s)\n' \
-  "$(printf '%s' "$cites" | grep -c .)" "$nfig" "$scope" "$PROV_ALGO"
+case $lint in
+  off) linted='lint off' ;;
+  *) linted="$nbare bare number(s), $nlit literal(s)" ;;
+esac
+printf 'verify: OK: %d citation(s), %d figure(s), %d claim(s), %s, %s (%s)\n' \
+  "$(printf '%s' "$cites" | grep -c .)" "$nfig" "$nclaims" "$linted" "$scope" "$PROV_ALGO"

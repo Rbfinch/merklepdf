@@ -17,7 +17,9 @@
 #  11. cas-put {out}/{outN} placeholders and multi-output steps;
 #  12. a new rule file in analysis/ adds PNG + PDF figures and a metrics table
 #      with no Makefile edits, and removing it drops them from the manifest;
-#  13. #allow-datasets permits declared datasets and rejects the rest.
+#  13. #allow-datasets permits declared datasets and rejects the rest;
+#  14. the number lint flags typed numbers (prose, equation decimals) and the
+#      gate fails false claims; malformed claims do not compile.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -231,6 +233,29 @@ done
 expect_fail "two datasets without #allow-datasets fail" "distinct dataset roots" bin/verify-manuscript manuscript/two_none.typ
 expect_ok "two declared datasets pass" bin/verify-manuscript manuscript/two_ok.typ
 expect_fail "an undeclared dataset fails" "does not list" bin/verify-manuscript manuscript/two_narrow.typ
+
+# 14. Number lint and claims (variants of the paper, checked with the gate)
+run make all
+variant() { { cat manuscript/paper.typ; printf '\n%s\n' "$2"; } > "manuscript/v_$1.typ"; }
+variant prose 'The mean was 14.79 a.u. over 14 days.'
+variant mathdec '$ y = 12.19 + x^2 $'
+variant mathint '$ y = 2 x^2 + 1 $'
+variant literal 'Whiskers extend #literal[1.5] IQR.'
+variant false '#claim("slope_alpha > slope_gamma")[alpha drifts fastest].'
+variant nometric '#claim("1 < 2")[a tautology].'
+variant notbool '#claim("slope_alpha + 1")[not a test].'
+expect_fail "a number typed in prose fails the lint" "bare number on page .*14.79" bin/verify-manuscript manuscript/v_prose.typ
+expect_fail "a decimal typed in an equation fails the lint" "bare number on page .*12.19" bin/verify-manuscript manuscript/v_mathdec.typ
+expect_ok "integers in equations pass the lint" bin/verify-manuscript manuscript/v_mathint.typ
+expect_ok "#literal[] exempts a deliberate constant" bin/verify-manuscript manuscript/v_literal.typ
+if PROV_LINT=warn run bin/verify-manuscript manuscript/v_prose.typ && grep -q "WARN: bare number" "$log"
+then ok "PROV_LINT=warn reports without failing"; else bad "PROV_LINT=warn"; fi
+expect_ok "PROV_LINT=off skips the lint" env PROV_LINT=off bin/verify-manuscript manuscript/v_prose.typ
+{ printf '#import "prov.typ": metric\nSlope #metric("slope").\n'; } > manuscript/v_nolint.typ
+expect_fail "a document without the lint active fails" "lint is not active" bin/verify-manuscript manuscript/v_nolint.typ
+expect_fail "a false claim fails verify" "claim does not hold: slope_alpha > slope_gamma" bin/verify-manuscript manuscript/v_false.typ
+expect_fail "a claim naming no metric does not compile" "names no numeric metric" bin/verify-manuscript manuscript/v_nometric.typ
+expect_fail "a claim that is not a boolean does not compile" "not a boolean test" bin/verify-manuscript manuscript/v_notbool.typ
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]
