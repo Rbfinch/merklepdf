@@ -11,7 +11,9 @@
 #   6. unverified lineage: a failed or missing execution fails;
 #   7. a failing step publishes nothing and records its exit code;
 #   8. `make crate` writes a self-consistent RO-Crate;
-#   9. a store pinned to SHA-256 builds and verifies as well.
+#   9. a store pinned to SHA-256 builds and verifies as well;
+#  10. bin/toolchain prints valid install scripts for every OS/arch pair and
+#      detects a font that does not match toolchain.lock.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -20,7 +22,9 @@ log="$work/.log"
 cleanup() { rm -rf "$work"; }
 trap cleanup EXIT INT TERM
 
-for d in Makefile bin schema data queries plots manuscript tests; do cp -R "$src/$d" "$work/"; done
+for d in Makefile toolchain.lock bin schema data queries plots manuscript tests; do cp -R "$src/$d" "$work/"; done
+# Reuse an installed pinned toolchain (read-only use, so a symlink is enough).
+[ ! -d "$src/.toolchain" ] || ln -s "$src/.toolchain" "$work/.toolchain"
 cd "$work"
 
 pass=0 failn=0
@@ -129,6 +133,27 @@ run make distclean
 expect_ok "SHA-256 pinned store builds and verifies" env PROV_HASH=sha256 make all verify
 if [ "$(sql "SELECT value FROM meta WHERE key = 'hash_algo';")" = sha256 ]; then ok "hash_algo pinned to sha256 in meta"
 else : > "$log"; bad "hash_algo not pinned"; fi
+
+# 10. Toolchain helper
+tc_ok=1
+for os in debian alpine macos; do
+  for arch in x86_64 aarch64; do
+    if ! bin/toolchain install-commands --os "$os" --arch "$arch" > "$work/.inst" 2> "$log" ||
+       ! sh -n "$work/.inst" 2>> "$log"; then
+      tc_ok=0; echo "$os/$arch: script invalid" >> "$log"; continue
+    fi
+    k="TYPST_SHA256_${arch}_$( [ "$os" = macos ] && echo macos || echo linux )"
+    for key in "$k" GNUPLOT_SHA256 DEJAVU_SHA256; do
+      v=$(sed -n "s/^$key=//p" toolchain.lock)
+      grep -q "'$v'" "$work/.inst" || { tc_ok=0; echo "$os/$arch: $key not pinned in script" >> "$log"; }
+    done
+  done
+done
+if [ "$tc_ok" -eq 1 ]; then ok "install scripts for debian/alpine/macos x x86_64/aarch64 are valid and pinned"
+else bad "toolchain install-commands"; fi
+mkdir -p "$work/.fakefont"; printf 'not a font' > "$work/.fakefont/DejaVuSans.ttf"
+expect_fail "toolchain check rejects a non-upstream font" "MISMATCH" env FONT_DIR="$work/.fakefont" bin/toolchain check
+expect_fail "unsupported OS is refused" "unsupported" bin/toolchain install-commands --os plan9
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]

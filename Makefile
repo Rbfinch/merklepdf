@@ -11,6 +11,8 @@
 #   make crate        RO-Crate package in dist/crate/
 #   make test         end-to-end tests (determinism + drift detection)
 #   make doctor       show tool versions, fonts and the store's hash algorithm
+#   make toolchain-check     compare typst/gnuplot/fonts with toolchain.lock
+#   make toolchain-commands  print install commands for the pinned toolchain
 
 SHELL := /bin/sh
 .SUFFIXES:
@@ -31,20 +33,36 @@ DATA   ?= data/sample_readings.csv
 CASPUT := bin/cas-put
 TOOLS  := bin/cas-put bin/prov-lib.sh
 
+# Pinned toolchain (see toolchain.lock and `bin/toolchain install-commands`).
+# When .toolchain/ exists, its typst, gnuplot and fonts take precedence.
+TOOLCHAIN ?= .toolchain
+ifneq ($(wildcard $(TOOLCHAIN)/bin),)
+export PATH := $(abspath $(TOOLCHAIN))/bin:$(PATH)
+endif
+# $(shell) does not see the exported PATH in GNU make < 4.4, so name the binaries.
+TYPST   := $(firstword $(wildcard $(TOOLCHAIN)/bin/typst) typst)
+GNUPLOT := $(firstword $(wildcard $(TOOLCHAIN)/bin/gnuplot) gnuplot)
+
 # Tool fingerprints; they become part of each step's action hash.
 SQLITE_V  := $(shell sqlite3 --version 2>/dev/null | cut -d' ' -f1)
-GNUPLOT_V := $(shell gnuplot --version 2>/dev/null)
-TYPST_V   := $(shell typst --version 2>/dev/null)
+GNUPLOT_V := $(shell $(GNUPLOT) --version 2>/dev/null)
+TYPST_V   := $(shell $(TYPST) --version 2>/dev/null)
 
 # The SVG labels use DejaVu Sans; body text uses fonts embedded in Typst.
 # System fonts are ignored, so a different machine's font fallback cannot
-# change the output. Override with: make FONT_DIR=/path/to/dejavu
+# change the output. The toolchain's upstream DejaVu files come first:
+# distro packages of the same version are rebuilt and differ in bytes.
+# Override with: make FONT_DIR=/path/to/dejavu
 ifeq ($(origin FONT_DIR),undefined)
-FONT_DIR := $(shell for d in /usr/share/fonts/truetype/dejavu /usr/share/fonts/dejavu \
+FONT_DIR := $(shell for d in $(TOOLCHAIN)/fonts/dejavu* \
+  /usr/share/fonts/truetype/dejavu /usr/share/fonts/dejavu \
   /usr/share/fonts/TTF /usr/share/fonts/truetype /usr/local/share/fonts \
   /opt/homebrew/share/fonts /Library/Fonts; do \
   [ -f "$$d/DejaVuSans.ttf" ] && { echo "$$d"; break; }; done)
 endif
+
+# Fingerprint of the font file (POSIX cksum: CRC and size), recorded per step.
+FONT_ID := $(if $(FONT_DIR),$(shell cksum < $(FONT_DIR)/DejaVuSans.ttf),none)
 
 TYPST_FLAGS := --root . --ignore-system-fonts $(if $(FONT_DIR),--font-path $(FONT_DIR)) \
                --creation-timestamp $(SOURCE_DATE_EPOCH)
@@ -54,7 +72,7 @@ SQLQ := sqlite3 -batch -bail -cmd '.import --csv build/data.csv readings' :memor
 PAPER_SRC := manuscript/paper.typ manuscript/prov.typ manuscript/style.css
 PAPER_IN  := $(addprefix -i ,$(PAPER_SRC)) -i build/provenance.json -i build/fig1.svg -i build/summary_stats.tsv
 
-.PHONY: all verify crate test doctor clean distclean
+.PHONY: all verify crate test doctor toolchain-check toolchain-commands clean distclean
 
 all: build/paper.pdf build/paper.html
 
@@ -86,11 +104,11 @@ build/provenance.json: build/fig1.svg build/summary_stats.tsv bin/emit-manifest 
 
 # --- Manuscript --------------------------------------------------------------
 build/paper.pdf: $(PAPER_SRC) build/provenance.json build/fig1.svg build/summary_stats.tsv $(TOOLS) | $(DB)
-	$(CASPUT) -o $@ -s typst:pdf -m application/pdf $(PAPER_IN) -p 'typst=$(TYPST_V)' \
+	$(CASPUT) -o $@ -s typst:pdf -m application/pdf $(PAPER_IN) -p 'typst=$(TYPST_V)' -p 'fonts=$(FONT_ID)' \
 	  -- typst compile $(TYPST_FLAGS) --format pdf manuscript/paper.typ -
 
 build/paper.html: $(PAPER_SRC) build/provenance.json build/fig1.svg build/summary_stats.tsv $(TOOLS) | $(DB)
-	$(CASPUT) -o $@ -s typst:html -m text/html $(PAPER_IN) -p 'typst=$(TYPST_V)' \
+	$(CASPUT) -o $@ -s typst:html -m text/html $(PAPER_IN) -p 'typst=$(TYPST_V)' -p 'fonts=$(FONT_ID)' \
 	  -- typst compile $(TYPST_FLAGS) --features html --format html manuscript/paper.typ -
 
 # --- Consistency gate ----------------------------------------------------------
@@ -137,8 +155,15 @@ doctor:
 	@echo "  font dir   $(if $(FONT_DIR),$(FONT_DIR),NOT FOUND: install DejaVu fonts or set FONT_DIR)"
 	@if [ -f $(DB) ]; then echo "  hash algo  $$(sqlite3 $(DB) "SELECT value FROM meta WHERE key='hash_algo'")"; \
 	  else echo "  hash algo  (no store yet: b3sum -> blake3, else sha256; override with PROV_HASH)"; fi
+	@echo "pinned toolchain (toolchain.lock):"; FONT_DIR='$(FONT_DIR)' TOOLCHAIN='$(TOOLCHAIN)' bin/toolchain check || true
 	@missing=; for t in sqlite3 jq gnuplot typst; do command -v $$t >/dev/null 2>&1 || missing="$$missing $$t"; done; \
 	  if [ -n "$$missing" ]; then echo "required tools missing:$$missing" >&2; exit 1; fi
+
+toolchain-check:
+	@FONT_DIR='$(FONT_DIR)' TOOLCHAIN='$(TOOLCHAIN)' bin/toolchain check
+
+toolchain-commands:
+	@bin/toolchain install-commands
 
 clean:
 	rm -rf build dist

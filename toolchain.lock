@@ -1,0 +1,28 @@
+# toolchain.lock: the exact tools behind byte-identical outputs.
+#
+# Typst embeds font subsets in the PDF, and gnuplot writes its version into
+# every SVG. Builds on two machines are byte-identical only when the typst
+# binary, the gnuplot version AND the DejaVu font files all match. Distro font
+# packages are rebuilt from source: Debian's "2.37" DejaVuSans.ttf differs from
+# the upstream 2.37 release, so the font is pinned by the hash of the file.
+#
+# bin/toolchain reads this file. It is plain KEY=value lines, parsed
+# rather than sourced. To bump a version, update the URL and sha256 together.
+
+TYPST_VERSION=0.15.1
+TYPST_URL=https://github.com/typst/typst/releases/download/v0.15.1
+TYPST_SHA256_x86_64_linux=a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c
+TYPST_SHA256_aarch64_linux=5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee
+TYPST_SHA256_x86_64_macos=7f9fdd9584866245de9a79e0add8f9236fae6f40a8a45e2c4771ccc14db4e0fa
+TYPST_SHA256_aarch64_macos=48f62ed034aa3a7978309579ac6ca00045e2ef0da73114e8af27cfd8e74dc05a
+
+# Built from source with only the built-in terminals (svg needs no libraries).
+GNUPLOT_VERSION=6.0.0
+GNUPLOT_URL=https://sourceforge.net/projects/gnuplot/files/gnuplot/6.0.0/gnuplot-6.0.0.tar.gz/download
+GNUPLOT_SHA256=635a28f0993f6ab0d1179e072ad39b8139d07f51237f841d93c6c2ff4b1758ec
+
+DEJAVU_VERSION=2.37
+DEJAVU_URL=https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.tar.bz2
+DEJAVU_SHA256=fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7
+# sha256 of ttf/DejaVuSans.ttf inside that archive; `bin/toolchain check` compares it.
+DEJAVU_SANS_SHA256=7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954

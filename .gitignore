@@ -5,3 +5,4 @@
 /provenance.db
 /provenance.db-wal
 /provenance.db-shm
+/.toolchain/
