@@ -1,0 +1,117 @@
+# prov-lib.sh: shared POSIX sh helpers for the prov-pdf tools.
+# Source this file; do not execute it. Function names carry a 'p_' prefix and
+# their working variables a '_' prefix, because POSIX sh has no 'local'.
+
+PROV_HOME=${PROV_HOME:-$(cd "$(dirname "$0")/.." && pwd)}
+PROV_DB=${PROV_DB:-provenance.db}
+PROV_CAS=${PROV_CAS:-.cas}
+LC_ALL=C
+TZ=UTC
+export LC_ALL TZ PROV_DB PROV_CAS
+
+p_die() { printf '%s: error: %s\n' "${0##*/}" "$*" >&2; exit 1; }
+p_log() { printf '%s: %s\n' "${0##*/}" "$*" >&2; }
+
+# Run SQL against the store. Statements come from stdin or from the arguments.
+p_sql() { sqlite3 -batch -bail -cmd '.timeout 15000' "$PROV_DB" "$@"; }
+
+# Quote a string as an SQL literal.
+p_q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/''/g")"; }
+
+# Write a hex digest as an SQL BLOB literal.
+p_x() { printf "X'%s'" "$1"; }
+
+p_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+
+# Create the store on first use. The Makefile does this too; this covers the
+# scripts when they are run on their own.
+p_init() {
+  command -v sqlite3 >/dev/null 2>&1 || p_die "sqlite3 not found in PATH"
+  _t=$(sqlite3 -batch "$PROV_DB" "SELECT count(*) FROM sqlite_master WHERE name='meta';" 2>/dev/null || echo 0)
+  if [ "$_t" != 1 ]; then
+    p_sql < "$PROV_HOME/schema/init.sql" >/dev/null
+  fi
+  mkdir -p "$PROV_CAS/objects" "$PROV_CAS/tmp"
+}
+
+# Choose the hash algorithm once per store (b3sum if present, otherwise
+# SHA-256; PROV_HASH=blake3|sha256 overrides the choice for a new store),
+# record it in meta, and refuse to continue later if its tool is missing.
+p_algo() {
+  [ -n "${PROV_ALGO:-}" ] && return 0
+  PROV_ALGO=$(p_sql "SELECT value FROM meta WHERE key='hash_algo';")
+  if [ -z "$PROV_ALGO" ]; then
+    _a=${PROV_HASH:-}
+    if [ -z "$_a" ]; then
+      if command -v b3sum >/dev/null 2>&1; then _a=blake3; else _a=sha256; fi
+    fi
+    case $_a in blake3|sha256) ;; *) p_die "PROV_HASH must be blake3 or sha256" ;; esac
+    p_sql "INSERT OR IGNORE INTO meta(key, value) VALUES ('hash_algo', '$_a');"
+    PROV_ALGO=$(p_sql "SELECT value FROM meta WHERE key='hash_algo';")
+  fi
+  case $PROV_ALGO in
+    blake3)
+      command -v b3sum >/dev/null 2>&1 ||
+        p_die "this store uses BLAKE3 but 'b3sum' is not installed (apt/apk/brew install b3sum)"
+      PROV_HASHCMD=b3sum ;;
+    sha256)
+      if command -v sha256sum >/dev/null 2>&1; then PROV_HASHCMD=sha256sum
+      elif command -v shasum >/dev/null 2>&1; then PROV_HASHCMD='shasum -a 256'
+      else p_die "this store uses SHA-256 but neither sha256sum nor shasum is installed"
+      fi ;;
+    *) p_die "unknown hash_algo '$PROV_ALGO' in $PROV_DB" ;;
+  esac
+  export PROV_ALGO
+}
+
+# Hash stdin and print the lowercase 64-hex digest.
+p_hash() {
+  _h=$($PROV_HASHCMD | cut -d' ' -f1)
+  case $_h in
+    *[!0-9a-f]*|'') p_die "hash tool produced unexpected output: '$_h'" ;;
+  esac
+  [ ${#_h} -eq 64 ] || p_die "expected a 256-bit digest, got '$_h'"
+  printf '%s\n' "$_h"
+}
+
+p_hash_file() { p_hash < "$1"; }
+
+# Object path for a digest: .cas/objects/<2 hex>/<full hash>
+p_obj() { printf '%s/objects/%s/%s' "$PROV_CAS" "$(printf '%s' "$1" | cut -c1-2)" "$1"; }
+
+# Put a file into the CAS and print its digest.
+# $2 = move: consume $1 (it must already be on the CAS filesystem); copy: leave $1 alone.
+p_ingest() {
+  _ih=$(p_hash_file "$1")
+  _io=$(p_obj "$_ih")
+  if [ -f "$_io" ]; then
+    [ "$2" = move ] && rm -f "$1"
+  else
+    mkdir -p "${_io%/*}"
+    if [ "$2" = move ]; then
+      chmod 444 "$1"; mv -f "$1" "$_io"
+    else
+      _it=$(mktemp "$PROV_CAS/tmp/in.XXXXXX")
+      cp "$1" "$_it"; chmod 444 "$_it"; mv -f "$_it" "$_io"
+    fi
+  fi
+  printf '%s\n' "$_ih"
+}
+
+p_size() { wc -c < "$1" | tr -d ' '; }
+
+# Point the working path $1 at the CAS object for digest $2 through a relative
+# symlink, replaced atomically (ln to a temporary name, then mv).
+p_link() {
+  _ld=$(dirname "$1")
+  mkdir -p "$_ld"
+  _lo=$(p_obj "$2")
+  case $_ld in
+    .) _lr=$_lo ;;
+    *) _lr="$(printf '%s\n' "$_ld" | sed 's#[^/][^/]*#..#g')/$_lo" ;;
+  esac
+  _lt="$_ld/.${1##*/}.lnk.$$"
+  rm -f "$_lt"
+  ln -s "$_lr" "$_lt"
+  mv -f "$_lt" "$1"
+}

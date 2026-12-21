@@ -1,0 +1,82 @@
+#!/bin/sh
+# emit-manifest: write build/provenance.json from provenance.db for Typst.
+#
+# Usage: emit-manifest [OUT]   (default build/provenance.json)
+#
+# The manifest holds every ref that has a logical key (see `cas-put -k`) and
+# every scalar metric loaded from the TSVs named in METRIC_KEYS (default:
+# summary_stats). Keys are sorted (jq -S) and the file holds no timestamps, so
+# the manifest is byte-identical whenever the DAG is. dag_root is a hash over
+# the sorted "key<TAB>hash" lines of all published artifacts.
+set -eu
+# shellcheck source=bin/prov-lib.sh
+. "$(dirname "$0")/prov-lib.sh"
+
+out=${1:-build/provenance.json}
+metric_keys=${METRIC_KEYS:-summary_stats}
+command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
+p_init
+p_algo
+
+# 1. Load scalar metrics (key<TAB>value rows) from their CAS blobs.
+{
+  echo 'BEGIN IMMEDIATE;'
+  echo 'DELETE FROM metrics;'
+  for mk in $metric_keys; do
+    mh=$(p_sql "SELECT lower(hex(hash)) FROM refs WHERE key = $(p_q "$mk") ORDER BY name LIMIT 1;")
+    [ -n "$mh" ] || p_die "no artifact published under key '$mk'; build it first"
+    mo=$(p_obj "$mh")
+    [ -f "$mo" ] || p_die "CAS object missing for '$mk': $mo"
+    while IFS='	' read -r k v || [ -n "$k" ]; do
+      [ -n "$k" ] || continue
+      printf 'INSERT OR REPLACE INTO metrics(key, value, artifact_hash) VALUES (%s, %s, %s);\n' \
+        "$(p_q "$k")" "$(p_q "$v")" "$(p_x "$mh")"
+    done < "$mo"
+  done
+  echo 'COMMIT;'
+} | p_sql
+
+# 2. Published artifacts with their dataset roots.
+arts=$(p_sql -json "
+  SELECT r.key AS key, r.name AS path,
+         lower(hex(r.hash)) AS hash,
+         coalesce(lower(hex(r.action_hash)), '') AS action_hash,
+         a.media_type AS media_type, a.kind AS kind,
+         coalesce((SELECT group_concat(h, ',') FROM (
+                     SELECT DISTINCT lower(hex(v.root)) AS h
+                     FROM v_roots v WHERE v.hash = r.hash ORDER BY h)), '') AS dataset_root
+  FROM refs r JOIN artifacts a ON a.hash = r.hash
+  WHERE r.key IS NOT NULL
+  ORDER BY r.key, r.name;")
+
+# 3. Metrics, linked to the key of the artifact they were read from.
+mets=$(p_sql -json "
+  SELECT m.key AS key, m.value AS value, lower(hex(m.artifact_hash)) AS hash,
+         (SELECT r.key FROM refs r WHERE r.hash = m.artifact_hash AND r.key IS NOT NULL
+          ORDER BY r.key LIMIT 1) AS source
+  FROM metrics m ORDER BY m.key;")
+
+manifest=$(jq -S -n --arg algo "$PROV_ALGO" --arg cas "$PROV_CAS" \
+  --argjson a "${arts:-[]}" --argjson m "${mets:-[]}" '
+  ($a | map({key: .key, value: {
+      path, hash, action_hash, media_type, kind, dataset_root,
+      cas_path: ($cas + "/objects/" + .hash[0:2] + "/" + .hash)
+    }}) | from_entries) as $arts
+  | {
+      schema: "prov-pdf/manifest-v1",
+      hash_algo: $algo,
+      artifacts: $arts,
+      metrics: ($m | map({key: .key, value: {
+          value, source, hash,
+          action_hash: ($arts[.source].action_hash // ""),
+          dataset_root: ($arts[.source].dataset_root // "")
+        }}) | from_entries)
+    }')
+
+dag_root=$(printf '%s\n' "$manifest" | jq -r '.artifacts | to_entries[] | "\(.key)\t\(.value.hash)"' | p_hash)
+
+mkdir -p "$(dirname "$out")"
+tmp="$out.tmp.$$"
+printf '%s\n' "$manifest" | jq -S --arg d "$dag_root" '.dag_root = $d' > "$tmp"
+mv -f "$tmp" "$out"
+p_log "wrote $out (dag_root $(printf '%s' "$dag_root" | cut -c1-12), $(printf '%s' "$arts" | jq length) artifacts, $(printf '%s' "${mets:-[]}" | jq length) metrics)"

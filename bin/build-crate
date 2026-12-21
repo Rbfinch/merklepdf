@@ -1,0 +1,141 @@
+#!/bin/sh
+# build-crate: package the manuscript and its full lineage as an RO-Crate 1.1.
+#
+# Usage: build-crate [DEST]   (default dist/crate)
+#
+# DEST holds paper.pdf, paper.html, provenance.json, a consistent snapshot of
+# provenance.db, the pipeline sources, cas/<hash> for every intermediate blob
+# in the lineage of the two papers, and ro-crate-metadata.json, which lists
+# each execution as a schema.org CreateAction (instrument / object / result).
+# datePublished is taken from SOURCE_DATE_EPOCH (default 0).
+set -eu
+# shellcheck source=bin/prov-lib.sh
+. "$(dirname "$0")/prov-lib.sh"
+
+dest=${1:-dist/crate}
+command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
+[ -f "$PROV_DB" ] || p_die "no provenance store; run 'make' first"
+p_algo
+
+for f in build/paper.pdf build/paper.html build/provenance.json; do
+  [ -e "$f" ] || p_die "missing $f; run 'make' first"
+done
+
+rm -rf "$dest"
+mkdir -p "$dest/cas"
+for f in build/paper.pdf build/paper.html build/provenance.json; do cp -L "$f" "$dest/"; done
+for d in bin schema data queries plots manuscript; do cp -R "$d" "$dest/"; done
+cp Makefile "$dest/"
+sqlite3 "$PROV_DB" ".backup '$dest/provenance.db'"
+
+pdf=$(p_hash_file build/paper.pdf)
+html=$(p_hash_file build/paper.html)
+heads="$(p_x "$pdf"), $(p_x "$html")"
+
+# The current producing actions (those named by refs) in the lineage of the
+# two papers, and the blobs they consumed or produced. Older executions that
+# happened to produce the same blobs are left out of the crate; they remain
+# in provenance.db.
+acts="SELECT DISTINCT l.ancestor FROM v_lineage l
+      JOIN executions x ON x.action_hash = l.ancestor AND x.exit_code = 0
+      WHERE l.node IN ($heads) AND l.ancestor IN (SELECT action_hash FROM refs)"
+blobs="SELECT src FROM edges WHERE kind = 'in' AND dst IN ($acts)
+       UNION SELECT dst FROM edges WHERE kind = 'out' AND src IN ($acts)"
+
+files=$(p_sql -json "
+  SELECT lower(hex(a.hash)) AS hash, a.size AS size, a.media_type AS media_type, a.kind AS kind,
+         (SELECT group_concat(label, ' ') FROM (SELECT DISTINCT label FROM edges
+            WHERE (dst = a.hash OR src = a.hash) AND label <> '' ORDER BY label)) AS labels
+  FROM artifacts a WHERE a.hash IN ($blobs) ORDER BY a.hash;")
+
+actions=$(p_sql -json "
+  SELECT lower(hex(x.action_hash)) AS id, x.step AS step, x.tool AS tool, x.command AS command,
+         lower(hex(x.output_hash)) AS result,
+         (SELECT json_group_array(h) FROM (SELECT lower(hex(e.src)) AS h FROM edges e
+            WHERE e.dst = x.action_hash AND e.kind = 'in' ORDER BY e.ord)) AS inputs,
+         (SELECT json_group_object(name, value) FROM (SELECT name, value FROM params p
+            WHERE p.action_hash = x.action_hash ORDER BY name)) AS params
+  FROM executions x
+  WHERE x.action_hash IN ($acts)
+  ORDER BY x.step, x.action_hash;")
+
+# Copy every blob in the lineage except the two papers, which sit at the top level.
+for h in $(printf '%s' "${files:-[]}" | jq -r '.[].hash'); do
+  [ "$h" = "$pdf" ] || [ "$h" = "$html" ] || cp "$(p_obj "$h")" "$dest/cas/$h"
+done
+chmod u+w "$dest"/cas/* 2>/dev/null || true
+
+epoch=${SOURCE_DATE_EPOCH:-0}
+published=$(date -u -d "@$epoch" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null ||
+            date -u -r "$epoch" +%Y-%m-%dT%H:%M:%SZ)
+
+jq -S -n \
+  --arg algo "$PROV_ALGO" --arg published "$published" \
+  --arg pdf "$pdf" --arg html "$html" \
+  --arg pdfsize "$(p_size build/paper.pdf)" --arg htmlsize "$(p_size build/paper.html)" \
+  --arg dbsize "$(p_size "$dest/provenance.db")" \
+  --arg dag "$(jq -r .dag_root build/provenance.json)" \
+  --argjson files "${files:-[]}" --argjson actions "${actions:-[]}" '
+  def fid($h): if $h == $pdf then "paper.pdf" elif $h == $html then "paper.html" else "cas/" + $h end;
+  def ident($h): ($algo + ":" + $h);
+  ($files | map(select(.hash != $pdf and .hash != $html)) | map({
+      "@id": fid(.hash), "@type": "File",
+      name: (if .labels then .labels else .hash end),
+      encodingFormat: .media_type, contentSize: (.size | tostring),
+      identifier: ident(.hash),
+      additionalType: .kind
+    })) as $blobs
+  | ($actions | map(.tool) | unique | map({
+      "@id": ("#tool-" + .), "@type": "SoftwareApplication", name: .
+    })) as $tools
+  | ($actions | map({
+      "@id": ("#action-" + .id), "@type": "CreateAction",
+      name: .step, description: .command, identifier: ident(.id),
+      instrument: {"@id": ("#tool-" + .tool)},
+      object: ((.inputs | fromjson) | map({"@id": fid(.)})),
+      result: [{"@id": fid(.result)}],
+      actionStatus: {"@id": "http://schema.org/CompletedActionStatus"},
+      additionalProperty: ((.params | fromjson) | to_entries | map({
+        "@type": "PropertyValue", name: .key, value: .value }))
+    })) as $acts
+  | {
+      "@context": "https://w3id.org/ro/crate/1.1/context",
+      "@graph": ([
+        {
+          "@id": "ro-crate-metadata.json", "@type": "CreativeWork",
+          conformsTo: {"@id": "https://w3id.org/ro/crate/1.1"},
+          about: {"@id": "./"}
+        },
+        {
+          "@id": "./", "@type": "Dataset",
+          name: "Provenance PDF manuscript crate",
+          description: ("Reproducible manuscript with its content-addressed provenance DAG (root " + $dag + ", " + $algo + ")."),
+          datePublished: $published,
+          identifier: ident($dag),
+          hasPart: ([
+            {"@id": "paper.pdf"}, {"@id": "paper.html"}, {"@id": "provenance.json"},
+            {"@id": "provenance.db"}, {"@id": "Makefile"},
+            {"@id": "bin/"}, {"@id": "schema/"}, {"@id": "data/"},
+            {"@id": "queries/"}, {"@id": "plots/"}, {"@id": "manuscript/"}
+          ] + ($blobs | map({"@id": .["@id"]}))),
+          mentions: ($acts | map({"@id": .["@id"]}))
+        },
+        {"@id": "paper.pdf", "@type": "File", name: "Manuscript (PDF)",
+         encodingFormat: "application/pdf", contentSize: $pdfsize, identifier: ident($pdf)},
+        {"@id": "paper.html", "@type": "File", name: "Manuscript (HTML5)",
+         encodingFormat: "text/html", contentSize: $htmlsize, identifier: ident($html)},
+        {"@id": "provenance.json", "@type": "File", name: "Provenance manifest",
+         encodingFormat: "application/json"},
+        {"@id": "provenance.db", "@type": "File", name: "Provenance store (SQLite)",
+         encodingFormat: "application/vnd.sqlite3", contentSize: $dbsize},
+        {"@id": "Makefile", "@type": "File", name: "Build orchestration"},
+        {"@id": "bin/", "@type": "Dataset", name: "Pipeline scripts (POSIX sh)"},
+        {"@id": "schema/", "@type": "Dataset", name: "SQLite schema"},
+        {"@id": "data/", "@type": "Dataset", name: "Raw input data"},
+        {"@id": "queries/", "@type": "Dataset", name: "SQL extraction queries"},
+        {"@id": "plots/", "@type": "Dataset", name: "gnuplot scripts"},
+        {"@id": "manuscript/", "@type": "Dataset", name: "Typst sources"}
+      ] + $blobs + $tools + $acts)
+    }' > "$dest/ro-crate-metadata.json"
+
+p_log "wrote $dest ($(printf '%s' "${actions:-[]}" | jq length) actions, $(printf '%s' "${files:-[]}" | jq length) artifacts)"

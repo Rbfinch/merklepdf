@@ -1,0 +1,7 @@
+# Build outputs and the local provenance store (all reproducible with `make`)
+/build/
+/dist/
+/.cas/
+/provenance.db
+/provenance.db-wal
+/provenance.db-shm
