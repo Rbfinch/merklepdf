@@ -1,0 +1,147 @@
+# Provenance PDF (prov-pdf): deterministic DAG orchestration.
+#
+# Every derived file in build/ is a relative symlink into .cas/objects/, created
+# by bin/cas-put, which also logs the execution, its inputs and its output
+# into provenance.db. Requires GNU make 3.81+ (macOS's /usr/bin/make is fine).
+#
+#   make              build data -> TSV -> SVG -> manifest -> PDF + HTML
+#   make verify       consistency gate on the manuscript's <prov-ref> citations
+#   make watch        rebuild + verify on every save (needs entr)
+#   make watch-paper  fast loop for prose/layout edits only
+#   make crate        RO-Crate package in dist/crate/
+#   make test         end-to-end tests (determinism + drift detection)
+#   make doctor       show tool versions, fonts and the store's hash algorithm
+
+SHELL := /bin/sh
+.SUFFIXES:
+.DEFAULT_GOAL := all
+
+# A reused CAS object keeps its old mtime; judge targets by the symlink's own
+# mtime instead (cas-put always replaces the link).
+MAKEFLAGS += -L
+
+export LC_ALL := C
+export TZ := UTC
+export SOURCE_DATE_EPOCH := 0
+export PROV_DB := provenance.db
+export PROV_CAS := .cas
+
+DB     := $(PROV_DB)
+DATA   ?= data/sample_readings.csv
+CASPUT := bin/cas-put
+TOOLS  := bin/cas-put bin/prov-lib.sh
+
+# Tool fingerprints; they become part of each step's action hash.
+SQLITE_V  := $(shell sqlite3 --version 2>/dev/null | cut -d' ' -f1)
+GNUPLOT_V := $(shell gnuplot --version 2>/dev/null)
+TYPST_V   := $(shell typst --version 2>/dev/null)
+
+# The SVG labels use DejaVu Sans; body text uses fonts embedded in Typst.
+# System fonts are ignored, so a different machine's font fallback cannot
+# change the output. Override with: make FONT_DIR=/path/to/dejavu
+ifeq ($(origin FONT_DIR),undefined)
+FONT_DIR := $(shell for d in /usr/share/fonts/truetype/dejavu /usr/share/fonts/dejavu \
+  /usr/share/fonts/TTF /usr/share/fonts/truetype /usr/local/share/fonts \
+  /opt/homebrew/share/fonts /Library/Fonts; do \
+  [ -f "$$d/DejaVuSans.ttf" ] && { echo "$$d"; break; }; done)
+endif
+
+TYPST_FLAGS := --root . --ignore-system-fonts $(if $(FONT_DIR),--font-path $(FONT_DIR)) \
+               --creation-timestamp $(SOURCE_DATE_EPOCH)
+
+SQLQ := sqlite3 -batch -bail -cmd '.import --csv build/data.csv readings' :memory:
+
+PAPER_SRC := manuscript/paper.typ manuscript/prov.typ manuscript/style.css
+PAPER_IN  := $(addprefix -i ,$(PAPER_SRC)) -i build/provenance.json -i build/fig1.svg -i build/summary_stats.tsv
+
+.PHONY: all verify crate test doctor clean distclean
+
+all: build/paper.pdf build/paper.html
+
+# --- Store -------------------------------------------------------------------
+$(DB): schema/init.sql
+	sqlite3 -batch -bail $(DB) < schema/init.sql > /dev/null
+	@touch $(DB)
+
+# --- Data --------------------------------------------------------------------
+build/data.csv: $(DATA) $(TOOLS) | $(DB)
+	$(CASPUT) -r -o $@ -k dataset -m text/csv $(DATA)
+
+build/fig1.tsv: build/data.csv queries/fig1_summary.sql $(TOOLS) | $(DB)
+	$(CASPUT) -o $@ -k fig1_data -s query:fig1_summary -m text/tab-separated-values \
+	  -i build/data.csv -I queries/fig1_summary.sql -p 'sqlite3=$(SQLITE_V)' -- $(SQLQ)
+
+build/summary_stats.tsv: build/data.csv queries/summary_stats.sql $(TOOLS) | $(DB)
+	$(CASPUT) -o $@ -k summary_stats -s query:summary_stats -m text/tab-separated-values \
+	  -i build/data.csv -I queries/summary_stats.sql -p 'sqlite3=$(SQLITE_V)' -- $(SQLQ)
+
+# --- Plots -------------------------------------------------------------------
+build/fig1.svg: build/fig1.tsv plots/fig1.gp $(TOOLS) | $(DB)
+	$(CASPUT) -o $@ -k fig1 -s plot:fig1 -m image/svg+xml \
+	  -I build/fig1.tsv -i plots/fig1.gp -p 'gnuplot=$(GNUPLOT_V)' -- gnuplot plots/fig1.gp
+
+# --- Manifest ----------------------------------------------------------------
+build/provenance.json: build/fig1.svg build/summary_stats.tsv bin/emit-manifest bin/prov-lib.sh | $(DB)
+	bin/emit-manifest $@
+
+# --- Manuscript --------------------------------------------------------------
+build/paper.pdf: $(PAPER_SRC) build/provenance.json build/fig1.svg build/summary_stats.tsv $(TOOLS) | $(DB)
+	$(CASPUT) -o $@ -s typst:pdf -m application/pdf $(PAPER_IN) -p 'typst=$(TYPST_V)' \
+	  -- typst compile $(TYPST_FLAGS) --format pdf manuscript/paper.typ -
+
+build/paper.html: $(PAPER_SRC) build/provenance.json build/fig1.svg build/summary_stats.tsv $(TOOLS) | $(DB)
+	$(CASPUT) -o $@ -s typst:html -m text/html $(PAPER_IN) -p 'typst=$(TYPST_V)' \
+	  -- typst compile $(TYPST_FLAGS) --features html --format html manuscript/paper.typ -
+
+# --- Consistency gate ----------------------------------------------------------
+verify: | $(DB)
+	bin/verify-manuscript manuscript/paper.typ
+
+# --- File watching (entr) ------------------------------------------------------
+WATCH_DIRS := schema data queries plots manuscript bin
+ENTR_HINT := install entr: apt install entr | apk add entr | brew install entr | https://eradman.com/entrproject/
+
+.PHONY: watch watch-paper
+
+# Full DAG incremental watch: rebuilds data, plots, manifest, PDF/HTML, and runs verify on save
+watch:
+	@command -v entr >/dev/null 2>&1 || { echo "ERROR: 'entr' not found in PATH ($(ENTR_HINT))" >&2; exit 1; }
+	@while true; do \
+		find $(WATCH_DIRS) Makefile -type f | sort | entr -c -d $(MAKE) all verify; \
+		rc=$$?; \
+		[ $$rc -eq 2 ] || exit $$rc; \
+	done
+
+# Fast manuscript-only watch: skips compute steps when editing prose, CSS, or Typst layout
+watch-paper: build/provenance.json
+	@command -v entr >/dev/null 2>&1 || { echo "ERROR: 'entr' not found in PATH ($(ENTR_HINT))" >&2; exit 1; }
+	@while true; do \
+		find manuscript build/provenance.json Makefile -type f | sort | entr -c -d $(MAKE) build/paper.pdf build/paper.html verify; \
+		rc=$$?; \
+		[ $$rc -eq 2 ] || exit $$rc; \
+	done
+
+# --- Packaging -----------------------------------------------------------------
+crate: all
+	bin/build-crate dist/crate
+
+# --- Housekeeping --------------------------------------------------------------
+test:
+	sh tests/test_e2e.sh
+
+doctor:
+	@for t in sh make sqlite3 jq gnuplot typst entr b3sum sha256sum shasum; do \
+	  if command -v $$t >/dev/null 2>&1; then printf '  %-10s %s\n' $$t "$$(command -v $$t)"; \
+	  else printf '  %-10s MISSING\n' $$t; fi; done
+	@echo "  sqlite3    $(SQLITE_V)"; echo "  gnuplot    $(GNUPLOT_V)"; echo "  typst      $(TYPST_V)"
+	@echo "  font dir   $(if $(FONT_DIR),$(FONT_DIR),NOT FOUND: install DejaVu fonts or set FONT_DIR)"
+	@if [ -f $(DB) ]; then echo "  hash algo  $$(sqlite3 $(DB) "SELECT value FROM meta WHERE key='hash_algo'")"; \
+	  else echo "  hash algo  (no store yet: b3sum -> blake3, else sha256; override with PROV_HASH)"; fi
+	@missing=; for t in sqlite3 jq gnuplot typst; do command -v $$t >/dev/null 2>&1 || missing="$$missing $$t"; done; \
+	  if [ -n "$$missing" ]; then echo "required tools missing:$$missing" >&2; exit 1; fi
+
+clean:
+	rm -rf build dist
+
+distclean: clean
+	rm -rf .cas $(DB) $(DB)-wal $(DB)-shm
