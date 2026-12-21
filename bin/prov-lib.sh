@@ -89,6 +89,15 @@ p_hash() {
 
 p_hash_file() { p_hash < "$1"; }
 
+# SHA-256 of a file, whatever the store's algorithm (used by the results lock,
+# so a lock reads the same in BLAKE3 and SHA-256 stores).
+p_sha256_file() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum < "$1" | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 < "$1" | cut -d' ' -f1
+  else p_die "neither sha256sum nor shasum is installed"
+  fi
+}
+
 # Object path for a digest: .cas/objects/<2 hex>/<full hash>
 p_obj() { printf '%s/objects/%s/%s' "$PROV_CAS" "$(printf '%s' "$1" | cut -c1-2)" "$1"; }
 

@@ -27,7 +27,12 @@
 #      figure steps and inputs), and the v2 -> v3 store migration;
 #  17. verified bibliography: DOI snapshot (fixtures via file://), checks of
 #      the expected author and year, plain bibliographies rejected, and
-#      unverified extra entries counted or failed.
+#      unverified extra entries counted or failed;
+#  18. known-answer tests: they pass, catch a wrong formula (via the hand
+#      answers and the awk oracle), a wrong expected value and a scrambled
+#      file, and verify reports failed or missing coverage;
+#  19. results lock: verify requires and matches it, reports a changed value
+#      precisely, make accept records it, and update refuses a failing paper.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -36,7 +41,7 @@ log="$work/.log"
 cleanup() { rm -rf "$work"; }
 trap cleanup EXIT INT TERM
 
-for d in Makefile toolchain.lock bin schema data queries plots analysis manuscript tests; do
+for d in Makefile toolchain.lock bin schema data queries plots analysis kat manuscript tests; do
   [ ! -e "$src/$d" ] || cp -R "$src/$d" "$work/"
 done
 # Reuse an installed pinned toolchain (read-only use, so a symlink is enough).
@@ -209,12 +214,15 @@ build/extra_metrics.tsv: build/data.csv $(THIS) $(TOOLS) | $(DB)
 	  -i build/data.csv -- sh -c 'printf "%s\t%s\n" n_rows "$$(($$(wc -l < build/data.csv) - 1))"'
 MK
 cp manuscript/paper.typ .paper.orig
+cp manuscript/paper.lock .lock.orig
 cat >> manuscript/paper.typ <<'TYP'
 
 Rows counted by an extra step: #metric("n_rows").
 #verified-fig("swatch_png", [A raster figure.], width: 30%)
 #verified-fig("swatch_pdf", [A vector PDF figure.], width: 30%)
 TYP
+expect_fail "the results lock reports the new figures and value" "results lock: added: figure swatch_png" make all verify
+expect_ok "make accept records them" make accept
 if run make all verify && grep -q "4 figure(s)" "$log" &&
    [ "$(jq -r '.metrics.n_rows.value' build/provenance.json)" = 126 ] &&
    [ "$(jq -r '.artifacts.swatch_png.media_type' build/provenance.json)" = image/png ]
@@ -223,6 +231,7 @@ else bad "analysis rule file"; fi
 rm analysis/swatch.mk
 rmdir analysis
 cp .paper.orig manuscript/paper.typ
+cp .lock.orig manuscript/paper.lock
 if run make all verify && [ "$(jq -r '.artifacts | has("swatch_png")' build/provenance.json)" = false ] &&
    [ "$(jq -r '.metrics | has("n_rows")' build/provenance.json)" = false ]
 then ok "removing the rule file drops its outputs from the manifest"; else bad "stale outputs after removing rule file"; fi
@@ -343,6 +352,56 @@ printf 'ghost\t10.5555/prov-pdf.no-such-doi\tGhost\t2024\n' >> manuscript/refere
 expect_fail "a DOI that does not resolve fails make references" "did not resolve" \
   env PROV_DOI_RESOLVER="$fixdoi" make references
 cp refs.orig manuscript/references.tsv
+
+# 18. Known-answer tests
+expect_ok "make kat passes" make kat
+if jq -e '.failures == 0 and (.covered | index("slope_alpha")) and (.covered | index("sd"))' build/kat.json >/dev/null
+then ok "the report lists the metrics covered"; else bad "the report lists the metrics covered"; fi
+cp queries/summary_stats.sql .sql.orig
+sed 's|sxx / (n - 1)               AS var|sxx / n                     AS var|' .sql.orig > queries/summary_stats.sql
+if ! run make kat && grep -q "FAIL line: known sd" "$log" && grep -q "FAIL sample-data: oracle sd" "$log"
+then ok "a wrong SD formula fails the hand answers and the oracle"; else bad "a wrong SD formula"; fi
+cp .sql.orig queries/summary_stats.sql
+cp kat/line/metrics.tsv .kat.orig
+sed 's|^slope	2/3$|slope	3/4|' .kat.orig > kat/line/metrics.tsv
+expect_fail "a wrong expected value fails" "FAIL line: known slope: expected 3/4" make kat
+cp .kat.orig kat/line/metrics.tsv
+cp queries/fig1_summary.sql .fig.orig
+sed "s|sensor = 'beta'  THEN|sensor = 'gamma' THEN|" .fig.orig > queries/fig1_summary.sql
+expect_fail "a scrambled column fails the file check" "FAIL line: file fig1.tsv@2:3" make kat
+cp .fig.orig queries/fig1_summary.sql
+expect_ok "fixed again" make kat
+jq '.covered -= ["mean"]' build/kat.json > kat-gap.json
+if KAT_REPORT=kat-gap.json run bin/verify-manuscript && grep -q "not checked by a known-answer test: mean" "$log"
+then ok "verify notes a cited metric without a known-answer test"; else bad "verify notes uncovered metrics"; fi
+expect_fail "PROV_KAT=error fails on it" "not checked by a known-answer test: mean" \
+  env KAT_REPORT=kat-gap.json PROV_KAT=error bin/verify-manuscript
+jq '.failures = 1' build/kat.json > kat-failed.json
+expect_fail "verify fails on a report with failed checks" "known-answer check(s) failed" \
+  env KAT_REPORT=kat-failed.json bin/verify-manuscript
+
+# 19. Results lock
+if run make all verify && grep -q "results match manuscript/paper.lock" "$log"
+then ok "make verify matches the results lock"; else bad "make verify matches the results lock"; fi
+mv manuscript/paper.lock .lock.saved
+expect_fail "make verify requires a results lock" "no results lock at manuscript/paper.lock" make verify
+if run bin/verify-manuscript && grep -q "note: no results lock" "$log"
+then ok "verify-manuscript alone only notes a missing lock"; else bad "missing lock note"; fi
+mv .lock.saved manuscript/paper.lock
+sed "s|SELECT 'mean',       printf('%.2f', mx)|SELECT 'mean',       printf('%.3f', mx)|" .sql.orig > queries/summary_stats.sql
+run make all
+expect_fail "a changed value fails with a precise diff" "results lock: changed: metric mean: 14.79 a.u. -> 14.792 a.u." make verify
+if PROV_LOCK=warn run make verify && grep -q "WARN: results lock: changed" "$log"
+then ok "PROV_LOCK=warn reports without failing"; else bad "PROV_LOCK=warn"; fi
+if run make accept && grep -q "accepted: changed: metric mean" "$log" && grep -q "mean	14.792 a.u." manuscript/paper.lock
+then ok "make accept records the change"; else bad "make accept records the change"; fi
+expect_ok "and verify passes again" make verify
+cp .sql.orig queries/summary_stats.sql
+run make all
+run make accept
+expect_fail "accept refuses a paper that fails verify" "not updated: fix the problems above first" \
+  env PROV_LOCK=update bin/verify-manuscript manuscript/v_false.typ
+if [ ! -f manuscript/v_false.lock ]; then ok "and writes no lock"; else bad "and writes no lock"; fi
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]

@@ -18,6 +18,8 @@ make watch-paper   # fast loop for prose, CSS and layout edits only
 make crate         # RO-Crate 1.1 package in dist/crate/
 make references    # snapshot DOI metadata for manuscript/references.tsv (network)
 make test          # end-to-end tests (determinism, drift, corruption, ...)
+make kat           # known-answer tests of the analysis steps (verify runs them)
+make accept        # record the paper's current results in manuscript/paper.lock
 make toolchain-check  # compare typst/gnuplot/fonts with toolchain.lock
 make distclean     # remove build/, dist/, .cas/ and provenance.db
 ```
@@ -135,9 +137,13 @@ data/*.csv ──(cas-put -r)──▶ dataset root
     execution anywhere upstream;
   - each citation matches the current ref (it is not stale);
   - the CAS object still hashes to its name;
-  - all citations share **one** dataset root, or, if the paper declares
-    `#allow-datasets("a", "b")`, every root is one of those datasets;
-  - every image figure carries a marker.
+  - all citations derive from **one** common dataset root, or, if the paper
+    declares `#allow-datasets("a", "b")`, each derives from one of those
+    datasets. Identical bytes can derive from more than one dataset (the
+    store keeps every run), so a citation may list several roots;
+  - every image figure carries a marker;
+  - the known-answer tests passed and covered every cited metric, and the
+    paper still matches its results lock (see below).
 * **`bin/build-crate`** (`make crate`) copies the papers, the manifest, a
   `.backup` snapshot of the store, the sources, and every intermediate blob
   into `dist/crate/`. It also writes `ro-crate-metadata.json`, with one
@@ -191,7 +197,8 @@ Then cite it in the paper with `#verified-fig("fig2", [Caption]) <fig:spread>`.
 * **More than one dataset.** Register each dataset with
   `cas-put -r -o build/x.csv -k x`. A paper that cites artifacts from
   several datasets declares them with `#allow-datasets("dataset", "x")`.
-  Without that declaration, `make verify` requires a single dataset root.
+  Without that declaration, `make verify` requires one dataset root that
+  every citation derives from.
   Every cited artifact must trace back to a registered dataset, so a
   schematic figure with no data lineage is rejected.
 * **Removing a step.** Delete its `.mk` file. Its outputs drop out of the
@@ -319,6 +326,65 @@ fail. The summary line counts the verified ones:
 What it proves: each cited work exists in a DOI registry and matches its
 expected first author and year. What it does not prove: that the work
 supports the sentence that cites it. That still needs a reader.
+
+## Known-answer tests
+
+Provenance proves *where* a number came from, not that the code computed
+the right thing. If a step divides by `n` where it should divide by
+`n - 1`, the gate still certifies the wrong value. `make kat` (also run by
+`make verify`) tests the analysis steps themselves:
+
+* **Hand-worked answers.** `kat/<name>/data.csv` is a small fixture
+  dataset designed so that its results can be worked out by hand.
+  `kat/<name>/metrics.tsv` lists those answers (`key<TAB>expected`, where
+  expected is a number, a fraction such as `11/3`, or text), with the
+  derivation in comments. `kat/<name>/files/fig1.tsv` gives the expected
+  content of an intermediate file.
+* **An independent oracle.** `kat/oracle.awk` computes every metric again
+  in plain awk with textbook formulas. Each test checks the pipeline
+  against it, on the fixture and, through `kat/sample-data/` (which has no
+  `data.csv`), on the paper's own dataset.
+* **The real rules.** `bin/kat` runs the project's unchanged Make rules in
+  a throwaway copy with `DATA=` set to the fixture, so it tests exactly the
+  code the paper uses.
+* Numbers must agree to the precision the step prints (half a unit in its
+  last digit), unless a third column gives a tolerance.
+
+The report, `build/kat.json`, lists every check and the metric keys that
+passed one. `make verify` fails if a check failed, and notes cited metrics
+that no test covers (`PROV_KAT=error` fails on them, `off` skips this). The
+example covers all 14 cited metrics. With the SD bug above, both the hand
+answer and the oracle fail:
+
+```
+kat: FAIL line: known sd: expected 1.8230549667 (±0.005), got 1.77
+kat: FAIL sample-data: oracle sd: expected 1.799723868 (±0.005), got 1.79
+```
+
+A new metric needs a hand answer in a fixture, a line in the oracle, or
+both. The oracle and the hand answers are only as good as their
+derivations, but a mistake now has to be made twice, independently.
+
+## Results lock
+
+`manuscript/paper.lock` records what the paper shows: each cited value with
+its unit, the SHA-256 of each figure, each claim and whether it holds, each
+reference's DOI, and each literal. It is committed with the paper.
+`make verify` fails when the paper no longer matches it, and says exactly
+what changed:
+
+```
+verify: FAIL: results lock: changed: metric mean: 14.79 a.u. -> 14.792 a.u.
+verify:   review the changes; if they are intended, run 'make accept' to update manuscript/paper.lock
+```
+
+If you, a collaborator or an AI changes a query, a script or the data, the
+changes to the paper's results become a visible step in review, not a side
+effect. `make accept` writes the lock, and only when every other check
+passes. `PROV_LOCK=warn` reports without failing; `off` skips the check.
+Figures are locked by SHA-256 of their bytes, whatever the store's hash, so
+a different gnuplot or font also shows up as a change (see
+[Pinned toolchain](#pinned-toolchain-byte-identical-output-across-machines)).
 
 ## Determinism notes
 

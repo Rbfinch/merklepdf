@@ -46,7 +46,8 @@
 // A deliberate constant in the prose, e.g. "whiskers at #literal[1.5] IQR".
 // Recorded as <prov-literal> so reviewers can list every exemption.
 #let literal(body) = {
-  [#metadata((text: if type(body) == str { body } else { repr(body) }))<prov-literal>]
+  let t = if type(body) == str { body } else if body.has("text") { body.text } else { repr(body) }
+  [#metadata((text: t))<prov-literal>]
   _quiet(body)
 }
 

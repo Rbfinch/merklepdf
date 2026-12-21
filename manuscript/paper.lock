@@ -1,0 +1,26 @@
+# Results lock for manuscript/paper.typ: what the paper shows. Written by "make accept";
+# "make verify" fails when the paper no longer matches it.
+# kind	key	value
+claim	range_gamma > range_alpha and range_gamma > range_beta	holds
+claim	slope_alpha > 0 and slope_beta > 0 and slope_gamma > 0	holds
+claim	slope_gamma > slope_alpha and slope_gamma > slope_beta	holds
+figure	fig1	sha256:46e143a2b3e5879489850dd4d9ae8bf85dd009ae8f6b55146876a021a8bcaf53
+figure	fig2	sha256:eda2947748b7a6d169d8a7c0a1f9315c14ac886050e9ceea8832c1ce564eb9fc
+literal	1.5	1
+metric	intercept	12.19 a.u.
+metric	mean	14.79 a.u.
+metric	n_days	14
+metric	n_readings	126
+metric	n_sensors	3
+metric	r_squared	0.607
+metric	range_alpha	5.55 a.u.
+metric	range_beta	3.35 a.u.
+metric	range_gamma	7.21 a.u.
+metric	sd	1.80 a.u.
+metric	slope	0.346 a.u./day
+metric	slope_alpha	0.347 a.u./day
+metric	slope_beta	0.196 a.u./day
+metric	slope_gamma	0.496 a.u./day
+reference	sandve2013	doi:10.1371/journal.pcbi.1003285
+reference	soilandreyes2022	doi:10.3233/ds-210053
+reference	wilkinson2016	doi:10.1038/sdata.2016.18

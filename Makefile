@@ -15,6 +15,8 @@
 #   make toolchain-commands  print install commands for the pinned toolchain
 #
 #   make references  snapshot DOI metadata for manuscript/references.tsv (network)
+#   make kat          known-answer tests of the analysis steps (also run by verify)
+#   make accept       record the paper's current results in manuscript/paper.lock
 #
 # Options: CLAIM_MARKS=on (tick after each #claim in the PDF/HTML; default off)
 
@@ -91,7 +93,7 @@ PUBLISHED :=
 # Published TSVs whose key<TAB>value rows become #metric() values.
 METRICS :=
 
-.PHONY: all manifest references verify crate test doctor toolchain-check toolchain-commands clean distclean
+.PHONY: all manifest references kat verify accept crate test doctor toolchain-check toolchain-commands clean distclean
 
 all: build/paper.pdf build/paper.html
 
@@ -166,12 +168,35 @@ build/paper.html: $(PAPER_SRC) build/provenance.json build/.options $(PUBLISHED)
 	$(CASPUT) -o $@ -s typst:html -m text/html $(PAPER_IN) -p 'typst=$(TYPST_V)' -p 'fonts=$(FONT_ID)' \
 	  -- typst compile $(TYPST_FLAGS) --features html --format html manuscript/paper.typ -
 
+# --- Known-answer tests ------------------------------------------------------------
+# Each kat/<name>/ runs these Make rules on a fixture dataset in a throwaway
+# copy and checks the results against hand-worked answers and the awk oracle
+# (kat/oracle.awk); see bin/kat. Rerun whenever a step, script or fixture changes.
+KAT_DIRS := $(sort $(dir $(wildcard kat/*/metrics.tsv kat/*/files)))
+KAT_DEPS := $(wildcard kat/*.awk kat/*/* kat/*/files/*) $(STEP_FILES) \
+            $(wildcard $(addsuffix /*,$(STEP_DIRS))) $(DATA) Makefile schema/init.sql \
+            bin/kat bin/cas-put bin/prov-lib.sh
+build/kat.json: $(KAT_DEPS)
+	KAT_DATA='$(DATA)' bin/kat -o $@ $(KAT_DIRS)
+
+kat: build/kat.json
+
+# Print a variable (bin/kat uses print-METRICS).
+print-%:
+	@echo '$($*)'
+
 # --- Consistency gate ----------------------------------------------------------
-verify: | $(DB)
-	bin/verify-manuscript manuscript/paper.typ
+# The paper's results lock (manuscript/paper.lock) must exist and match
+# (PROV_LOCK=require); `make accept` records the current results in it.
+PROV_LOCK ?= require
+verify: build/kat.json | $(DB)
+	PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript manuscript/paper.typ
+
+accept: all build/kat.json | $(DB)
+	PROV_LOCK=update bin/verify-manuscript manuscript/paper.typ
 
 # --- File watching (entr) ------------------------------------------------------
-WATCH_DIRS := $(sort schema manuscript bin $(STEP_DIRS))
+WATCH_DIRS := $(sort schema manuscript bin $(STEP_DIRS) $(wildcard kat))
 ENTR_HINT := install entr: apt install entr | apk add entr | brew install entr | https://eradman.com/entrproject/
 
 .PHONY: watch watch-paper

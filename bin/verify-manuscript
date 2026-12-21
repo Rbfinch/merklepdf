@@ -11,9 +11,10 @@
 #   3. every citation matches the current ref for its manifest key (not stale),
 #      and the dataset root it claims matches the one recorded in the DAG;
 #   4. every cited CAS object still hashes to its name (no corruption);
-#   5. all citations trace back to exactly one dataset root, or, when the
-#      paper declares #allow-datasets("a", "b", ...), every root of every
-#      citation is one of those registered datasets;
+#   5. all citations derive from one common dataset root, or, when the
+#      paper declares #allow-datasets("a", "b", ...), every citation derives
+#      from at least one of those registered datasets. (Identical bytes can
+#      derive from several datasets, so a citation may have several roots.)
 #   6. every image figure in the document carries a <prov-ref> marker;
 #   7. every #claim() test holds;
 #   8. number lint: no number in the text bypasses #metric() / #literal[]
@@ -24,7 +25,18 @@
 #      DOI registry metadata. Cited keys from its `extra` file are unverified:
 #      they are counted and listed (PROV_UNVERIFIED_REFS=warn, the default)
 #      or fail (PROV_UNVERIFIED_REFS=error). The bibliography artifact gets
-#      checks 1-4; it has no dataset root.
+#      checks 1-4; it has no dataset root;
+#  10. known-answer tests (bin/kat, report KAT_REPORT, default build/kat.json)
+#      ran without failures, and every cited metric was checked by one.
+#      PROV_KAT=warn (default) reports a missing report or uncovered metrics,
+#      error fails on them, off skips the check; failed tests always fail;
+#  11. results lock: what the paper shows (cited values with units, figure
+#      SHA-256s, claims, references, literals) matches the lock file
+#      (PROV_LOCK_FILE, default the document with .lock for .typ). Any
+#      difference is listed. PROV_LOCK=error (default) fails on differences
+#      and notes a missing lock; require also fails on a missing lock (make
+#      verify uses it); warn only reports; off skips; update rewrites the
+#      lock when every other check passes (make accept).
 #
 # MANIFEST (default build/provenance.json) maps cited keys to working paths.
 set -eu
@@ -35,6 +47,12 @@ doc=${1:-manuscript/paper.typ}
 manifest=${MANIFEST:-build/provenance.json}
 lint=${PROV_LINT:-error}
 case $lint in error|warn|off) ;; *) p_die "PROV_LINT must be error, warn or off (got '$lint')" ;; esac
+kat_policy=${PROV_KAT:-warn}
+case $kat_policy in error|warn|off) ;; *) p_die "PROV_KAT must be error, warn or off (got '$kat_policy')" ;; esac
+kat_report=${KAT_REPORT:-build/kat.json}
+lock_policy=${PROV_LOCK:-error}
+case $lock_policy in require|error|warn|off|update) ;; *) p_die "PROV_LOCK must be require, error, warn, off or update (got '$lock_policy')" ;; esac
+lock_file=${PROV_LOCK_FILE:-${doc%.typ}.lock}
 unverified_policy=${PROV_UNVERIFIED_REFS:-warn}
 case $unverified_policy in error|warn) ;; *) p_die "PROV_UNVERIFIED_REFS must be warn or error (got '$unverified_policy')" ;; esac
 root=${TYPST_ROOT:-.}
@@ -54,7 +72,7 @@ q='(
   datasets: query(<prov-datasets>).map(it => it.value.keys).flatten().dedup(),
   claims: query(<prov-claim>).map(it => it.value),
   bare: query(<prov-bare>).map(it => it.value),
-  literals: query(<prov-literal>).len(),
+  literals: query(<prov-literal>).map(it => it.value.text),
   lint: query(<prov-lint-active>).len(),
   cited: query(cite).map(it => str(it.key)).dedup(),
   bibs: query(bibliography).len(),
@@ -149,21 +167,25 @@ EOF
              FROM v_roots WHERE hash = $X ORDER BY h);")
   [ -n "$r" ] || fail "$label: does not trace back to any dataset root"
   [ "$r" = "$claimed" ] || fail "$label: claims dataset root '$claimed' but the DAG says '$r'"
-  for one in $(printf '%s' "$r" | tr ',' ' '); do
+  # Identical bytes can be derived from more than one dataset (the store keeps
+  # every run), so a citation may have several roots; any of them will do.
+  ok_root=''
+  for one in $(printf '%s' "$r" | tr ',' '\n'); do
     roots="$roots$one$tab$label$nl"
-    if [ -n "$allowed_keys" ]; then
-      case "$nl$allowed" in
-        *"$nl$one$tab"*) ;;
-        *) fail "$label: traces back to dataset ${one%"${one#????????????}"}, which #allow-datasets does not list" ;;
-      esac
-    fi
+    case "$nl$allowed" in *"$nl$one$tab"*) ok_root=1 ;; esac
   done
+  if [ -n "$allowed_keys" ] && [ -z "$ok_root" ]; then
+    fail "$label: traces back only to dataset(s) $(printf '%s' "$r" | tr ',' '\n' | cut -c1-12 | tr '\n' ' ' | sed 's/ $//'), which #allow-datasets does not list"
+  fi
 done
 IFS=$oldifs
 
+# Without #allow-datasets, every citation must derive from one common dataset.
 nroots=$(printf '%s' "$roots" | cut -f1 | sort -u | grep -c . || true)
-if [ -z "$allowed_keys" ] && [ "$nroots" -ne 1 ]; then
-  fail "citations trace back to $nroots distinct dataset roots (declare #allow-datasets to permit this):"
+ncit=$(printf '%s' "$roots" | cut -f2 | sort -u | grep -c . || true)
+common=$(printf '%s' "$roots" | sort -u | cut -f1 | sort | uniq -c | awk -v n="$ncit" '$1 == n { print $2 }')
+if [ -z "$allowed_keys" ] && [ "$ncit" -gt 0 ] && [ -z "$common" ]; then
+  fail "citations do not share a dataset root; they trace back to $nroots distinct dataset roots (declare #allow-datasets to permit this):"
   printf '%s' "$roots" | sort | awk -F'\t' '{ printf "    root %s <- %s\n", substr($1, 1, 12), $2 }' >&2
 fi
 
@@ -178,7 +200,7 @@ fails=$((fails + nfalse))
 
 # 8. Number lint
 nbare=$(printf '%s' "$facts" | jq '.bare | length')
-nlit=$(printf '%s' "$facts" | jq '.literals')
+nlit=$(printf '%s' "$facts" | jq '.literals | length')
 if [ "$lint" != off ]; then
   if [ "$(printf '%s' "$facts" | jq '.lint')" -eq 0 ]; then
     fail "number lint is not active in $doc (use the paper template or #show: lint-numbers; PROV_LINT=off skips it)"
@@ -221,12 +243,104 @@ undescribed=$(printf '%s' "$refs" | jq -r --slurpfile m "$manifest" '
 [ -z "$undescribed" ] ||
   echo "verify: note: cited metric(s) without a description: $(printf '%s' "$undescribed" | tr '\n' ' ' | sed 's/ $//')" >&2
 
+# 10. Known-answer tests
+cited_metrics=$(printf '%s' "$refs" | jq -c '[.[] | select(.kind == "metric") | .key] | unique')
+katsum=''
+if [ "$kat_policy" != off ]; then
+  katnote() { if [ "$kat_policy" = error ]; then fail "$*"; else echo "verify: note: $*" >&2; fi; }
+  if [ ! -f "$kat_report" ]; then
+    katnote "no known-answer test report at $kat_report (run 'make kat')"
+  else
+    nkf=$(jq '.failures' "$kat_report")
+    [ "$nkf" -eq 0 ] || fail "$nkf known-answer check(s) failed (see $kat_report; run 'make kat')"
+    uncovered=$(jq -r --argjson c "$cited_metrics" '.covered as $k | $c[] | select(. as $x | $k | index($x) | not)' "$kat_report")
+    nunc=$(printf '%s' "$uncovered" | grep -c . || true)
+    [ "$nunc" -eq 0 ] ||
+      katnote "$nunc cited metric(s) not checked by a known-answer test: $(printf '%s' "$uncovered" | tr '\n' ' ' | sed 's/ $//')"
+    katsum=", $(( $(printf '%s' "$cited_metrics" | jq length) - nunc ))/$(printf '%s' "$cited_metrics" | jq length) cited metric(s) known-answer tested"
+  fi
+fi
+
+# 11. Results lock: one line per thing the reader sees, sorted.
+#     kind<TAB>key<TAB>value
+current=$(
+  {
+    printf '%s' "$cited_metrics" | jq -r --slurpfile m "$manifest" '.[] as $k | $m[0].metrics[$k] |
+      "metric\t\($k)\t\(.value)\(if (.unit // "") != "" then " " + .unit else "" end)"'
+    printf '%s' "$refs" | jq -r '[.[] | select(.kind == "figure")] | unique_by(.key)[] | "\(.key)\t\(.hash)"' |
+      while IFS="$tab" read -r k h; do
+        if [ -f "$(p_obj "$h")" ]; then printf 'figure\t%s\tsha256:%s\n' "$k" "$(p_sha256_file "$(p_obj "$h")")"; fi
+      done
+    printf '%s' "$facts" | jq -r '.claims[] | "claim\t\(.expr)\t\(if .holds then "holds" else "fails" end)"'
+    if [ "$ncited" -gt 0 ] && [ -n "${bibhash:-}" ] && [ -f "$(p_obj "$bibhash")" ]; then
+      jq -r --argjson c "$(printf '%s' "$facts" | jq -c '.cited')" '. as $b | $c[] |
+        "reference\t\(.)\t\(($b[.]["serial-number"].doi // null) | if . then "doi:" + . else "unverified" end)"' "$(p_obj "$bibhash")"
+    fi
+    printf '%s' "$facts" | jq -r '.literals | group_by(.)[] | "literal\t\(.[0])\t\(length)"'
+  } | LC_ALL=C sort -u
+)
+locksum=''
+lockdiff() {  # OLD NEW: describe differences, one per line
+  awk -F'\t' '
+    FNR == NR { if ($0 !~ /^#/ && NF >= 3) old[$1 "\t" $2] = $3; next }
+    { new[$1 "\t" $2] = $3 }
+    END {
+      for (k in old) { split(k, p, "\t")
+        if (!(k in new)) printf "removed: %s %s (was %s)\n", p[1], p[2], old[k]
+        else if (old[k] != new[k]) printf "changed: %s %s: %s -> %s\n", p[1], p[2], old[k], new[k] }
+      for (k in new) if (!(k in old)) { split(k, p, "\t"); printf "added: %s %s: %s\n", p[1], p[2], new[k] }
+    }' "$1" "$2" | LC_ALL=C sort
+}
+printf '%s\n' "$current" > "${TMPDIR:-/tmp}/prov-lock.$$"
+case $lock_policy in
+  off) ;;
+  update)
+    if [ "$fails" -eq 0 ]; then
+      if [ -f "$lock_file" ]; then changes=$(lockdiff "$lock_file" "${TMPDIR:-/tmp}/prov-lock.$$"); else changes='(new lock)'; fi
+      if [ -z "$changes" ]; then
+        echo "verify: $lock_file is already up to date" >&2
+      else
+        { printf '# Results lock for %s: what the paper shows. Written by "make accept";\n' "$doc"
+          printf '# "make verify" fails when the paper no longer matches it.\n'
+          printf '# kind\tkey\tvalue\n'
+          printf '%s\n' "$current"; } > "$lock_file.tmp.$$"
+        mv -f "$lock_file.tmp.$$" "$lock_file"
+        printf '%s\n' "$changes" | sed "s|^|verify: accepted: |" >&2
+        echo "verify: wrote $lock_file" >&2
+      fi
+      locksum=', results lock updated'
+    else
+      echo "verify: $lock_file not updated: fix the problems above first" >&2
+    fi
+    ;;
+  *)
+    if [ ! -f "$lock_file" ]; then
+      if [ "$lock_policy" = require ]; then
+        fail "no results lock at $lock_file; review the results, then run 'make accept'"
+      else
+        echo "verify: note: no results lock at $lock_file (make accept writes one)" >&2
+      fi
+    else
+      changes=$(lockdiff "$lock_file" "${TMPDIR:-/tmp}/prov-lock.$$")
+      if [ -z "$changes" ]; then
+        locksum=", results match $lock_file"
+      else
+        nch=$(printf '%s\n' "$changes" | grep -c .)
+        if [ "$lock_policy" = warn ]; then w=WARN; else w=FAIL; fails=$((fails + nch)); fi
+        printf '%s\n' "$changes" | sed "s|^|verify: $w: results lock: |" >&2
+        echo "verify:   review the changes; if they are intended, run 'make accept' to update $lock_file" >&2
+      fi
+    fi
+    ;;
+esac
+rm -f "${TMPDIR:-/tmp}/prov-lock.$$"
+
 if [ "$fails" -gt 0 ]; then
   printf 'verify: %d problem(s) found in %s\n' "$fails" "$doc" >&2
   exit 1
 fi
 if [ -z "$allowed_keys" ]; then
-  scope="single dataset root $(printf '%s' "$roots" | cut -f1 | sort -u | cut -c1-12)"
+  scope="single dataset root $(printf '%s' "$common" | cut -c1-12 | tr '\n' ' ' | sed 's/ $//')"
 else
   scope="$nroots dataset root(s) within #allow-datasets($(printf '%s' "$allowed_keys" | tr '\n' ' ' | sed 's/ $//'))"
 fi
@@ -239,5 +353,5 @@ if [ "$ncited" -gt 0 ]; then
 else
   refsum=''
 fi
-printf 'verify: OK: %d citation(s), %d figure(s), %d claim(s)%s, %s, %s (%s)\n' \
-  "$(printf '%s' "$cites" | grep -c .)" "$nfig" "$nclaims" "$refsum" "$linted" "$scope" "$PROV_ALGO"
+printf 'verify: OK: %d citation(s), %d figure(s), %d claim(s)%s, %s%s, %s (%s)%s\n' \
+  "$(printf '%s' "$cites" | grep -c .)" "$nfig" "$nclaims" "$refsum" "$linted" "$katsum" "$scope" "$PROV_ALGO" "$locksum"
