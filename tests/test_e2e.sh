@@ -23,7 +23,8 @@
 #  15. CLAIM_MARKS=on|off: ticks change the PDF, each setting is cached, and
 #      a failing claim gets a cross.
 #  16. metric units and descriptions: unit: auto / unit: "..." checks, the
-#      note on undescribed metrics, and the v2 -> v3 store migration;
+#      note on undescribed metrics, HTML tooltips (descriptions, claim values,
+#      figure steps and inputs), and the v2 -> v3 store migration;
 #  17. verified bibliography: DOI snapshot (fixtures via file://), checks of
 #      the expected author and year, plain bibliographies rejected, and
 #      unverified extra entries counted or failed.
@@ -292,6 +293,11 @@ expect_ok "a matching unit: passes" bin/verify-manuscript manuscript/v_unitok.ty
 expect_fail "a wrong unit: does not compile" "is in 'a.u.', not 'kg'" bin/verify-manuscript manuscript/v_unitbad.typ
 expect_fail "unit: auto on a metric without a unit does not compile" "has no unit" bin/verify-manuscript manuscript/v_unitnone.typ
 if grep -q 'title="Mean of all readings' build/paper.html; then ok "HTML tooltips show descriptions"; else bad "HTML tooltips show descriptions"; fi
+if [ "$(jq -r '.artifacts.fig1.step + " " + (.artifacts.fig1.inputs | join(","))' build/provenance.json)" = "plot:fig1 build/fig1.tsv,plots/fig1.gp" ] &&
+   grep -q 'title="made by step plot:fig1 from build/fig1.tsv, plots/fig1.gp' build/paper.html
+then ok "figure tooltips name the step and its inputs"; else bad "figure tooltips name the step and its inputs"; fi
+if grep -q 'title="claim holds: range_gamma .* range_gamma = 7.21 a.u."' build/paper.html
+then ok "claim tooltips show the values tested"; else bad "claim tooltips show the values tested"; fi
 printf 'extra_n\t5\n' > extra_metrics.tsv
 run bin/cas-put -r -o build/extra.tsv -k extra -m text/tab-separated-values extra_metrics.tsv
 run make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/extra.tsv" \

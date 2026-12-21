@@ -14,6 +14,9 @@
 # none (a dimensionless value or a count). Keys use [A-Za-z0-9_.-] and must
 # be unique across all metrics tables. Metric tables are published too.
 #
+# Each artifact records the step that produced it and the working paths of
+# that step's inputs (empty for a registered root).
+#
 # Keys are sorted (jq -S) and the file holds no timestamps, so the manifest is
 # byte-identical whenever the DAG is. dag_root is a hash over the sorted
 # "key<TAB>hash" lines of all published artifacts.
@@ -104,6 +107,10 @@ arts=$(p_sql -json "
          lower(hex(r.hash)) AS hash,
          coalesce(lower(hex(r.action_hash)), '') AS action_hash,
          a.media_type AS media_type, a.kind AS kind,
+         coalesce((SELECT x.step FROM executions x WHERE x.action_hash = r.action_hash), '') AS step,
+         coalesce((SELECT group_concat(l, char(10)) FROM (
+                     SELECT DISTINCT e.label AS l FROM edges e
+                     WHERE e.dst = r.action_hash AND e.kind = 'in' AND e.label <> '' ORDER BY l)), '') AS inputs,
          coalesce((SELECT group_concat(h, ',') FROM (
                      SELECT DISTINCT lower(hex(v.root)) AS h
                      FROM v_roots v WHERE v.hash = r.hash ORDER BY h)), '') AS dataset_root
@@ -122,7 +129,8 @@ mets=$(p_sql -json "
 manifest=$(jq -S -n --arg algo "$PROV_ALGO" --arg cas "$PROV_CAS" \
   --argjson a "${arts:-[]}" --argjson m "${mets:-[]}" '
   ($a | map({key: .key, value: {
-      path, hash, action_hash, media_type, kind, dataset_root,
+      path, hash, action_hash, media_type, kind, dataset_root, step,
+      inputs: (if .inputs == "" then [] else .inputs | split("\n") end),
       cas_path: ($cas + "/objects/" + .hash[0:2] + "/" + .hash)
     }}) | from_entries) as $arts
   | {

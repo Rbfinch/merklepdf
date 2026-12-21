@@ -243,7 +243,8 @@ which matters most when a draft is written or edited by an AI model.
   with `make all CLAIM_MARKS=on` to put a green tick after each claim and a
   legend (`✓ checked claim`) in the footer. A claim whose test fails gets a
   red cross, so a draft built without `make verify` still shows it. In HTML
-  the marker is a `sup.prov-mark` whose tooltip shows the test. The setting
+  the marker is a `sup.prov-mark`. With or without it, hovering over a claim
+  shows its test, whether it holds, and the values it was evaluated on. The setting
   is passed to Typst as `--input claim-marks=on|off`, so both PDFs are stored
   and switching back and forth reuses them without recompiling. The option
   is remembered in `build/.options` only to trigger that rebuild: a plain
@@ -272,6 +273,8 @@ n_days	14	-	Number of distinct sampling days
   believe the value measures, and a mismatch is caught. For example, a
   variance in `a.u.²` cited as a standard deviation in `a.u.`.
 * In HTML, each value's tooltip shows its description, unit, source and hash.
+  A figure's hash badge names the step that made it and that step's inputs
+  (the manifest records `step` and `inputs` for every artifact).
 * `#cited-values()` prints a table of every metric the paper cites (directly
   or through a claim) with value, unit, description and source. The example
   paper ends with one, so a reviewer, or a second AI pass, can check each

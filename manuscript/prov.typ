@@ -94,9 +94,10 @@
   [#metadata((keys: keys.pos()))<prov-datasets>]
 }
 
-#let _badge(hash) = _quiet(context {
+// `title` is the HTML tooltip; it defaults to the full hash.
+#let _badge(hash, title: none) = _quiet(context {
   if target() == "html" {
-    html.elem("code", attrs: ("class": "prov-hash", "title": hash), "#" + short(hash))
+    html.elem("code", attrs: ("class": "prov-hash", "title": if title == none { hash } else { title }), "#" + short(hash))
   } else {
     text(size: 0.78em, fill: luma(90), raw("#" + short(hash)))
   }
@@ -220,12 +221,12 @@
 #let _claim-tick = rgb("#009E73")   // Okabe-Ito bluish green
 #let _claim-cross = rgb("#D55E00")  // Okabe-Ito vermillion
 
-#let _claim-mark(expr, holds) = context {
+#let _claim-mark(expr, holds, tip) = context {
   let (glyph, fill) = if holds { ("\u{2713}", _claim-tick) } else { ("\u{2717}", _claim-cross) }
   if target() == "html" {
     html.elem("sup", attrs: (
       "class": "prov-mark " + if holds { "holds" } else { "fails" },
-      "title": "claim: " + expr,
+      "title": tip,
     ), glyph)
   } else {
     super(text(font: "DejaVu Sans", fill: fill, weight: "bold", glyph))
@@ -256,19 +257,24 @@
       k + "=" + m.value + if m.at("unit", default: "") != "" { " " + m.unit } else { "" }
     }).join(", "),
   ))<prov-claim>]
+  // Tooltip: the test, whether it holds, and the values it was evaluated on.
+  let tip = "claim " + (if holds { "holds" } else { "FAILS" }) + ": " + expr + " · " + used.map(k => {
+    let m = manifest.metrics.at(k)
+    k + " = " + m.value + if m.at("unit", default: "") != "" { " " + m.unit } else { "" }
+  }).join(", ")
   context if target() == "html" {
     html.elem("span", attrs: (
       "class": "prov-claim",
       "data-expr": expr,
       "data-holds": if holds { "true" } else { "false" },
-      "title": "claim: " + expr,
+      "title": tip,
     ), {
       body
-      if _claim-marks { _claim-mark(expr, holds) }
+      if _claim-marks { _claim-mark(expr, holds, tip) }
     })
   } else {
     body
-    if _claim-marks { _claim-mark(expr, holds) }
+    if _claim-marks { _claim-mark(expr, holds, tip) }
   }
 }
 
@@ -285,6 +291,16 @@
   "image/webp": "webp",
   "application/pdf": "pdf",
 )
+
+// Tooltip for a figure badge: the step that made it, its inputs, and hashes.
+#let _artifact-tooltip(key, a) = {
+  let step = a.at("step", default: "")
+  let inputs = a.at("inputs", default: ())
+  ((if step == "" { key + " (registered input)" } else { "made by step " + step })
+    + (if inputs.len() > 0 { " from " + inputs.join(", ") } else { "" })
+    + (if a.action_hash != "" { " · action #" + short(a.action_hash) } else { "" })
+    + " · file #" + short(a.hash))
+}
 
 #let verified-fig(key, caption, width: 100%, alt: none, format: auto) = {
   let a = manifest.artifacts.at(key, default: none)
@@ -308,7 +324,7 @@
           "data-dataset-root": a.dataset_root,
         ), img)
       } else { img }#_marker("figure", key, key, a)],
-    caption: [#caption #_badge(a.hash)],
+    caption: [#caption #_badge(a.hash, title: _artifact-tooltip(key, a))],
   )
 }
 
