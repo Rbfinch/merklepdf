@@ -20,6 +20,10 @@ r AS (SELECT n, ns, nd, mx,
              mx - (sdx / sdd) * md       AS intercept,
              (sdx * sdx) / (sdd * sxx)   AS r2
       FROM c),
+-- Readings per sensor per day: a single count when every sensor-day has the
+-- same number of readings, otherwise 'varies'.
+g AS (SELECT count(*) AS c FROM v GROUP BY sensor, d),
+rp AS (SELECT CASE WHEN min(c) = max(c) THEN printf('%d', min(c)) ELSE 'varies' END AS rep FROM g),
 sq (i, g) AS (
   SELECT 0, (SELECT var FROM r)
   UNION ALL
@@ -32,6 +36,8 @@ out (key, value, unit, description) AS (
          'Number of distinct sensors' FROM r UNION ALL
   SELECT 'n_days',     printf('%d', nd),          '-',
          'Number of distinct sampling days' FROM r UNION ALL
+  SELECT 'n_replicates', rep,                     '-',
+         'Readings per sensor per day (the same for every sensor-day)' FROM rp UNION ALL
   SELECT 'mean',       printf('%.2f', mx),        'a.u.',
          'Mean of all readings, pooled over sensors and days' FROM r UNION ALL
   SELECT 'sd',         printf('%.2f', (SELECT g FROM sq WHERE i = 40)), 'a.u.',

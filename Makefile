@@ -190,10 +190,10 @@ print-%:
 # (PROV_LOCK=require); `make accept` records the current results in it.
 PROV_LOCK ?= require
 verify: build/kat.json | $(DB)
-	PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript manuscript/paper.typ
+	PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript --json=build/verify.json manuscript/paper.typ
 
 accept: all build/kat.json | $(DB)
-	PROV_LOCK=update bin/verify-manuscript manuscript/paper.typ
+	PROV_LOCK=update bin/verify-manuscript --json=build/verify.json manuscript/paper.typ
 
 # --- File watching (entr) ------------------------------------------------------
 WATCH_DIRS := $(sort schema manuscript bin $(STEP_DIRS) $(wildcard kat))

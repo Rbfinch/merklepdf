@@ -20,6 +20,7 @@
 n_readings	18
 n_sensors	3
 n_days	3
+n_replicates	2
 mean	11/3
 sd	1.8230549667
 slope	2/3

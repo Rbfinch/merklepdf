@@ -33,7 +33,7 @@ results as an RO-Crate @soilandreyes2022.
 
 = Data
 
-The dataset is a synthetic CSV with #metric("n_readings") rows, giving three
+The dataset is a synthetic CSV with #metric("n_readings") rows, giving #metric("n_replicates", words: true)
 replicate readings per sensor per day for #metric("n_sensors") sensors over
 #metric("n_days") days. It enters the pipeline once, as the single *dataset
 root* of the DAG, with hash #raw(short(manifest.artifacts.dataset.hash, n: 16)).
@@ -59,7 +59,7 @@ standard deviation of #metric("sd", unit: auto), and the fitted pooled model is
 $ hat(y) = #metric("intercept", math: true) + #metric("slope", math: true) dot t, $
 
 which explains $R^2 = #metric("r_squared", math: true)$ of the variance. @fig:trend shows
-that #claim("slope_alpha > 0 and slope_beta > 0 and slope_gamma > 0")[the three
+that #claim("slope_alpha > 0 and slope_beta > 0 and slope_gamma > 0")[the #metric("n_sensors", words: true)
 sensors drift in the same direction], at #metric("slope_alpha"),
 #metric("slope_beta") and #metric("slope_gamma", unit: "a.u./day") for alpha,
 beta and gamma respectively.

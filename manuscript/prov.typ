@@ -17,12 +17,16 @@
 //   #literal[1.5]                        a deliberate constant (exempt from the lint)
 //   #show: paper.with(title: ..., ...)   document template (applies the lint)
 //
-// Number lint: inside the template, every number in the text records a
+// Prose lint: inside the template, every number in the text records a
 // <prov-bare> marker unless it comes from #metric(), #literal[], generated
 // numbering (headings, equations, figures, lists), a reference, or raw/code.
 // In equations, integers (exponents, constants) pass and decimals are
-// flagged. verify-manuscript fails on <prov-bare> markers (PROV_LINT=warn
-// reports them only, PROV_LINT=off skips the lint).
+// flagged. Number words ("three", "twice") record <prov-bare-word>: write
+// them with #metric(key, words: true). Comparisons and statistical words
+// ("fastest", "higher", "similar", "significant", "correlated") record
+// <prov-unbacked> unless they are inside a #claim() body. #literal[] exempts
+// deliberate text from all three. verify-manuscript fails on the markers
+// (PROV_LINT=warn reports them only, PROV_LINT=off skips the lint).
 //
 // The same source compiles to PDF (paged) and HTML (--features html). In HTML
 // the citations carry data-* attributes holding their hashes.
@@ -51,6 +55,15 @@
   _quiet(body)
 }
 
+// Number words ("three", "twice") are numbers too: they go stale when the
+// data changes. "one" is left out (too common as a pronoun).
+#let _NUMWORD = regex("(?i)\\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|twice|thrice|dozen)\\b")
+
+// Comparisons and statistical language: a claim about the data that a
+// #claim() test should back.
+#let _COMPARE = regex("(?i)\\b((fast|slow|high|low|larg|small|wid|narrow|great|strong|weak|steep|shallow)(er|est)|similar(ly)?|comparabl[ey]|significant(ly)?|correlat[a-z]*|outperform[a-z]*|exceed[a-z]*|doubled|halved)\\b")
+#let _claimed = state("prov-lint-claimed", 0)
+
 #let lint-numbers(body) = {
   show raw: it => _quiet(it)
   show ref: it => _quiet(it)
@@ -65,6 +78,18 @@
       it
     } else {
       [#metadata((text: it.text, page: here().page()))<prov-bare>]
+      it
+    }
+  }
+  show _NUMWORD: it => context {
+    if _exempt.get() > 0 or _in-math.get() > 0 { it } else {
+      [#metadata((text: it.text, page: here().page()))<prov-bare-word>]
+      it
+    }
+  }
+  show _COMPARE: it => context {
+    if _exempt.get() > 0 or _claimed.get() > 0 or _in-math.get() > 0 { it } else {
+      [#metadata((text: it.text, page: here().page()))<prov-unbacked>]
       it
     }
   }
@@ -134,11 +159,33 @@
   (if d != "" { d + " · " } else { "" }) + (if u != "" { "unit " + u + " · " } else { "" }) + m.source + " #" + short(m.hash)
 }
 
-#let metric(key, field: "value", math: false, unit: none) = {
+// An integer from 0 to 99 in English words ("three", "twenty-one").
+#let _words(key, v) = {
+  assert(v.match(regex("^\\d{1,2}$")) != none,
+    message: "prov: metric '" + key + "' = '" + v + "' cannot be written as a word (words: needs an integer from 0 to 99)")
+  let n = int(v)
+  let ones = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
+  let tens = ("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+  if n < 20 { ones.at(n) } else {
+    tens.at(calc.quo(n, 10)) + if calc.rem(n, 10) > 0 { "-" + ones.at(calc.rem(n, 10)) } else { "" }
+  }
+}
+
+// `words: true` writes an integer metric as a word ("three"); `words: "cap"`
+// capitalises it for the start of a sentence.
+#let metric(key, field: "value", math: false, unit: none, words: false) = {
   let m = manifest.metrics.at(key, default: none)
   assert(m != none, message: "prov: unknown metric '" + key + "' (not in build/provenance.json)")
+  assert(words in (false, true, "cap"), message: "prov: metric words: expects false, true or \"cap\"")
+  assert(words == false or unit == none, message: "prov: metric '" + key + "': use words: or unit:, not both")
   let u = _unit-of(key, m, unit)
-  let shown = str(m.at(field)) + if u != none { "\u{202F}" + u } else { "" }
+  let shown = if words != false {
+    let w = _words(key, str(m.at(field)))
+    if words == "cap" { upper(w.first()) + w.slice(1) } else { w }
+  } else {
+    str(m.at(field)) + if u != none { "\u{202F}" + u } else { "" }
+  }
   let v = _quiet(if math and u != none { text(shown) } else { shown })
   _marker("metric", key, m.source, m)
   context if target() == "html" and not math {
@@ -263,6 +310,13 @@
     let m = manifest.metrics.at(k)
     k + " = " + m.value + if m.at("unit", default: "") != "" { " " + m.unit } else { "" }
   }).join(", ")
+  // Comparisons inside the body are backed by this test (the prose lint
+  // skips them); numbers and number words still need #metric().
+  let backed = {
+    _claimed.update(n => n + 1)
+    body
+    _claimed.update(n => n - 1)
+  }
   context if target() == "html" {
     html.elem("span", attrs: (
       "class": "prov-claim",
@@ -270,11 +324,11 @@
       "data-holds": if holds { "true" } else { "false" },
       "title": tip,
     ), {
-      body
+      backed
       if _claim-marks { _claim-mark(expr, holds, tip) }
     })
   } else {
-    body
+    backed
     if _claim-marks { _claim-mark(expr, holds, tip) }
   }
 }

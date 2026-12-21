@@ -225,7 +225,34 @@ which matters most when a draft is written or edited by an AI model.
   ```
 
   `PROV_LINT=warn make verify` only reports, and `PROV_LINT=off` skips the
-  lint. Numbers written as words ("three sensors") are not checked.
+  whole prose lint (this and the next item).
+* **Number words and comparisons.** Numbers written as words also fail:
+  "two" to "ninety-nine", "hundred", "thousand", "million", "billion",
+  "twice", "thrice" and "dozen" (not "one", which is mostly a pronoun, and
+  not ordinals). Write a counted number with
+  `#metric("n_sensors", words: true)`, which prints the metric as a word
+  ("three"; `words: "cap"` gives "Three" at the start of a sentence). It
+  needs an integer from 0 to 99 and cannot be combined with `unit:`.
+  Comparison and statistical words fail unless they sit inside a `#claim`
+  body: "-er"/"-est" forms of fast, slow, high, low, large, small, wide,
+  narrow, great, strong, weak, steep and shallow, plus "similar",
+  "comparable", "significant", "correlated", "outperform", "exceed",
+  "doubled" and "halved". So "gamma drifts fastest" has to carry a test:
+
+  ```
+  verify: FAIL: number word on page 1: three
+  verify:   write it with #metric(key, words: true), or mark deliberate text with #literal[]
+  verify: FAIL: comparison not backed by a claim on page 2: faster
+  verify:   put the sentence in #claim("test")[...] so the data backs it, or mark deliberate text with #literal[]
+  ```
+
+  The word lists are a heuristic. They catch the common ways a draft states
+  a result without a source, not every way. `#literal[]` remains the escape
+  hatch, and every literal is counted in the summary and the results lock.
+  The lint covers the body text; the title and other `set document`
+  metadata are outside it. The example paper's own "three sensors" and
+  "three readings per sensor per day" now come from the `n_sensors` and
+  `n_replicates` metrics.
 * **Checkable claims.** `#claim("expr")[sentence]` attaches a test to a
   qualitative sentence. `expr` is Typst code evaluated with every numeric
   metric in scope as a float:
@@ -353,7 +380,7 @@ the right thing. If a step divides by `n` where it should divide by
 The report, `build/kat.json`, lists every check and the metric keys that
 passed one. `make verify` fails if a check failed, and notes cited metrics
 that no test covers (`PROV_KAT=error` fails on them, `off` skips this). The
-example covers all 14 cited metrics. With the SD bug above, both the hand
+example covers all 15 cited metrics. With the SD bug above, both the hand
 answer and the oracle fail:
 
 ```
@@ -385,6 +412,45 @@ passes. `PROV_LOCK=warn` reports without failing; `off` skips the check.
 Figures are locked by SHA-256 of their bytes, whatever the store's hash, so
 a different gnuplot or font also shows up as a change (see
 [Pinned toolchain](#pinned-toolchain-byte-identical-output-across-machines)).
+
+## Machine-readable results: `verify --json`
+
+`bin/verify-manuscript --json` writes its findings as JSON to stdout (the
+human messages go to stderr), and `--json=FILE` writes them to a file.
+`make verify` and `make accept` always write `build/verify.json`, so an
+agent or a CI job can read the result of the last run without parsing text:
+
+```json
+{
+  "schema": "prov-pdf/verify-v1",
+  "document": "manuscript/paper.typ",
+  "ok": false,
+  "summary": { "citations": 18, "figures": 2, "claims": 3, "lint": { ... },
+               "known_answer": { ... }, "lock": { "status": "changed", ... } },
+  "findings": [
+    { "severity": "fail", "check": "claim", "key": "slope_alpha > slope_gamma",
+      "message": "claim does not hold: ...", "expected": "holds",
+      "actual": "slope_alpha=0.347, slope_gamma=0.496" },
+    { "severity": "fail", "check": "lock", "key": "metric mean",
+      "message": "results lock: changed: ...",
+      "expected": "14.80 a.u.", "actual": "14.79 a.u." }
+  ]
+}
+```
+
+Each finding has `severity` (`fail`, `warn` or `note`), a stable `check`
+id, a `key` (the metric, figure, claim or lock entry), the `page` for lint
+findings, and `expected`/`actual`/`detail` where they apply. The check ids
+are `compile`, `figure-marker`, `allow-datasets`, `artifact`, `execution`,
+`stale`, `integrity`, `dataset-root`, `claim`, `lint-number`,
+`lint-number-word`, `lint-comparison`, `lint-inactive`, `bibliography`,
+`reference-unverified`, `metric-description`, `kat`, `kat-report`,
+`kat-coverage`, `lock` and `setup`. When the paper does not compile (an
+unknown metric, a unit mismatch, a malformed claim), the `compile` finding
+is keyed by the `file:line:col` of the call in the manuscript, not inside
+`prov.typ`, and `detail` holds Typst's full error. Empty fields are left
+out. A feedback loop then needs no guesswork: fix the finding at `key`,
+re-run, repeat until `ok` is true.
 
 ## Determinism notes
 

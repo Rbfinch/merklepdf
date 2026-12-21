@@ -21,6 +21,7 @@ NF >= 3 {
   if (!($1 in ns)) { ns[$1] = 0; nsens++ }
   ns[$1]++; ssx[$1] += x[n]; ssd[$1] += d[n]
   if (!(($2 + 0) in days)) { days[$2 + 0] = 1; ndays++ }
+  rep[$1 SUBSEP ($2 + 0)]++
   if (!($1 in lo) || x[n] < lo[$1]) lo[$1] = x[n]
   if (!($1 in hi) || x[n] > hi[$1]) hi[$1] = x[n]
 }
@@ -32,6 +33,9 @@ END {
     tdx[k] += (d[i] - mdd) * (x[i] - m); tdd[k] += (d[i] - mdd) * (d[i] - mdd)
   }
   printf "n_readings\t%d\nn_sensors\t%d\nn_days\t%d\n", n, nsens, ndays
+  r = ""
+  for (k in rep) { if (r == "") r = rep[k]; else if (rep[k] != r) r = "varies" }
+  printf "n_replicates\t%s\n", r
   printf "mean\t%.10g\nsd\t%.10g\n", mx, root(sxx / (n - 1))
   printf "slope\t%.10g\nintercept\t%.10g\n", sdx / sdd, mx - sdx / sdd * md
   printf "r_squared\t%.10g\n", sdx * sdx / (sdd * sxx)

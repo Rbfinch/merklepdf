@@ -11,6 +11,7 @@ metric	intercept	12.19 a.u.
 metric	mean	14.79 a.u.
 metric	n_days	14
 metric	n_readings	126
+metric	n_replicates	3
 metric	n_sensors	3
 metric	r_squared	0.607
 metric	range_alpha	5.55 a.u.

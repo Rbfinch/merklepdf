@@ -32,7 +32,11 @@
 #      answers and the awk oracle), a wrong expected value and a scrambled
 #      file, and verify reports failed or missing coverage;
 #  19. results lock: verify requires and matches it, reports a changed value
-#      precisely, make accept records it, and update refuses a failing paper.
+#      precisely, make accept records it, and update refuses a failing paper;
+#  20. wider prose lint: number words and comparisons outside a claim fail,
+#      claims and #literal[] exempt them, #metric(words:) writes integers;
+#  21. verify --json: the report on success, lint, claim, lock and compile
+#      findings with their keys, pages and expected/actual values.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -402,6 +406,46 @@ run make accept
 expect_fail "accept refuses a paper that fails verify" "not updated: fix the problems above first" \
   env PROV_LOCK=update bin/verify-manuscript manuscript/v_false.typ
 if [ ! -f manuscript/v_false.lock ]; then ok "and writes no lock"; else bad "and writes no lock"; fi
+
+# 20. Wider prose lint
+variant numword 'Readings came from twelve sites.'
+variant compare 'Beta drifts faster than alpha.'
+variant claimed '#claim("slope_alpha > slope_beta")[Alpha drifts faster than beta].'
+variant litword 'The #literal[twelve] apostles. One sensor is enough.'
+variant words 'We used #metric("n_sensors", words: true) sensors. #metric("n_sensors", words: "cap") sensors drift.'
+variant wordsbad 'Mean #metric("mean", words: true).'
+expect_fail "a number word fails the lint" "number word on page .*: twelve" bin/verify-manuscript manuscript/v_numword.typ
+expect_fail "a comparison outside a claim fails the lint" "comparison not backed by a claim on page .*: faster" \
+  bin/verify-manuscript manuscript/v_compare.typ
+expect_ok "a comparison inside a claim passes" bin/verify-manuscript manuscript/v_claimed.typ
+expect_ok "#literal[] exempts a number word; 'one' is not flagged" bin/verify-manuscript manuscript/v_litword.typ
+if run bin/verify-manuscript manuscript/v_words.typ &&
+   typst compile --root . --features html --format html manuscript/v_words.typ v_words.html 2>/dev/null &&
+   grep -q '>three</span> sensors' v_words.html && grep -q '>Three</span> sensors drift' v_words.html
+then ok "#metric(words:) writes an integer as a word"; else bad "#metric(words:) writes an integer as a word"; fi
+expect_fail "words: on a decimal does not compile" "cannot be written as a word" bin/verify-manuscript manuscript/v_wordsbad.typ
+
+# 21. verify --json
+if bin/verify-manuscript --json manuscript/paper.typ > ok.json 2> "$log" &&
+   jq -e '.ok and .summary.citations > 0 and (.findings | length) == 0 and .summary.lint.number_words == 0' ok.json >/dev/null &&
+   grep -q "verify: OK" "$log"
+then ok "--json reports success on stdout, the summary line on stderr"; else bad "--json success report"; fi
+if run make verify && jq -e '.ok and .summary.lock.status == "match"' build/verify.json >/dev/null
+then ok "make verify writes build/verify.json"; else bad "make verify writes build/verify.json"; fi
+jcheck() {  # DESCRIPTION DOC JQ-TEST: verify --json DOC fails and the report passes JQ-TEST
+  if ! bin/verify-manuscript --json "$2" > f.json 2> "$log" && jq -e "$3" f.json >/dev/null
+  then ok "$1"; else jq . f.json > "$log" 2>&1 || true; bad "$1"; fi
+}
+jcheck "--json: a bare number with its page" manuscript/v_prose.typ \
+  '(.ok | not) and any(.findings[]; .check == "lint-number" and .key == "14.79" and (.page | type) == "number")'
+jcheck "--json: a false claim with expected and actual" manuscript/v_false.typ \
+  'any(.findings[]; .check == "claim" and .expected == "holds" and (.actual | test("slope_alpha=")))'
+jcheck "--json: a compile error at its call site" manuscript/v_unitbad.typ \
+  'any(.findings[]; .check == "compile" and (.key | test("^manuscript/v_unitbad.typ:[0-9]+:[0-9]+$")) and (.message | test("not .kg.")))'
+sed 's/^metric	mean	14.79 a.u.$/metric	mean	14.80 a.u./' manuscript/paper.lock > alt.lock
+if ! PROV_LOCK_FILE=alt.lock bin/verify-manuscript --json manuscript/paper.typ > f.json 2>/dev/null &&
+   jq -e 'any(.findings[]; .check == "lock" and .key == "metric mean" and .expected == "14.80 a.u." and .actual == "14.79 a.u.")' f.json >/dev/null
+then ok "--json: a lock change with old and new values"; else bad "--json: a lock change"; fi
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]
