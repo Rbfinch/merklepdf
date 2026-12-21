@@ -1,10 +1,12 @@
 #!/bin/sh
 # emit-manifest: write build/provenance.json from provenance.db for Typst.
 #
-# Usage: emit-manifest [OUT]   (default build/provenance.json)
+# Usage: emit-manifest [-o OUT] [PATH...]   (OUT defaults to build/provenance.json)
 #
-# The manifest holds every ref that has a logical key (see `cas-put -k`) and
-# every scalar metric loaded from the TSVs named in METRIC_KEYS (default:
+# The manifest holds the keyed refs (see `cas-put -k`) for the given working
+# paths. With no PATH it holds every keyed ref in the store; the Makefile
+# passes its PUBLISHED list, so outputs of deleted steps drop out. It also
+# holds every scalar metric loaded from the TSVs named in METRIC_KEYS (default:
 # summary_stats). Keys are sorted (jq -S) and the file holds no timestamps, so
 # the manifest is byte-identical whenever the DAG is. dag_root is a hash over
 # the sorted "key<TAB>hash" lines of all published artifacts.
@@ -12,11 +14,31 @@ set -eu
 # shellcheck source=bin/prov-lib.sh
 . "$(dirname "$0")/prov-lib.sh"
 
-out=${1:-build/provenance.json}
+out=build/provenance.json
+while getopts o: opt; do
+  case $opt in
+    o) out=$OPTARG ;;
+    *) p_die "usage: emit-manifest [-o OUT] [PATH...]" ;;
+  esac
+done
+shift $((OPTIND - 1))
 metric_keys=${METRIC_KEYS:-summary_stats}
 command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
 p_init
 p_algo
+
+# SQL filter for the published paths (all keyed refs when none are given).
+if [ $# -gt 0 ]; then
+  pubsql=''
+  for f in "$@"; do
+    n=$(p_sql "SELECT count(*) FROM refs WHERE name = $(p_q "$f") AND key IS NOT NULL;")
+    [ "$n" -eq 1 ] || p_die "published path '$f' has no keyed ref; build it first (and give it -k)"
+    pubsql="$pubsql${pubsql:+, }$(p_q "$f")"
+  done
+  pubsql="AND r.name IN ($pubsql)"
+else
+  pubsql=''
+fi
 
 # 1. Load scalar metrics (key<TAB>value rows) from their CAS blobs.
 {
@@ -46,8 +68,10 @@ arts=$(p_sql -json "
                      SELECT DISTINCT lower(hex(v.root)) AS h
                      FROM v_roots v WHERE v.hash = r.hash ORDER BY h)), '') AS dataset_root
   FROM refs r JOIN artifacts a ON a.hash = r.hash
-  WHERE r.key IS NOT NULL
+  WHERE r.key IS NOT NULL $pubsql
   ORDER BY r.key, r.name;")
+dups=$(printf '%s' "${arts:-[]}" | jq -r 'group_by(.key) | map(select(length > 1) | .[0].key) | join(" ")')
+[ -z "$dups" ] || p_die "logical key(s) published by more than one path: $dups"
 
 # 3. Metrics, linked to the key of the artifact they were read from.
 mets=$(p_sql -json "

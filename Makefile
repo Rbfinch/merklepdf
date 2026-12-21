@@ -70,7 +70,11 @@ TYPST_FLAGS := --root . --ignore-system-fonts $(if $(FONT_DIR),--font-path $(FON
 SQLQ := sqlite3 -batch -bail -cmd '.import --csv build/data.csv readings' :memory:
 
 PAPER_SRC := manuscript/paper.typ manuscript/prov.typ manuscript/style.css
-PAPER_IN  := $(addprefix -i ,$(PAPER_SRC)) -i build/provenance.json -i build/fig1.svg -i build/summary_stats.tsv
+
+# Outputs published in build/provenance.json. Each step rule appends its
+# keyed outputs here; the manifest, the paper prerequisites and the paper's
+# declared inputs are all derived from this one list.
+PUBLISHED :=
 
 .PHONY: all verify crate test doctor toolchain-check toolchain-commands clean distclean
 
@@ -82,32 +86,40 @@ $(DB): schema/init.sql
 	@touch $(DB)
 
 # --- Data --------------------------------------------------------------------
+PUBLISHED += build/data.csv
 build/data.csv: $(DATA) $(TOOLS) | $(DB)
 	$(CASPUT) -r -o $@ -k dataset -m text/csv $(DATA)
 
+PUBLISHED += build/fig1.tsv
 build/fig1.tsv: build/data.csv queries/fig1_summary.sql $(TOOLS) | $(DB)
 	$(CASPUT) -o $@ -k fig1_data -s query:fig1_summary -m text/tab-separated-values \
 	  -i build/data.csv -I queries/fig1_summary.sql -p 'sqlite3=$(SQLITE_V)' -- $(SQLQ)
 
+PUBLISHED += build/summary_stats.tsv
 build/summary_stats.tsv: build/data.csv queries/summary_stats.sql $(TOOLS) | $(DB)
 	$(CASPUT) -o $@ -k summary_stats -s query:summary_stats -m text/tab-separated-values \
 	  -i build/data.csv -I queries/summary_stats.sql -p 'sqlite3=$(SQLITE_V)' -- $(SQLQ)
 
 # --- Plots -------------------------------------------------------------------
+PUBLISHED += build/fig1.svg
 build/fig1.svg: build/fig1.tsv plots/fig1.gp $(TOOLS) | $(DB)
 	$(CASPUT) -o $@ -k fig1 -s plot:fig1 -m image/svg+xml \
 	  -I build/fig1.tsv -i plots/fig1.gp -p 'gnuplot=$(GNUPLOT_V)' -- gnuplot plots/fig1.gp
 
 # --- Manifest ----------------------------------------------------------------
-build/provenance.json: build/fig1.svg build/summary_stats.tsv bin/emit-manifest bin/prov-lib.sh | $(DB)
-	bin/emit-manifest $@
+# The paper reads its published inputs through the manifest, so they are
+# declared as inputs of the typst steps too (this keeps the lineage connected).
+PAPER_IN := $(addprefix -i ,$(PAPER_SRC) build/provenance.json $(PUBLISHED))
+
+build/provenance.json: $(PUBLISHED) bin/emit-manifest bin/prov-lib.sh | $(DB)
+	bin/emit-manifest -o $@ $(PUBLISHED)
 
 # --- Manuscript --------------------------------------------------------------
-build/paper.pdf: $(PAPER_SRC) build/provenance.json build/fig1.svg build/summary_stats.tsv $(TOOLS) | $(DB)
+build/paper.pdf: $(PAPER_SRC) build/provenance.json $(PUBLISHED) $(TOOLS) | $(DB)
 	$(CASPUT) -o $@ -s typst:pdf -m application/pdf $(PAPER_IN) -p 'typst=$(TYPST_V)' -p 'fonts=$(FONT_ID)' \
 	  -- typst compile $(TYPST_FLAGS) --format pdf manuscript/paper.typ -
 
-build/paper.html: $(PAPER_SRC) build/provenance.json build/fig1.svg build/summary_stats.tsv $(TOOLS) | $(DB)
+build/paper.html: $(PAPER_SRC) build/provenance.json $(PUBLISHED) $(TOOLS) | $(DB)
 	$(CASPUT) -o $@ -s typst:html -m text/html $(PAPER_IN) -p 'typst=$(TYPST_V)' -p 'fonts=$(FONT_ID)' \
 	  -- typst compile $(TYPST_FLAGS) --features html --format html manuscript/paper.typ -
 
