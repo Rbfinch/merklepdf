@@ -6,7 +6,8 @@
 // back to a different dataset root.
 //
 //   #metric("mean")                      inline scalar from the manifest
-//   #verified-fig("fig1", [Caption])     figure from a CAS-pinned SVG
+//   #verified-fig("fig1", [Caption])     figure from a CAS-pinned image
+//                                        (SVG, PNG, JPEG, GIF, WebP or PDF)
 //   #show: paper.with(title: ..., ...)   document template
 //
 // The same source compiles to PDF (paged) and HTML (--features html). In HTML
@@ -60,10 +61,28 @@
 // Figure whose image is read from the CAS object named in the manifest, so
 // the picture always matches the hash that is cited. Returns a single figure
 // element, so a label can follow it: #verified-fig(...) <fig:trend>
-#let verified-fig(key, caption, width: 100%, alt: none) = {
+// The image format comes from the media type recorded by `cas-put -m`
+// (CAS objects have no file extension); pass `format:` to override it.
+#let _image-formats = (
+  "image/svg+xml": "svg",
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/gif": "gif",
+  "image/webp": "webp",
+  "application/pdf": "pdf",
+)
+
+#let verified-fig(key, caption, width: 100%, alt: none, format: auto) = {
   let a = manifest.artifacts.at(key, default: none)
   assert(a != none, message: "prov: unknown artifact '" + key + "' (not in build/provenance.json)")
-  let img = image("/" + a.cas_path, format: "svg", width: width, alt: alt)
+  let fmt = if format != auto { format } else {
+    let f = _image-formats.at(a.media_type, default: none)
+    assert(f != none, message: "prov: artifact '" + key + "' has media type '" + a.media_type
+      + "', which is not an image format Typst can embed (give the step -m image/svg+xml, "
+      + "image/png, image/jpeg, image/gif, image/webp or application/pdf, or pass format:)")
+    f
+  }
+  let img = image("/" + a.cas_path, format: fmt, width: width, alt: alt)
   figure(
     kind: image,
     [#context if target() == "html" {
