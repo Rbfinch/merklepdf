@@ -59,6 +59,10 @@ code, .prov-hash {
   cursor: help;
 }
 
+.prov-mark { font-weight: bold; margin-left: .1em; cursor: help; }
+.prov-mark.holds { color: #009E73; }
+.prov-mark.fails { color: #D55E00; }
+
 figure { margin: 2rem 0; text-align: center; }
 figure img { max-width: 100%; height: auto; }
 figcaption { font-size: .92rem; color: var(--muted); margin-top: .5rem; text-align: left; }

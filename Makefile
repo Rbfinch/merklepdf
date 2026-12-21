@@ -13,6 +13,8 @@
 #   make doctor       show tool versions, fonts and the store's hash algorithm
 #   make toolchain-check     compare typst/gnuplot/fonts with toolchain.lock
 #   make toolchain-commands  print install commands for the pinned toolchain
+#
+# Options: CLAIM_MARKS=on (tick after each #claim in the PDF/HTML; default off)
 
 SHELL := /bin/sh
 .SUFFIXES:
@@ -63,8 +65,17 @@ endif
 # Fingerprint of the font file (POSIX cksum: CRC and size), recorded per step.
 FONT_ID := $(if $(FONT_DIR),$(shell cksum < $(FONT_DIR)/DejaVuSans.ttf),none)
 
+# Paper options. CLAIM_MARKS=on puts a tick after each #claim (a cross if it
+# fails) and a legend in the footer; off (default) leaves claims unmarked.
+# The option is part of the typst argv, so each setting is its own cached
+# action: switching back and forth reuses the stored PDF without recompiling.
+CLAIM_MARKS ?= off
+ifeq ($(filter on off,$(CLAIM_MARKS)),)
+$(error CLAIM_MARKS must be on or off, not '$(CLAIM_MARKS)')
+endif
+
 TYPST_FLAGS := --root . --ignore-system-fonts $(if $(FONT_DIR),--font-path $(FONT_DIR)) \
-               --creation-timestamp $(SOURCE_DATE_EPOCH)
+               --creation-timestamp $(SOURCE_DATE_EPOCH) --input claim-marks=$(CLAIM_MARKS)
 
 # Helper for SQL steps: run a query file (on stdin) against the dataset CSV.
 SQLQ := sqlite3 -batch -bail -cmd '.import --csv build/data.csv readings' :memory:
@@ -106,6 +117,12 @@ PUB_SIG := $(sort $(PUBLISHED)) | $(sort $(METRICS))
 _pub := $(shell mkdir -p build && printf '%s\n' '$(PUB_SIG)' | cmp -s - build/.published || \
           printf '%s\n' '$(PUB_SIG)' > build/.published)
 
+# build/.options records the paper options the same way, so changing one
+# (make CLAIM_MARKS=on) rebuilds the paper although no file changed.
+OPT_SIG := claim-marks=$(CLAIM_MARKS)
+_opt := $(shell printf '%s\n' '$(OPT_SIG)' | cmp -s - build/.options || \
+          printf '%s\n' '$(OPT_SIG)' > build/.options)
+
 # --- Manifest ----------------------------------------------------------------
 # The paper reads its published inputs through the manifest, so they are
 # declared as inputs of the typst steps too (this keeps the lineage connected).
@@ -119,11 +136,11 @@ manifest: | $(DB)
 	bin/emit-manifest -o build/provenance.json $(addprefix -M ,$(METRICS)) $(PUBLISHED)
 
 # --- Manuscript --------------------------------------------------------------
-build/paper.pdf: $(PAPER_SRC) build/provenance.json $(PUBLISHED) $(TOOLS) | $(DB)
+build/paper.pdf: $(PAPER_SRC) build/provenance.json build/.options $(PUBLISHED) $(TOOLS) | $(DB)
 	$(CASPUT) -o $@ -s typst:pdf -m application/pdf $(PAPER_IN) -p 'typst=$(TYPST_V)' -p 'fonts=$(FONT_ID)' \
 	  -- typst compile $(TYPST_FLAGS) --format pdf manuscript/paper.typ -
 
-build/paper.html: $(PAPER_SRC) build/provenance.json $(PUBLISHED) $(TOOLS) | $(DB)
+build/paper.html: $(PAPER_SRC) build/provenance.json build/.options $(PUBLISHED) $(TOOLS) | $(DB)
 	$(CASPUT) -o $@ -s typst:html -m text/html $(PAPER_IN) -p 'typst=$(TYPST_V)' -p 'fonts=$(FONT_ID)' \
 	  -- typst compile $(TYPST_FLAGS) --features html --format html manuscript/paper.typ -
 

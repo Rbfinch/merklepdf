@@ -126,6 +126,29 @@
 // float (keys with '.' are not usable). It must name at least one metric and
 // yield a boolean. Each named metric is cited (<prov-ref>), so the gate checks
 // its provenance, and verify-manuscript fails when the claim is false.
+// Claim markers are a compile option: `typst compile --input claim-marks=on`
+// (`make CLAIM_MARKS=on`). With them, each claim is followed by a tick, or by
+// a cross if its test fails (verify also fails then). Off by default.
+#let _claim-marks = {
+  let v = sys.inputs.at("claim-marks", default: "off")
+  assert(v in ("on", "off"), message: "prov: claim-marks must be on or off, not '" + v + "'")
+  v == "on"
+}
+#let _claim-tick = rgb("#009E73")   // Okabe-Ito bluish green
+#let _claim-cross = rgb("#D55E00")  // Okabe-Ito vermillion
+
+#let _claim-mark(expr, holds) = context {
+  let (glyph, fill) = if holds { ("\u{2713}", _claim-tick) } else { ("\u{2717}", _claim-cross) }
+  if target() == "html" {
+    html.elem("sup", attrs: (
+      "class": "prov-mark " + if holds { "holds" } else { "fails" },
+      "title": "claim: " + expr,
+    ), glyph)
+  } else {
+    super(text(font: "DejaVu Sans", fill: fill, weight: "bold", glyph))
+  }
+}
+
 #let _numeric = regex("^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$")
 
 #let claim(expr, body) = {
@@ -153,9 +176,13 @@
       "data-expr": expr,
       "data-holds": if holds { "true" } else { "false" },
       "title": "claim: " + expr,
-    ), body)
+    ), {
+      body
+      if _claim-marks { _claim-mark(expr, holds) }
+    })
   } else {
     body
+    if _claim-marks { _claim-mark(expr, holds) }
   }
 }
 
@@ -234,6 +261,7 @@
       footer: context {
         set text(size: 7.5pt, fill: luma(90))
         [Provenance DAG root #raw(short(dag, n: 16)) · #manifest.hash_algo]
+        if _claim-marks [ · #text(font: "DejaVu Sans", fill: _claim-tick, "\u{2713}") checked claim]
         h(1fr)
         counter(page).display("1 / 1", both: true)
       },

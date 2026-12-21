@@ -236,6 +236,16 @@ which matters most when a draft is written or edited by an AI model.
   Claims usually need metrics that exist only to back them, such as
   `queries/sensor_stats.sql` (per-sensor slope and range).
 
+  **Showing the claims.** Claims render as ordinary text by default. Build
+  with `make all CLAIM_MARKS=on` to put a green tick after each claim and a
+  legend (`✓ checked claim`) in the footer. A claim whose test fails gets a
+  red cross, so a draft built without `make verify` still shows it. In HTML
+  the marker is a `sup.prov-mark` whose tooltip shows the test. The setting
+  is passed to Typst as `--input claim-marks=on|off`, so both PDFs are stored
+  and switching back and forth reuses them without recompiling. The option
+  is remembered in `build/.options` only to trigger that rebuild: a plain
+  `make` means `off`.
+
 Neither check judges whether a sentence is *right*. A claim proves its test
 holds, not that the test captures what the sentence means. The code behind a
 metric, the Methods prose and the bibliography still need review.

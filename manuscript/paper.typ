@@ -71,7 +71,7 @@ and gamma respectively.
 
 @fig:spread shows the distribution of individual readings per sensor;
 #claim("slope_gamma > slope_alpha and slope_gamma > slope_beta")[gamma, which
-drifts fastest,] #claim("range_gamma > range_alpha and range_gamma > range_beta")[spans
+drifts fastest], #claim("range_gamma > range_alpha and range_gamma > range_beta")[spans
 the widest range] (#metric("range_gamma") a.u.).
 
 #verified-fig(

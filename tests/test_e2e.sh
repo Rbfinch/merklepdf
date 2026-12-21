@@ -20,6 +20,8 @@
 #  13. #allow-datasets permits declared datasets and rejects the rest;
 #  14. the number lint flags typed numbers (prose, equation decimals) and the
 #      gate fails false claims; malformed claims do not compile.
+#  15. CLAIM_MARKS=on|off: ticks change the PDF, each setting is cached, and
+#      a failing claim gets a cross.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -256,6 +258,22 @@ expect_fail "a document without the lint active fails" "lint is not active" bin/
 expect_fail "a false claim fails verify" "claim does not hold: slope_alpha > slope_gamma" bin/verify-manuscript manuscript/v_false.typ
 expect_fail "a claim naming no metric does not compile" "names no numeric metric" bin/verify-manuscript manuscript/v_nometric.typ
 expect_fail "a claim that is not a boolean does not compile" "not a boolean test" bin/verify-manuscript manuscript/v_notbool.typ
+
+# 15. Claim markers as a compile option
+run make all
+pdf_off=$(cksum < build/paper.pdf)
+expect_ok "CLAIM_MARKS=on builds" make all CLAIM_MARKS=on
+pdf_on=$(cksum < build/paper.pdf)
+if [ "$pdf_on" != "$pdf_off" ]; then ok "markers change the PDF"; else bad "markers change the PDF"; fi
+if [ "$(grep -o 'class="prov-mark holds"' build/paper.html | wc -l | tr -d ' ')" = 3 ]; then ok "HTML marks all 3 claims"; else bad "HTML marks all 3 claims"; fi
+expect_ok "CLAIM_MARKS=on is up to date on a second run" make -q CLAIM_MARKS=on build/paper.pdf build/paper.html
+if run make all && grep -q 'typst:pdf .*cached' "$log" && [ "$(cksum < build/paper.pdf)" = "$pdf_off" ]
+then ok "switching back to off reuses the cached unmarked PDF"; else bad "switching back to off"; fi
+if ! grep -q 'class="prov-mark' build/paper.html; then ok "unmarked HTML has no markers"; else bad "unmarked HTML has no markers"; fi
+expect_fail "an invalid CLAIM_MARKS is rejected" "must be on or off" make all CLAIM_MARKS=maybe
+if run typst compile --root . --features html --format html --input claim-marks=on manuscript/v_false.typ - &&
+   grep -q 'class="prov-mark fails"' "$log"
+then ok "a false claim gets a cross"; else bad "a false claim gets a cross"; fi
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]
