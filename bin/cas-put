@@ -2,37 +2,49 @@
 # cas-put: run a build step as a content-addressed, provenance-logged action.
 #
 # Usage:
-#   cas-put -o OUT -s STEP [-k KEY] [-m TYPE] [-i IN]... [-I STDIN] [-p K=V]... -- CMD [ARG]...
+#   cas-put -o OUT [-k KEY] [-m TYPE] [-o OUT [-k KEY] [-m TYPE]]... -s STEP
+#           [-i IN]... [-I STDIN] [-p K=V]... -- CMD [ARG]...
 #   cas-put -r -o OUT [-k KEY] [-m TYPE] SRC
 #
-#   -o OUT    working path to create (a relative symlink into .cas/objects)
+#   -o OUT    working path to create (a relative symlink into .cas/objects);
+#             repeat for a step with several outputs
+#   -k KEY    logical key for the preceding -o, published in build/provenance.json
+#   -m TYPE   media type for the preceding -o (default application/octet-stream)
 #   -s STEP   step name, e.g. query:fig1_summary
-#   -k KEY    logical key to publish in build/provenance.json
-#   -m TYPE   media type of the output (default application/octet-stream)
 #   -i IN     declared input file (repeatable); its content hash enters the action hash
 #   -I FILE   file fed to CMD on stdin (implicitly also an input)
 #   -p K=V    parameter, e.g. a tool version (repeatable); enters the action hash
 #   -r        register SRC as a raw dataset (a lineage root) instead of running a command
 #
-# CMD's stdout is the output blob. CMD runs from the current directory with
-# LC_ALL=C and TZ=UTC. Nothing is published when CMD fails: the failed
-# execution is recorded with its exit code and cas-put exits with that code.
+# Output: by default CMD's stdout is the (single) output. For tools that write
+# to a named file, put {out} in an argument (or {out1}, {out2}, ... for several
+# outputs, one per -o in order). Each placeholder becomes a fresh temporary
+# path with the extension of its -o, so tools that infer the format from it
+# (ggsave, savefig, ...) work. CMD's stdout then goes to stderr. With more than
+# one -o every output must be written through a placeholder.
+#
+# CMD runs from the current directory with LC_ALL=C and TZ=UTC. The action
+# hash uses the arguments as written (placeholders, not temporary paths).
+# Nothing is published when CMD fails or leaves a placeholder output unwritten:
+# the failed execution is recorded with its exit code and cas-put exits non-zero.
 set -eu
 # shellcheck source=bin/prov-lib.sh
 . "$(dirname "$0")/prov-lib.sh"
 
-usage() { sed -n '2,20s/^# \{0,1\}//p' "$0" >&2; exit "${1:-2}"; }
+usage() { sed -n '2,29s/^# \{0,1\}//p' "$0" >&2; exit "${1:-2}"; }
 
-out='' step='' key='' media=application/octet-stream stdin_file='' root=0
-inputs='' params=''
+nout=0 step='' stdin_file='' root=0 inputs='' params=''
 nl='
 '
 while getopts o:s:k:m:i:I:p:rh opt; do
   case $opt in
-    o) out=$OPTARG ;;
+    o) nout=$((nout + 1))
+       eval "out_$nout=\$OPTARG key_$nout='' media_$nout=application/octet-stream" ;;
+    k) [ "$nout" -gt 0 ] || p_die "-k must follow the -o it names"
+       eval "key_$nout=\$OPTARG" ;;
+    m) [ "$nout" -gt 0 ] || p_die "-m must follow the -o it describes"
+       eval "media_$nout=\$OPTARG" ;;
     s) step=$OPTARG ;;
-    k) key=$OPTARG ;;
-    m) media=$OPTARG ;;
     i) inputs="$inputs$OPTARG$nl" ;;
     I) stdin_file=$OPTARG ;;
     p) case $OPTARG in *=*) params="$params$OPTARG$nl" ;; *) usage ;; esac ;;
@@ -42,25 +54,42 @@ while getopts o:s:k:m:i:I:p:rh opt; do
   esac
 done
 shift $((OPTIND - 1))
-[ -n "$out" ] || usage
+[ "$nout" -gt 0 ] || usage
 [ $# -gt 0 ] || usage
+
+# Accessors for the per-output variables.
+o_path()  { eval "printf '%s' \"\$out_$1\""; }
+o_key()   { eval "printf '%s' \"\$key_$1\""; }
+o_media() { eval "printf '%s' \"\$media_$1\""; }
+o_keysql() { _k=$(o_key "$1"); if [ -n "$_k" ]; then p_q "$_k"; else printf NULL; fi; }
+
+# Replace every occurrence of $2 in $1 by $3.
+subst() {
+  _s=$1 _r=''
+  while :; do
+    case $_s in
+      *"$2"*) _r="$_r${_s%%"$2"*}$3"; _s=${_s#*"$2"} ;;
+      *) break ;;
+    esac
+  done
+  printf '%s' "$_r$_s"
+}
 
 p_init
 p_algo
 
-if [ -n "$key" ]; then keysql=$(p_q "$key"); else keysql=NULL; fi
-
 # --- Root registration ------------------------------------------------------
 if [ "$root" -eq 1 ]; then
-  [ $# -eq 1 ] || usage
+  [ "$nout" -eq 1 ] && [ $# -eq 1 ] || usage
   [ -f "$1" ] || p_die "dataset not found: $1"
+  out=$(o_path 1)
   h=$(p_ingest "$1" copy)
   p_sql <<SQL
 BEGIN IMMEDIATE;
 INSERT OR IGNORE INTO artifacts(hash, size, media_type, kind)
-  VALUES ($(p_x "$h"), $(p_size "$1"), $(p_q "$media"), 'dataset');
+  VALUES ($(p_x "$h"), $(p_size "$1"), $(p_q "$(o_media 1)"), 'dataset');
 INSERT OR REPLACE INTO refs(name, key, hash, action_hash)
-  VALUES ($(p_q "$out"), $keysql, $(p_x "$h"), NULL);
+  VALUES ($(p_q "$out"), $(o_keysql 1), $(p_x "$h"), NULL);
 COMMIT;
 SQL
   p_link "$out" "$h"
@@ -71,6 +100,30 @@ fi
 # --- Action -----------------------------------------------------------------
 [ -n "$step" ] || usage
 [ -z "$stdin_file" ] || inputs="$inputs$stdin_file$nl"
+
+# Which placeholders do the arguments use? ({out} and {outN}; text such as
+# {output} is left alone.) Placeholders beyond the declared outputs are errors.
+uses_ph=0
+for a in "$@"; do
+  rest=$a
+  while :; do
+    case $rest in
+      *'{out'*'}'*)
+        rest=${rest#*'{out'}; tok=${rest%%'}'*}; rest=${rest#*'}'}
+        case $tok in
+          '') uses_ph=1 ;;
+          *[!0-9]*) ;;
+          *) uses_ph=1
+             [ "$tok" -ge 1 ] && [ "$tok" -le "$nout" ] ||
+               p_die "placeholder {out$tok} has no matching -o ($nout declared)" ;;
+        esac ;;
+      *) break ;;
+    esac
+  done
+done
+if [ "$uses_ph" -eq 0 ] && [ "$nout" -gt 1 ]; then
+  p_die "a step with $nout outputs must write them through {out1}..{out$nout} placeholders"
+fi
 
 # Hash and store every declared input (each line of inmap is: path TAB hash).
 inmap=''
@@ -86,41 +139,104 @@ IFS=$oldifs
 inmap=$(printf '%s' "$inmap" | sort -u)
 params=$(printf '%s' "$params" | sort -u)
 
-# The action hash is a function of step, argv, input content and params only.
+# The action hash is a function of step, argv (as written), the output
+# layout, input content and params only.
 action=$(
   {
-    printf 'prov-action-v1\nstep=%s\n' "$step"
+    printf 'prov-action-v2\nstep=%s\n' "$step"
     for a in "$@"; do printf 'arg=%s\n' "$a"; done
+    i=1
+    while [ "$i" -le "$nout" ]; do printf 'out%d=%s\n' "$i" "$(o_path "$i")"; i=$((i + 1)); done
     [ -z "$inmap" ] || printf '%s\n' "$inmap" | sed 's/^/in=/'
     [ -z "$params" ] || printf '%s\n' "$params" | sed 's/^/param=/'
   } | p_hash
 )
 short=$(printf '%s' "$action" | cut -c1-12)
+outs_label=$(i=1; while [ "$i" -le "$nout" ]; do printf '%s ' "$(o_path "$i")"; i=$((i + 1)); done)
+outs_label=${outs_label% }
 
-# Memoization: if this exact action already succeeded and its output is still
-# in the CAS, relink it without running the command again.
-cached=$(p_sql "SELECT lower(hex(output_hash)) FROM executions
-                WHERE action_hash = $(p_x "$action") AND exit_code = 0;")
-if [ -n "$cached" ] && [ -f "$(p_obj "$cached")" ]; then
-  p_sql "INSERT OR REPLACE INTO refs(name, key, hash, action_hash)
-         VALUES ($(p_q "$out"), $keysql, $(p_x "$cached"), $(p_x "$action"));"
-  p_link "$out" "$cached"
-  p_log "$step [$short] cached -> $out"
-  exit 0
+# Point every working path at its blob and update its ref. $1 = list of
+# "ord hash" lines in output order.
+publish_refs() {
+  _sql='BEGIN IMMEDIATE;'
+  _i=1
+  for _h in $1; do
+    _sql="$_sql
+INSERT OR REPLACE INTO refs(name, key, hash, action_hash)
+  VALUES ($(p_q "$(o_path "$_i")"), $(o_keysql "$_i"), $(p_x "$_h"), $(p_x "$action"));"
+    _i=$((_i + 1))
+  done
+  printf '%s\nCOMMIT;\n' "$_sql" | p_sql
+  _i=1
+  for _h in $1; do p_link "$(o_path "$_i")" "$_h"; _i=$((_i + 1)); done
+}
+
+# Memoization: if this exact action already succeeded and all its outputs are
+# still in the CAS, relink them without running the command again.
+cached=$(p_sql "SELECT lower(hex(e.dst)) FROM edges e
+                JOIN executions x ON x.action_hash = e.src AND x.exit_code = 0
+                WHERE e.src = $(p_x "$action") AND e.kind = 'out' ORDER BY e.ord;")
+if [ -n "$cached" ] && [ "$(printf '%s\n' "$cached" | grep -c .)" -eq "$nout" ]; then
+  have_all=1
+  for h in $cached; do [ -f "$(p_obj "$h")" ] || have_all=0; done
+  if [ "$have_all" -eq 1 ]; then
+    publish_refs "$cached"
+    p_log "$step [$short] cached -> $outs_label"
+    exit 0
+  fi
 fi
 
-# Run the command, capturing stdout to a temporary file on the CAS filesystem.
-tmp=$(mktemp "$PROV_CAS/tmp/out.XXXXXX")
-started=$(p_now)
-set +e
-if [ -n "$stdin_file" ]; then "$@" < "$stdin_file" > "$tmp"; else "$@" < /dev/null > "$tmp"; fi
-rc=$?
-set -e
-ended=$(p_now)
+# Temporary outputs live on the CAS filesystem, named with the -o extension.
+rundir=$(mktemp -d "$PROV_CAS/tmp/run.XXXXXX")
+trap 'rm -rf "$rundir"' EXIT
+i=1
+while [ "$i" -le "$nout" ]; do
+  b=$(basename "$(o_path "$i")")
+  # shellcheck disable=SC2034  # ext is read through eval below
+  case $b in ?*.*) ext=".${b##*.}" ;; *) ext='' ;; esac
+  eval "tmp_$i=\$rundir/out$i\$ext"
+  i=$((i + 1))
+done
+tmp_of() { eval "printf '%s' \"\$tmp_$1\""; }
 
 cmdline=''
 for a in "$@"; do cmdline="$cmdline${cmdline:+ }$a"; done
 tool=${1##*/}
+
+if [ "$uses_ph" -eq 1 ]; then
+  # Rebuild argv with the placeholders replaced by the temporary paths.
+  n=$#
+  for a in "$@"; do
+    i=1
+    while [ "$i" -le "$nout" ]; do a=$(subst "$a" "{out$i}" "$(tmp_of "$i")"); i=$((i + 1)); done
+    a=$(subst "$a" '{out}' "$(tmp_of 1)")
+    set -- "$@" "$a"
+  done
+  shift "$n"
+fi
+
+# Run the command.
+started=$(p_now)
+set +e
+if [ "$uses_ph" -eq 1 ]; then
+  if [ -n "$stdin_file" ]; then "$@" < "$stdin_file" >&2; else "$@" < /dev/null >&2; fi
+else
+  if [ -n "$stdin_file" ]; then "$@" < "$stdin_file" > "$(tmp_of 1)"; else "$@" < /dev/null > "$(tmp_of 1)"; fi
+fi
+rc=$?
+set -e
+ended=$(p_now)
+
+why="exit code $rc"
+if [ "$rc" -eq 0 ]; then
+  i=1
+  while [ "$i" -le "$nout" ]; do
+    if [ ! -f "$(tmp_of "$i")" ]; then
+      rc=1; why="command succeeded but did not write {out$i} ($(o_path "$i"))"; break
+    fi
+    i=$((i + 1))
+  done
+fi
 
 # Build the transaction text: artifacts and in-edges for the inputs, plus params.
 sql_inputs=''
@@ -147,7 +263,6 @@ done
 IFS=$oldifs
 
 if [ "$rc" -ne 0 ]; then
-  rm -f "$tmp"
   p_sql <<SQL
 BEGIN IMMEDIATE;
 $sql_inputs
@@ -155,25 +270,38 @@ INSERT OR REPLACE INTO executions(action_hash, step, tool, command, exit_code, o
   VALUES ($(p_x "$action"), $(p_q "$step"), $(p_q "$tool"), $(p_q "$cmdline"), $rc, NULL, '$started', '$ended');
 COMMIT;
 SQL
-  p_log "$step [$short] FAILED with exit code $rc; nothing published for $out"
+  p_log "$step [$short] FAILED ($why); nothing published for $outs_label"
   exit "$rc"
 fi
 
-oh=$(p_ingest "$tmp" move)
+# Ingest every output, then record execution, out-edges and refs atomically.
+hashes='' sql_outputs=''
+i=1
+while [ "$i" -le "$nout" ]; do
+  oh=$(p_ingest "$(tmp_of "$i")" move)
+  hashes="$hashes$oh$nl"
+  [ "$i" -gt 1 ] || first=$oh
+  m=$(o_media "$i")
+  sql_outputs="${sql_outputs}INSERT OR IGNORE INTO artifacts(hash, size, media_type, kind)
+  VALUES ($(p_x "$oh"), $(p_size "$(p_obj "$oh")"), $(p_q "$m"), 'derived');
+UPDATE artifacts SET kind = 'derived', media_type = $(p_q "$m")
+  WHERE hash = $(p_x "$oh") AND kind = 'source';
+INSERT OR IGNORE INTO edges(src, dst, kind, ord, label)
+  VALUES ($(p_x "$action"), $(p_x "$oh"), 'out', $((i - 1)), $(p_q "$(o_path "$i")"));
+"
+  i=$((i + 1))
+done
 p_sql <<SQL
 BEGIN IMMEDIATE;
 $sql_inputs
-INSERT OR IGNORE INTO artifacts(hash, size, media_type, kind)
-  VALUES ($(p_x "$oh"), $(p_size "$(p_obj "$oh")"), $(p_q "$media"), 'derived');
-UPDATE artifacts SET kind = 'derived', media_type = $(p_q "$media")
-  WHERE hash = $(p_x "$oh") AND kind = 'source';
+$sql_outputs
 INSERT OR REPLACE INTO executions(action_hash, step, tool, command, exit_code, output_hash, started_at, ended_at)
-  VALUES ($(p_x "$action"), $(p_q "$step"), $(p_q "$tool"), $(p_q "$cmdline"), 0, $(p_x "$oh"), '$started', '$ended');
-INSERT OR IGNORE INTO edges(src, dst, kind, ord, label)
-  VALUES ($(p_x "$action"), $(p_x "$oh"), 'out', 0, $(p_q "$out"));
-INSERT OR REPLACE INTO refs(name, key, hash, action_hash)
-  VALUES ($(p_q "$out"), $keysql, $(p_x "$oh"), $(p_x "$action"));
+  VALUES ($(p_x "$action"), $(p_q "$step"), $(p_q "$tool"), $(p_q "$cmdline"), 0, $(p_x "$first"), '$started', '$ended');
 COMMIT;
 SQL
-p_link "$out" "$oh"
-p_log "$step [$short] -> $out ($(printf '%s' "$oh" | cut -c1-12))"
+publish_refs "$hashes"
+i=1
+for h in $hashes; do
+  p_log "$step [$short] -> $(o_path "$i") ($(printf '%s' "$h" | cut -c1-12))"
+  i=$((i + 1))
+done

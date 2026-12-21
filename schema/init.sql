@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS meta (
   value TEXT NOT NULL
 ) WITHOUT ROWID;
 
-INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', '1');
+INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', '2');
 
 -- Immutable content-addressed blobs. kind is how the blob entered the DAG:
 --   dataset : a registered raw input (a lineage root)
@@ -43,14 +43,16 @@ CREATE TABLE IF NOT EXISTS executions (
 -- Directed edges between artifacts and executions:
 --   kind 'in'  : artifact  -> execution (src = artifact hash, dst = action hash)
 --   kind 'out' : execution -> artifact  (src = action hash,   dst = artifact hash)
--- label is the working path the blob was seen under; ord is the input order.
+-- label is the working path the blob was seen under; ord is the input or
+-- output position. ord is part of the key, so a step can produce the same
+-- bytes in two of its outputs.
 CREATE TABLE IF NOT EXISTS edges (
   src   BLOB NOT NULL,
   dst   BLOB NOT NULL,
   kind  TEXT NOT NULL CHECK (kind IN ('in', 'out')),
   ord   INTEGER NOT NULL DEFAULT 0,
   label TEXT NOT NULL DEFAULT '',
-  PRIMARY KEY (src, dst, kind)
+  PRIMARY KEY (src, dst, kind, ord)
 ) WITHOUT ROWID;
 
 CREATE INDEX IF NOT EXISTS edges_dst ON edges (dst, kind);

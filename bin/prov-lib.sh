@@ -5,6 +5,7 @@
 PROV_HOME=${PROV_HOME:-$(cd "$(dirname "$0")/.." && pwd)}
 PROV_DB=${PROV_DB:-provenance.db}
 PROV_CAS=${PROV_CAS:-.cas}
+PROV_SCHEMA=2
 LC_ALL=C
 TZ=UTC
 export LC_ALL TZ PROV_DB PROV_CAS
@@ -31,6 +32,9 @@ p_init() {
   if [ "$_t" != 1 ]; then
     p_sql < "$PROV_HOME/schema/init.sql" >/dev/null
   fi
+  _sv=$(p_sql "SELECT value FROM meta WHERE key='schema_version';")
+  [ "$_sv" = "$PROV_SCHEMA" ] ||
+    p_die "$PROV_DB uses schema v${_sv:-?}, this version needs v$PROV_SCHEMA; rebuild it with 'make distclean all'"
   mkdir -p "$PROV_CAS/objects" "$PROV_CAS/tmp"
 }
 

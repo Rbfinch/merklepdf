@@ -30,15 +30,20 @@ sqlite3 "$PROV_DB" ".backup '$dest/provenance.db'"
 
 pdf=$(p_hash_file build/paper.pdf)
 html=$(p_hash_file build/paper.html)
-heads="$(p_x "$pdf"), $(p_x "$html")"
-
-# The current producing actions (those named by refs) in the lineage of the
-# two papers, and the blobs they consumed or produced. Older executions that
-# happened to produce the same blobs are left out of the crate; they remain
-# in provenance.db.
-acts="SELECT DISTINCT l.ancestor FROM v_lineage l
-      JOIN executions x ON x.action_hash = l.ancestor AND x.exit_code = 0
-      WHERE l.node IN ($heads) AND l.ancestor IN (SELECT action_hash FROM refs)"
+# The current build graph behind the two papers, followed by working path:
+# start from the actions that produced build/paper.{pdf,html}, take each
+# input's path, and follow the ref currently stored under that path. Older
+# executions, and unrelated steps that happen to produce the same bytes, are
+# left out of the crate; they remain in provenance.db.
+acts="WITH RECURSIVE cur(a) AS (
+        SELECT action_hash FROM refs
+        WHERE name IN ('build/paper.pdf', 'build/paper.html') AND action_hash IS NOT NULL
+        UNION
+        SELECT r.action_hash FROM cur
+        JOIN edges e ON e.dst = cur.a AND e.kind = 'in'
+        JOIN refs r ON r.name = e.label AND r.hash = e.src
+        WHERE r.action_hash IS NOT NULL)
+      SELECT a FROM cur JOIN executions x ON x.action_hash = cur.a AND x.exit_code = 0"
 blobs="SELECT src FROM edges WHERE kind = 'in' AND dst IN ($acts)
        UNION SELECT dst FROM edges WHERE kind = 'out' AND src IN ($acts)"
 
@@ -50,7 +55,8 @@ files=$(p_sql -json "
 
 actions=$(p_sql -json "
   SELECT lower(hex(x.action_hash)) AS id, x.step AS step, x.tool AS tool, x.command AS command,
-         lower(hex(x.output_hash)) AS result,
+         (SELECT json_group_array(h) FROM (SELECT lower(hex(e.dst)) AS h FROM edges e
+            WHERE e.src = x.action_hash AND e.kind = 'out' ORDER BY e.ord)) AS results,
          (SELECT json_group_array(h) FROM (SELECT lower(hex(e.src)) AS h FROM edges e
             WHERE e.dst = x.action_hash AND e.kind = 'in' ORDER BY e.ord)) AS inputs,
          (SELECT json_group_object(name, value) FROM (SELECT name, value FROM params p
@@ -93,7 +99,7 @@ jq -S -n \
       name: .step, description: .command, identifier: ident(.id),
       instrument: {"@id": ("#tool-" + .tool)},
       object: ((.inputs | fromjson) | map({"@id": fid(.)})),
-      result: [{"@id": fid(.result)}],
+      result: ((.results | fromjson) | unique | map({"@id": fid(.)})),
       actionStatus: {"@id": "http://schema.org/CompletedActionStatus"},
       additionalProperty: ((.params | fromjson) | to_entries | map({
         "@type": "PropertyValue", name: .key, value: .value }))
