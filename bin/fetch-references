@@ -4,11 +4,18 @@
 # Usage: fetch-references [-f] [REFERENCES.tsv] [SNAPSHOT.json]
 #        (defaults: manuscript/references.tsv, manuscript/references.json)
 #
-# For each DOI in REFERENCES.tsv that the snapshot lacks (every DOI with -f),
+# For each DOI in REFERENCES.tsv that the snapshot lacks (every DOI with -f;
+# also entries saved before update notices were recorded),
 # asks the DOI resolver for CSL-JSON metadata (content negotiation; works for
 # Crossref, DataCite and mEDRA DOIs), keeps the fields a bibliography needs
 # and writes the snapshot, sorted, with entries for the listed DOIs only.
 # A DOI that does not resolve fails the run: it may be mistyped or invented.
+#
+# Each entry also keeps `updates`: the notices the registry links to the work
+# (Crossref's updated-by, which includes Retraction Watch data): retractions,
+# expressions of concern, corrections. verify-manuscript fails on a cited
+# retracted work. Notices appear after publication, so re-check from time to
+# time with -f (make references-refresh).
 #
 # This is the only step that needs the network (doi.org and the registry it
 # redirects to, usually api.crossref.org). Commit the snapshot: the build and
@@ -56,15 +63,21 @@ def clean: if . == null then null else gsub("<[^>]*>"; "") | gsub("\\s+"; " ") |
   volume: (.volume | str),
   issue: (.issue | str),
   page: (.page | str),
-  publisher: .publisher
-} | with_entries(select(.value != null and .value != "" and .value != []))'
+  publisher: .publisher,
+  updates: ([(."updated-by" // [])[] | {
+      type: ((.type // "update") | ascii_downcase | gsub("[ _]"; "-")),
+      doi: ((.DOI // "") | ascii_downcase),
+      label: .label, source: .source,
+      date: ((.updated["date-parts"] // [[]])[0] | map(select(. != null)))
+    } | with_entries(select(.value != null and .value != "" and .value != []))] | unique_by([.doi, .type]))
+} | with_entries(select(.key == "updates" or (.value != null and .value != "" and .value != [])))'
 
 fetched=0 kept=0
 grep -v '^[[:space:]]*#' "$tsv" | grep -v '^[[:space:]]*$' | cut -f1,2 > "$tmpd/rows" || true
 while IFS='	' read -r key doi; do
   doi=$(printf '%s' "$doi" | tr '[:upper:]' '[:lower:]')
   case $doi in 10.*/*) ;; *) p_die "$key: '$doi' is not a DOI" ;; esac
-  if [ "$force" -eq 0 ] && jq -e --arg d "$doi" 'has($d)' "$tmpd/old.json" >/dev/null; then
+  if [ "$force" -eq 0 ] && jq -e --arg d "$doi" 'has($d) and (.[$d] | has("updates"))' "$tmpd/old.json" >/dev/null; then
     jq --arg d "$doi" --slurpfile o "$tmpd/old.json" '.[$d] = $o[0][$d]' "$tmpd/new.json" > "$tmpd/n" && mv "$tmpd/n" "$tmpd/new.json"
     kept=$((kept + 1))
     continue
@@ -81,6 +94,8 @@ while IFS='	' read -r key doi; do
   [ "$got" = "$doi" ] || p_die "$key: asked for $doi but the registry answered for '${got:-nothing}'"
   jq --arg d "$doi" --slurpfile e "$tmpd/one" '.[$d] = $e[0]' "$tmpd/new.json" > "$tmpd/n" && mv "$tmpd/n" "$tmpd/new.json"
   p_log "$key: $doi: $(jq -r '[(.author[0] | .family // .literal // "?"), ((.issued[0] // "?") | tostring), .title] | join(" · ")' "$tmpd/one")"
+  jq -r --arg k "$key" --arg d "$doi" '.updates[] |
+    "fetch-references: \($k): \($d) has an update notice (\(.type)): \(.doi)\(if .date then " (" + (.date | map(tostring) | join("-")) + ")" else "" end)"' "$tmpd/one" >&2
   fetched=$((fetched + 1))
 done < "$tmpd/rows"
 

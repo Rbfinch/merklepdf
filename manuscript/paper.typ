@@ -104,7 +104,7 @@ references below are generated from DOI registry metadata, not typed by hand.
 
 = Cited values
 
-Every metric cited above, with the unit and description recorded by the
-query that computed it.
+@tab:values lists every metric cited above, with the unit and description
+recorded by the query that computed it.
 
-#cited-values()
+#cited-values(label: <tab:values>)

@@ -225,6 +225,19 @@
     "publisher": "Springer Science and Business Media LLC",
     "title": "The FAIR Guiding Principles for scientific data management and stewardship",
     "type": "journal-article",
+    "updates": [
+      {
+        "date": [
+          2019,
+          3,
+          19
+        ],
+        "doi": "10.1038/s41597-019-0009-6",
+        "label": "Addendum",
+        "source": "publisher",
+        "type": "addendum"
+      }
+    ],
     "volume": "3"
   },
   "10.1371/journal.pcbi.1003285": {
@@ -258,6 +271,7 @@
     "publisher": "Public Library of Science (PLoS)",
     "title": "Ten Simple Rules for Reproducible Computational Research",
     "type": "journal-article",
+    "updates": [],
     "volume": "9"
   },
   "10.3233/ds-210053": {
@@ -338,6 +352,7 @@
     "publisher": "SAGE Publications",
     "title": "Packaging research artefacts with RO-Crate",
     "type": "journal-article",
+    "updates": [],
     "volume": "5"
   }
 }

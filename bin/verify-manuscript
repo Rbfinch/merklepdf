@@ -26,7 +26,11 @@
 #      DOI registry metadata. Cited keys from its `extra` file are unverified:
 #      they are counted and listed (PROV_UNVERIFIED_REFS=warn, the default)
 #      or fail (PROV_UNVERIFIED_REFS=error). The bibliography artifact gets
-#      checks 1-4; it has no dataset root;
+#      checks 1-4; it has no dataset root. A cited work with a retraction
+#      notice in the registry snapshot (PROV_REFS_SNAP, default
+#      manuscript/references.json) fails (PROV_RETRACTED=warn reports it);
+#      an expression of concern warns; corrections and other notices are
+#      noted. References listed but never cited are a warning;
 #  10. known-answer tests (bin/kat, report KAT_REPORT, default build/kat.json)
 #      ran without failures, and every cited metric was checked by one.
 #      PROV_KAT=warn (default) reports a missing report or uncovered metrics,
@@ -37,6 +41,13 @@
 #      for #source(path), the file's current content lies upstream of at least
 #      one citation. The prose lint (8) also flags project file paths
 #      (<prov-path>) not named with these helpers;
+#  13. value contracts: every metric in the manifest (cited or not) meets the
+#      limits its metrics table declares (int, >=0, [0,1], ...);
+#  14. output hygiene: the document compiles without Typst warnings (an
+#      unknown font, a missing glyph); every image has alt text; every figure
+#      and table is referenced in the text; every font in the PDF (PROV_PDF,
+#      default build/<doc>.pdf, when it exists) is embedded (needs pdffonts).
+#      PROV_HYGIENE=error (default) fails, warn reports, off skips;
 #  11. results lock: what the paper shows (cited values with units, figure
 #      SHA-256s, claims, references, literals, Methods source files) matches the lock file
 #      (PROV_LOCK_FILE, default the document with .lock for .typ). Any
@@ -71,6 +82,12 @@ kat_report=${KAT_REPORT:-build/kat.json}
 lock_policy=${PROV_LOCK:-error}
 case $lock_policy in require|error|warn|off|update) ;; *) p_die "PROV_LOCK must be require, error, warn, off or update (got '$lock_policy')" ;; esac
 lock_file=${PROV_LOCK_FILE:-${doc%.typ}.lock}
+retracted_policy=${PROV_RETRACTED:-error}
+case $retracted_policy in error|warn) ;; *) p_die "PROV_RETRACTED must be error or warn (got '$retracted_policy')" ;; esac
+refs_snap=${PROV_REFS_SNAP:-manuscript/references.json}
+hygiene=${PROV_HYGIENE:-error}
+case $hygiene in error|warn|off) ;; *) p_die "PROV_HYGIENE must be error, warn or off (got '$hygiene')" ;; esac
+pdf=${PROV_PDF:-build/$(basename "$doc" .typ).pdf}
 unverified_policy=${PROV_UNVERIFIED_REFS:-warn}
 case $unverified_policy in error|warn) ;; *) p_die "PROV_UNVERIFIED_REFS must be warn or error (got '$unverified_policy')" ;; esac
 root=${TYPST_ROOT:-.}
@@ -134,10 +151,17 @@ q='(
   literals: query(<prov-literal>).map(it => it.value.text),
   paths: query(<prov-path>).map(it => it.value),
   methods: query(<prov-method>).map(it => it.value),
+  figs: query(figure).map(f => (kind: repr(f.kind), label: if f.has("label") { str(f.label) } else { "" },
+    num: counter(figure.where(kind: f.kind)).at(f.location()).first(), page: f.location().page())),
+  refd: query(ref).map(r => str(r.target)).dedup(),
+  images: query(image).len(),
+  noalt: query(image).filter(i => i.alt == none or i.alt == "").map(i => (
+    src: if type(i.source) == str { i.source } else { "(bytes)" }, page: i.location().page())),
   lint: query(<prov-lint-active>).len(),
   cited: query(cite).map(it => str(it.key)).dedup(),
   bibs: query(bibliography).len(),
   vbibs: query(<prov-bibliography>).len(),
+  bibfull: query(<prov-bibliography>).filter(it => it.value.at("full", default: false)).len(),
 )'
 if ! facts=$(typst eval --root "$root" --in "$doc" "$q" 2>"$tmpd/typst.err"); then
   sed 's/^/  /' "$tmpd/typst.err" >&2
@@ -383,6 +407,114 @@ if [ "$nunver" -gt 0 ]; then
   report "$usev" reference-unverified "$ulist" '' "$nunver cited reference(s) not verified by DOI: $ulist"
 fi
 
+# Retractions and other update notices on cited works; uncited entries.
+nretr=0 nnotice=0 nunused=0
+bibobj=''
+[ -z "$bibhash" ] || [ ! -f "$(p_obj "$bibhash")" ] || bibobj=$(p_obj "$bibhash")
+if [ -n "$bibobj" ] && [ -f "$refs_snap" ]; then
+  if [ "$retracted_policy" = error ]; then rsev=error; else rsev=warning; fi
+  while IFS="$tab" read -r rk rdoi rtype rnotice rdate; do
+    [ -n "$rk" ] || continue
+    [ "$rdate" != - ] || rdate=''
+    at="${rdate:+ ($rdate)}"
+    case $rtype in
+      retraction|partial-retraction|withdrawal|removal)
+        nretr=$((nretr + 1))
+        report "$rsev" reference-retracted "$rk" '' \
+          "reference $rk ($rdoi) has been retracted: $rtype notice $rnotice$at" '' "$rnotice" ;;
+      expression-of-concern)
+        nnotice=$((nnotice + 1))
+        report warning reference-concern "$rk" '' \
+          "reference $rk ($rdoi) has an expression of concern: $rnotice$at" '' "$rnotice" ;;
+      *)
+        nnotice=$((nnotice + 1))
+        report note reference-updated "$rk" '' \
+          "reference $rk ($rdoi) has an update notice ($rtype): $rnotice$at; check it does not change what you cite it for" '' "$rnotice" ;;
+    esac
+  done <<EOF
+$(jq -r --argjson c "$(printf '%s' "$facts" | jq -c '.cited')" --slurpfile s "$refs_snap" '
+  . as $b | $c[] as $k | ($b[$k]["serial-number"].doi // empty) as $d
+  | ($s[0][$d].updates // [])[]
+  | [$k, $d, .type, .doi, ((.date // []) | map(tostring) | join("-") | if . == "" then "-" else . end)] | @tsv' "$bibobj")
+EOF
+fi
+if [ -n "$bibobj" ] && [ "$(printf '%s' "$facts" | jq '.bibfull')" -eq 0 ]; then
+  unused=$(jq -r --argjson c "$(printf '%s' "$facts" | jq -c '.cited')" 'keys[] | select(. as $k | $c | index($k) | not)' "$bibobj" |
+    tr '\n' ' ' | sed 's/ $//')
+  nunused=$(printf '%s' "$unused" | wc -w | tr -d ' ')
+  [ "$nunused" -eq 0 ] ||
+    report warning reference-unused "$unused" '' "$nunused reference(s) listed but never cited: $unused (cite them or remove them from the reference list)"
+fi
+
+# 13. Metric limits: every metric meets the bounds its table declares.
+nlimits=0
+while IFS="$tab" read -r lk lv lim lsrc; do
+  [ -n "$lk" ] || continue
+  nlimits=$((nlimits + 1))
+  for prob in $(p_limits "$lv" "$lim" | tr ' ' '='); do
+    tok=${prob#*=}
+    case $prob in
+      syntax=*) fail metric-limit "$lk" "metric '$lk' ($lsrc) has a malformed limit '$tok'" ;;
+      *) report error metric-limit "$lk" '' "metric '$lk' = $lv breaks its limit $tok (limits: $lim, from $lsrc)" "$lim" "$lv" ;;
+    esac
+  done
+done <<EOF
+$(jq -r '.metrics | to_entries[] | select((.value.limits // "") != "") | [.key, .value.value, .value.limits, .value.source] | @tsv' "$manifest")
+EOF
+
+# 14. Output hygiene: Typst warnings, alt text, unreferenced figures, PDF fonts.
+nwarn=0 nunref=0 nnoalt=0 nfonts='' nunemb=0
+nfigs=$(printf '%s' "$facts" | jq '.figs | length')
+nimages=$(printf '%s' "$facts" | jq '.images')
+if [ "$hygiene" != off ]; then
+  if [ "$hygiene" = error ]; then hsev=error; else hsev=warning; fi
+  # Warnings from the evaluation above: "warning: MSG" then "┌─ file:line:col".
+  while IFS="$tab" read -r wat wmsg; do
+    [ -n "$wmsg" ] || continue
+    nwarn=$((nwarn + 1))
+    report "$hsev" typst-warning "$wat" '' "Typst warning at $wat: $wmsg (fix it; warnings are errors in a verified paper)"
+  done <<EOF
+$(awk '/^warning:/ { if (m != "") print "-\t" m; m = $0; sub(/^warning: */, "", m); next }
+       m != "" && /┌─/ { l = $0; sub(/.*┌─ */, "", l); sub(/ .*/, "", l); print l "\t" m; m = "" }
+       END { if (m != "") print "-\t" m }' "$tmpd/typst.err")
+EOF
+  while IFS="$tab" read -r fk fl fn fp; do
+    [ -n "$fk" ] || continue
+    nunref=$((nunref + 1))
+    if [ "$fl" = - ]; then
+      report "$hsev" figure-unreferenced "$fk $fn" "$fp" \
+        "$fk figure $fn on page $fp has no label and is never referenced (label it, e.g. <fig:name>, and refer to it with @fig:name)"
+    else
+      report "$hsev" figure-unreferenced "$fl" "$fp" "$fk figure $fn <$fl> on page $fp is never referenced in the text (refer to it with @$fl)"
+    fi
+  done <<EOF
+$(printf '%s' "$facts" | jq -r '.refd as $r | .figs[] | select(.label == "" or (.label as $l | $r | index($l) | not)) |
+  [.kind, (if .label == "" then "-" else .label end), .num, .page] | @tsv')
+EOF
+  while IFS="$tab" read -r isrc ipg; do
+    [ -n "$isrc" ] || continue
+    nnoalt=$((nnoalt + 1))
+    ikey=$(jq -r --arg s "${isrc#/}" '[.artifacts | to_entries[] | select(.value.cas_path == $s) | .key] | first // empty' "$manifest")
+    iname=''; [ -z "$ikey" ] || iname="'$ikey' "
+    report "$hsev" figure-alt "${ikey:-$isrc}" "$ipg" \
+      "image ${iname}on page $ipg has no alt text (pass alt: \"...\" to #verified-fig, describing what the figure shows)"
+  done <<EOF
+$(printf '%s' "$facts" | jq -r '.noalt[] | [.src, .page] | @tsv')
+EOF
+  if [ -f "$pdf" ]; then
+    if command -v pdffonts >/dev/null 2>&1; then
+      pdffonts "$pdf" > "$tmpd/fonts" 2>/dev/null || : > "$tmpd/fonts"
+      nfonts=$(awk 'NR > 2 && NF >= 6' "$tmpd/fonts" | grep -c . || true)
+      unemb=$(awk 'NR > 2 && NF >= 6 && $(NF - 4) != "yes" { print $1 }' "$tmpd/fonts" | sort -u | tr '\n' ' ' | sed 's/ $//')
+      nunemb=$(printf '%s' "$unemb" | wc -w | tr -d ' ')
+      [ "$nunemb" -eq 0 ] ||
+        report "$hsev" font-embedding "$unemb" '' "$pdf: $nunemb font(s) not embedded: $unemb (the PDF will render differently elsewhere)"
+    else
+      report note font-embedding '' '' "pdffonts not found (install poppler-utils); font embedding in $pdf not checked"
+    fi
+  fi
+fi
+
 # Cited metrics without a description (a note, not a failure).
 undescribed=$(printf '%s' "$refs" | jq -r --slurpfile m "$manifest" '
   [.[] | select(.kind == "metric") | .key] | unique[] |
@@ -431,7 +563,8 @@ current=$(
     printf '%s' "$facts" | jq -r '.claims[] | "claim\t\(.expr)\t\(if .holds then "holds" else "fails" end)"'
     if [ "$ncited" -gt 0 ] && [ -n "$bibhash" ] && [ -f "$(p_obj "$bibhash")" ]; then
       jq -r --argjson c "$(printf '%s' "$facts" | jq -c '.cited')" '. as $b | $c[] |
-        "reference\t\(.)\t\(($b[.]["serial-number"].doi // null) | if . then "doi:" + . else "unverified" end)"' "$(p_obj "$bibhash")"
+        "reference\t\(.)\t\(($b[.]["serial-number"].doi // null) | if . then "doi:" + . + (if (($s[0][.].updates // []) | any(.type | test("retraction|withdrawal|removal"))) then " (retracted)" else "" end) else "unverified" end)"' \
+        --slurpfile s "$(if [ -f "$refs_snap" ]; then echo "$refs_snap"; else echo /dev/null; fi)" "$(p_obj "$bibhash")"
     fi
     printf '%s' "$facts" | jq -r '.literals | group_by(.)[] | "literal\t\(.[0])\t\(length)"'
     printf '%s' "$facts" | jq -r '[.methods[].path] | unique[]' | while IFS= read -r f; do
@@ -523,16 +656,24 @@ if [ -z "$allowed_keys" ]; then root_list=$common; else root_list=$(printf '%s' 
 summary=$(jq -n -S \
   --argjson citations "$(printf '%s' "$cites" | grep -c . || true)" --argjson figures "$nfig" \
   --argjson claims "$nclaims" --argjson cited "$ncited" --argjson unver "$nunver" \
+  --arg hygiene "$hygiene" --argjson nwarn "$nwarn" --argjson nunref "$nunref" --argjson nfigs "$nfigs" \
+  --argjson nnoalt "$nnoalt" --argjson nimages "$nimages" --arg nfonts "$nfonts" --argjson nunemb "$nunemb" \
+  --argjson nlimits "$nlimits" --argjson nretr "$nretr" --argjson nnotice "$nnotice" --argjson nunused "$nunused" \
   --arg lint "$lint" --argjson bare "$nbare" --argjson words "$nwords" --argjson unb "$nunb" --argjson lit "$nlit" --argjson npaths "$npaths" \
   --argjson ncomp "$ncomp" --argjson nsrc "$nsrc" \
   --arg kat "$kat_policy" --argjson ncm "$ncm" --arg nunc "$nunc" \
   --arg roots "$root_list" --arg allowed "$allowed_keys" --arg algo "$PROV_ALGO" \
   --arg lock "$lock_status" --arg lockf "$lock_file" '
   {citations: $citations, figures: $figures, claims: $claims,
-   references: {cited: $cited, doi_verified: ($cited - $unver)},
+   references: {cited: $cited, doi_verified: ($cited - $unver), retracted: $nretr, notices: $nnotice, unused: $nunused},
    lint: (if $lint == "off" then null else
      {bare_numbers: $bare, number_words: $words, unbacked_comparisons: $unb, file_paths: $npaths, literals: $lit} end),
    methods: {computed_by: $ncomp, sources: $nsrc},
+   metric_limits: $nlimits,
+   hygiene: (if $hygiene == "off" then null else
+     {typst_warnings: $nwarn, figures: $nfigs, unreferenced_figures: $nunref, images: $nimages,
+      images_without_alt: $nnoalt,
+      pdf_fonts: (if $nfonts == "" then null else ($nfonts | tonumber) end), unembedded_fonts: $nunemb} end),
    known_answer: (if $kat == "off" or $nunc == "" then null else
      {cited_metrics: $ncm, covered: ($ncm - ($nunc | tonumber))} end),
    dataset_roots: ($roots | split("\n") | map(select(length > 0))),
@@ -545,16 +686,21 @@ if [ -z "$allowed_keys" ]; then
 else
   scope="$nroots dataset root(s) within #allow-datasets($(printf '%s' "$allowed_keys" | tr '\n' ' ' | sed 's/ $//'))"
 fi
+case $hygiene in
+  off) hygsum='' ;;
+  *) hygsum=", 0 Typst warning(s), $nfigs/$nfigs figure(s) and table(s) referenced, $nimages/$nimages image(s) with alt text"
+     [ -z "$nfonts" ] || hygsum="$hygsum, $nfonts/$nfonts PDF font(s) embedded" ;;
+esac
 case $lint in
   off) linted='lint off' ;;
   *) linted="$nbare bare number(s), $nwords number word(s), $nunb unbacked comparison(s), $npaths unchecked path(s), $nlit literal(s)" ;;
 esac
 if [ "$ncited" -gt 0 ]; then
-  refsum=", $ncited reference(s) ($((ncited - nunver)) DOI-verified)"
+  refsum=", $ncited reference(s) ($((ncited - nunver)) DOI-verified, $nretr retracted)"
 else
   refsum=''
 fi
-okline=$(printf 'verify: OK: %d citation(s), %d figure(s), %d claim(s), %d Methods statement(s)%s, %s%s, %s (%s)%s' \
-  "$(printf '%s' "$cites" | grep -c . || true)" "$nfig" "$nclaims" "$((ncomp + nsrc))" "$refsum" "$linted" "$katsum" "$scope" "$PROV_ALGO" "$locksum")
+okline=$(printf 'verify: OK: %d citation(s), %d figure(s), %d claim(s), %d Methods statement(s), %d metric(s) within declared limits%s, %s%s%s, %s (%s)%s' \
+  "$(printf '%s' "$cites" | grep -c . || true)" "$nfig" "$nclaims" "$((ncomp + nsrc))" "$nlimits" "$refsum" "$linted" "$hygsum" "$katsum" "$scope" "$PROV_ALGO" "$locksum")
 if [ "$json" = - ]; then printf '%s\n' "$okline" >&2; else printf '%s\n' "$okline"; fi
 emit_json true

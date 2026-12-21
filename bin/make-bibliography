@@ -6,14 +6,16 @@
 #
 # REFERENCES.tsv lists one reference per line (blank and '#' lines skipped):
 #
-#   key<TAB>doi<TAB>first author's family name<TAB>year
+#   key<TAB>doi<TAB>first author's family name<TAB>year[<TAB>title fragment]
 #
 # SNAPSHOT.json holds the metadata the DOI registry returned for each DOI
 # (written by bin/fetch-references, which needs network access). Every entry
 # of the bibliography is generated from that metadata, never typed by hand.
 # The author and year in the TSV are the writer's expectation: if they do not
 # match the registry, the DOI probably points at a different work than the
-# one meant, and this step fails.
+# one meant, and this step fails. The optional title fragment is a third
+# expectation (the same author often publishes twice in a year): a few words
+# of the title, matched ignoring case, punctuation and markup.
 #
 # Output: a Hayagriva bibliography (written as JSON, which is valid YAML) for
 # Typst's bibliography(). Keys are sorted; the output holds no timestamps.
@@ -30,6 +32,7 @@ command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
 # shellcheck disable=SC2016  # jq program, not shell expansions
 prog='
 def norm: ascii_downcase | gsub("[\\s\\-\u2010\u2011\u2019'"'"'.,]"; "");
+def words: ascii_downcase | gsub("<[^>]*>"; "") | gsub("[^\\p{L}\\p{N}]+"; " ") | ltrimstr(" ") | rtrimstr(" ");
 def pad: tostring | if length == 1 then "0" + . else . end;
 def hay($t):
   # CSL types, and the Crossref types doi.org passes through for Crossref DOIs.
@@ -63,7 +66,7 @@ $s[0] as $snap
    | select(.text | test("^\\s*(#|$)") | not)
    | (.text | split("\t")) as $f
    | {line, key: $f[0], doi: (($f[1] // "") | ascii_downcase),
-      author: ($f[2] // ""), year: ($f[3] // "")}] as $rows
+      author: ($f[2] // ""), year: ($f[3] // ""), title: ($f[4] // "")}] as $rows
 | ([$rows[] | . as $r | "line \($r.line): \($r.key): " as $at
     | if ($r.key | test("^[A-Za-z][A-Za-z0-9_:.-]*$") | not) then "line \($r.line): invalid key \u0027\($r.key)\u0027"
       elif ($r.doi | test("^10\\.[0-9]{4,9}/\\S+$") | not) then $at + "\u0027\($r.doi)\u0027 is not a DOI"
@@ -75,7 +78,9 @@ $s[0] as $snap
         | (if ($fa | norm) != ($r.author | norm)
            then $at + "the registry lists \u0027\($fa)\u0027 as first author of \($r.doi), not \u0027\($r.author)\u0027" else empty end),
           (if ((($e.issued // [])[0] // "?") | tostring) != $r.year
-           then $at + "the registry gives \((($e.issued // [])[0] // "no year") | tostring) for \($r.doi), not \($r.year)" else empty end)
+           then $at + "the registry gives \((($e.issued // [])[0] // "no year") | tostring) for \($r.doi), not \($r.year)" else empty end),
+          (if $r.title != "" and ((" " + (($e.title // "") | words) + " ") | contains(" " + ($r.title | words) + " ") | not)
+           then $at + "the registry title of \($r.doi) is \u0027\($e.title // "")\u0027, which does not contain \u0027\($r.title)\u0027" else empty end)
       end]
    + ([$rows[].key] | group_by(.) | map(select(length > 1) | "duplicate key \u0027\(.[0])\u0027"))) as $errors
 | if ($errors | length) > 0 then {errors: $errors}

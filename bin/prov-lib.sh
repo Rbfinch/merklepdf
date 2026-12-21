@@ -5,7 +5,7 @@
 PROV_HOME=${PROV_HOME:-$(cd "$(dirname "$0")/.." && pwd)}
 PROV_DB=${PROV_DB:-provenance.db}
 PROV_CAS=${PROV_CAS:-.cas}
-PROV_SCHEMA=3
+PROV_SCHEMA=4
 LC_ALL=C
 TZ=UTC
 export LC_ALL TZ PROV_DB PROV_CAS
@@ -41,6 +41,14 @@ p_init() {
       UPDATE meta SET value = '3' WHERE key = 'schema_version';
       COMMIT;" >/dev/null
     _sv=3
+  fi
+  if [ "$_sv" = 3 ]; then
+    # v3 -> v4: metrics gained optional limits (bounds the value must meet).
+    p_sql "BEGIN IMMEDIATE;
+      ALTER TABLE metrics ADD COLUMN limits TEXT;
+      UPDATE meta SET value = '4' WHERE key = 'schema_version';
+      COMMIT;" >/dev/null
+    _sv=4
   fi
   [ "$_sv" = "$PROV_SCHEMA" ] ||
     p_die "$PROV_DB uses schema v${_sv:-?}, this version needs v$PROV_SCHEMA; rebuild it with 'make distclean all'"
@@ -136,4 +144,40 @@ p_link() {
   rm -f "$_lt"
   ln -s "$_lr" "$_lt"
   mv -f "$_lt" "$1"
+}
+
+# p_limits VALUE LIMITS: check a metric value against its declared limits, a
+# space-separated list of: int, >=N, >N, <=N, <N, [A,B], (A,B), [A,B), (A,]
+# (an empty side is unbounded). Prints one line per problem, `syntax TOKEN`
+# for a malformed limit or `fail TOKEN` for one the value breaks; prints
+# nothing when the value is within every limit ('-' or empty means none).
+p_limits() {
+  awk -v v="$1" -v lim="$2" 'BEGIN {
+    num = "^[-+]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][-+]?[0-9]+)?$"
+    isnum = (v ~ num); x = v + 0
+    n = split(lim, t, /[ \t]+/)
+    for (i = 1; i <= n; i++) {
+      k = t[i]
+      if (k == "" || k == "-") continue
+      if (k == "int") { if (!isnum || v !~ /^[-+]?[0-9]+$/) print "fail " k; continue }
+      if (k ~ /^(>=|<=|>|<)/) {
+        op = substr(k, 1, (substr(k, 2, 1) == "=") ? 2 : 1); b = substr(k, length(op) + 1)
+        if (b !~ num) { print "syntax " k; continue }
+        b += 0
+        ok = isnum && ((op == ">=" && x >= b) || (op == ">" && x > b) || (op == "<=" && x <= b) || (op == "<" && x < b))
+        if (!ok) print "fail " k
+        continue
+      }
+      if (k ~ /^[[(][^,]*,[^,]*[])]$/) {
+        lo = substr(k, 2); sub(/,.*/, "", lo); hi = k; sub(/^[^,]*,/, "", hi); hi = substr(hi, 1, length(hi) - 1)
+        if ((lo != "" && lo !~ num) || (hi != "" && hi !~ num)) { print "syntax " k; continue }
+        ok = isnum
+        if (ok && lo != "") ok = (substr(k, 1, 1) == "[") ? x >= lo + 0 : x > lo + 0
+        if (ok && hi != "") ok = (substr(k, length(k), 1) == "]") ? x <= hi + 0 : x < hi + 0
+        if (!ok) print "fail " k
+        continue
+      }
+      print "syntax " k
+    }
+  }'
 }

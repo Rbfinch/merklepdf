@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS meta (
   value TEXT NOT NULL
 ) WITHOUT ROWID;
 
-INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', '3');
+INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', '4');
 
 -- Immutable content-addressed blobs. kind is how the blob entered the DAG:
 --   dataset : a registered raw input (a lineage root)
@@ -77,15 +77,17 @@ CREATE TABLE IF NOT EXISTS refs (
 CREATE INDEX IF NOT EXISTS refs_key ON refs (key);
 
 -- Scalar values the manuscript cites inline, each tied to the blob it was
--- read from and to that blob's logical key (source). unit and description
--- are optional (NULL when the metrics table leaves them out).
+-- read from and to that blob's logical key (source). unit, description and
+-- limits are optional (NULL when the metrics table leaves them out). limits
+-- holds the bounds the value must meet (see p_limits in bin/prov-lib.sh).
 CREATE TABLE IF NOT EXISTS metrics (
   key           TEXT PRIMARY KEY,
   value         TEXT NOT NULL,
   artifact_hash BLOB NOT NULL,
   source        TEXT NOT NULL,
   unit          TEXT,
-  description   TEXT
+  description   TEXT,
+  limits        TEXT
 ) WITHOUT ROWID;
 
 -- Transitive closure upwards: every node (artifact or execution) reachable

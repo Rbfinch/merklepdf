@@ -111,17 +111,17 @@ EOF
       debian) cat <<'EOF'
 $SUDO apt-get update
 $SUDO apt-get install -y --no-install-recommends \
-  make sqlite3 jq curl ca-certificates xz-utils bzip2 tar gcc libc6-dev b3sum entr
+  make sqlite3 jq curl ca-certificates xz-utils bzip2 tar gcc libc6-dev b3sum entr poppler-utils
 EOF
         ;;
       alpine) cat <<'EOF'
-$SUDO apk add --no-cache make sqlite jq curl ca-certificates xz bzip2 tar build-base b3sum entr
+$SUDO apk add --no-cache make sqlite jq curl ca-certificates xz bzip2 tar build-base b3sum entr poppler-utils
 EOF
         ;;
       macos) cat <<'EOF'
 command -v cc >/dev/null 2>&1 || { echo "Install the Xcode Command Line Tools first: xcode-select --install" >&2; exit 1; }
 command -v brew >/dev/null 2>&1 || { echo "Homebrew is required: https://brew.sh" >&2; exit 1; }
-brew install sqlite jq xz b3sum entr
+brew install sqlite jq xz b3sum entr poppler
 EOF
         ;;
     esac

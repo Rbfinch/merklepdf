@@ -1,6 +1,7 @@
 -- summary_stats.sql: scalar statistics cited inline in the manuscript.
--- Output: headerless `key<TAB>value<TAB>unit<TAB>description` rows, sorted
--- by key ('-' marks a dimensionless value or a count).
+-- Output: headerless `key<TAB>value<TAB>unit<TAB>description<TAB>limits` rows,
+-- sorted by key ('-' marks a dimensionless value or a count, or no limits).
+-- limits are bounds verify-manuscript checks on every build (int, >=0, [0,1]).
 -- The square root uses Newton's method in a recursive CTE, so the query
 -- does not depend on SQLite being built with the optional math functions.
 .headers off
@@ -29,24 +30,24 @@ sq (i, g) AS (
   UNION ALL
   SELECT i + 1, (g + (SELECT var FROM r) / g) / 2 FROM sq WHERE i < 40
 ),
-out (key, value, unit, description) AS (
+out (key, value, unit, description, limits) AS (
   SELECT 'n_readings', printf('%d', n),           '-',
-         'Number of readings in the dataset' FROM r UNION ALL
+         'Number of readings in the dataset', 'int >=1' FROM r UNION ALL
   SELECT 'n_sensors',  printf('%d', ns),          '-',
-         'Number of distinct sensors' FROM r UNION ALL
+         'Number of distinct sensors', 'int >=1' FROM r UNION ALL
   SELECT 'n_days',     printf('%d', nd),          '-',
-         'Number of distinct sampling days' FROM r UNION ALL
+         'Number of distinct sampling days', 'int >=1' FROM r UNION ALL
   SELECT 'n_replicates', rep,                     '-',
-         'Readings per sensor per day (the same for every sensor-day)' FROM rp UNION ALL
+         'Readings per sensor per day (the same for every sensor-day)', 'int >=1' FROM rp UNION ALL
   SELECT 'mean',       printf('%.2f', mx),        'a.u.',
-         'Mean of all readings, pooled over sensors and days' FROM r UNION ALL
+         'Mean of all readings, pooled over sensors and days', '-' FROM r UNION ALL
   SELECT 'sd',         printf('%.2f', (SELECT g FROM sq WHERE i = 40)), 'a.u.',
-         'Sample standard deviation (n - 1) of all readings' UNION ALL
+         'Sample standard deviation (n - 1) of all readings', '>=0' UNION ALL
   SELECT 'slope',      printf('%.3f', slope),     'a.u./day',
-         'OLS slope of reading on day, pooled over sensors' FROM r UNION ALL
+         'OLS slope of reading on day, pooled over sensors', '-' FROM r UNION ALL
   SELECT 'intercept',  printf('%.2f', intercept), 'a.u.',
-         'OLS intercept (reading at day 0), pooled over sensors' FROM r UNION ALL
+         'OLS intercept (reading at day 0), pooled over sensors', '-' FROM r UNION ALL
   SELECT 'r_squared',  printf('%.3f', r2),        '-',
-         'Coefficient of determination of the pooled OLS fit' FROM r
+         'Coefficient of determination of the pooled OLS fit', '[0,1]' FROM r
 )
-SELECT key, value, unit, description FROM out ORDER BY key;
+SELECT key, value, unit, description, limits FROM out ORDER BY key;

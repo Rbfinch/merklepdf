@@ -177,7 +177,9 @@
 #let _tooltip(key, m) = {
   let d = m.at("description", default: "")
   let u = m.at("unit", default: "")
-  (if d != "" { d + " · " } else { "" }) + (if u != "" { "unit " + u + " · " } else { "" }) + m.source + " #" + short(m.hash)
+  let l = m.at("limits", default: "")
+  ((if d != "" { d + " · " } else { "" }) + (if u != "" { "unit " + u + " · " } else { "" })
+    + (if l != "" { "limits " + l + " · " } else { "" }) + m.source + " #" + short(m.hash))
 }
 
 // An integer from 0 to 99 in English words ("three", "twenty-one").
@@ -227,7 +229,9 @@
 // A table of every metric the document cites (directly or through a claim),
 // with value, unit, description and source, for reviewers. Place it in an
 // appendix: #cited-values().
-#let cited-values(caption: [Values cited in this document.]) = context {
+// `label:` labels the table so the text can reference it (the output
+// hygiene check requires every figure and table to be referenced).
+#let cited-values(caption: [Values cited in this document.], label: none) = context {
   let keys = query(<prov-ref>).map(it => it.value).filter(v => v.kind == "metric").map(v => v.key).dedup().sorted()
   let rows = keys.map(k => {
     let m = manifest.metrics.at(k)
@@ -235,7 +239,7 @@
     let d = m.at("description", default: "")
     (raw(k), m.value, if u == "" { [—] } else { u }, if d == "" { emph[no description] } else { d }, raw(m.source))
   })
-  _quiet(figure(
+  let f = figure(
     kind: table,
     caption: caption,
     table(
@@ -249,7 +253,8 @@
       ..rows.flatten(),
       table.hline(),
     ),
-  ))
+  )
+  _quiet(if label == none { f } else { [#f#label] })
 }
 
 // --- Verified bibliography ------------------------------------------------
@@ -268,7 +273,7 @@
   assert(a != none, message: "prov: no verified bibliography in the manifest (add manuscript/references.tsv, then run make references and make)")
   _marker("bibliography", "references", "references", a)
   let sources = ("/" + a.path,) + if extra == none { () } else { (extra,) }
-  [#metadata((extra: extra != none))<prov-bibliography>]
+  [#metadata((extra: extra != none, full: full))<prov-bibliography>]
   _quiet(bibliography(sources, title: title, style: style, full: full))
 }
 

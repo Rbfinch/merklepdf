@@ -17,6 +17,7 @@ make watch         # rebuild + verify on every save (entr)
 make watch-paper   # fast loop for prose, CSS and layout edits only
 make crate         # RO-Crate 1.1 package in dist/crate/
 make references    # snapshot DOI metadata for manuscript/references.tsv (network)
+make references-refresh  # re-fetch every DOI (new retractions, corrections)
 make test          # end-to-end tests (determinism, drift, corruption, ...)
 make kat           # known-answer tests of the analysis steps (verify runs them)
 make accept        # record the paper's current results in manuscript/paper.lock
@@ -36,6 +37,7 @@ make distclean     # remove build/, dist/, .cas/ and provenance.db
 | DejaVu Sans fonts | | `fonts-dejavu-core` / `font-dejavu` / `brew install --cask font-dejavu` |
 | b3sum (optional) | 1.2.0 | `apt/apk/brew install b3sum` |
 | entr (only for `watch`) | 5.5 | `apt/apk/brew install entr` |
+| pdffonts (optional, font check) | 24.02 | `apt/apk install poppler-utils`, `brew install poppler` |
 | curl (only for `make references`) | 8.5 | `apt/apk/brew install curl` |
 
 The tests pass with dash as `/bin/sh` and with BusyBox userland tools
@@ -336,15 +338,17 @@ review.
 
 ## Units and descriptions on metrics
 
-A metrics table may give each value a unit and a description:
+A metrics table may give each value a unit, a description and limits:
 
 ```
-mean	14.79	a.u.	Mean of all readings, pooled over sensors and days
-n_days	14	-	Number of distinct sampling days
+mean	14.79	a.u.	Mean of all readings, pooled over sensors and days	-
+n_days	14	-	Number of distinct sampling days	int >=1
 ```
 
-`-` (or an empty column) means no unit, as for a count. The columns go into
-`build/provenance.json` and the `metrics` table of `provenance.db`.
+`-` (or an empty column) means no unit, as for a count, or no limits. The
+columns go into `build/provenance.json` and the `metrics` table of
+`provenance.db`. Limits are described in
+[Data and value contracts](#data-and-value-contracts).
 
 * `#metric("mean", unit: auto)` prints the value with its recorded unit
   (`14.79 a.u.`), so the unit is never typed by hand.
@@ -361,17 +365,18 @@ n_days	14	-	Number of distinct sampling days
   value's meaning against the sentence that uses it.
 * `make verify` notes cited metrics that have no description.
 
-A store created by an earlier version (schema v2) is upgraded in place.
+A store created by an earlier version (schema v2 or v3) is upgraded in place.
 
 ## Verified bibliography
 
 AI drafting tools often invent references. Here no bibliography entry is
 typed by hand. References are listed by DOI in `manuscript/references.tsv`,
-with the first author and year the writer expects:
+with the first author, year and (optionally) a few words of the title the
+writer expects:
 
 ```
-# key	doi	first author (family name)	year
-wilkinson2016	10.1038/sdata.2016.18	Wilkinson	2016
+# key	doi	first author (family name)	year	title fragment
+wilkinson2016	10.1038/sdata.2016.18	Wilkinson	2016	FAIR guiding principles
 ```
 
 1. `make references` asks the DOI resolver (doi.org, content negotiation,
@@ -381,8 +386,17 @@ wilkinson2016	10.1038/sdata.2016.18	Wilkinson	2016
    the network, so commit the snapshot: builds stay offline and
    deterministic, and a reviewer can diff the metadata.
 2. `make` runs `bin/make-bibliography` as a recorded step. It checks each
-   DOI's first author and year against the expectation in the TSV, so a real
-   DOI that points to the wrong work fails the build. Then it writes
+   DOI's first author, year and title fragment against the expectation in
+   the TSV, so a real DOI that points to the wrong work fails the build. The
+   title fragment matters because author and year often collide (the same
+   author publishing twice in a year); it is matched ignoring case,
+   punctuation and markup:
+
+   ```
+   make-bibliography: line 9: retro2018: the registry title of 10.5555/prov-pdf.test.3 is
+     'A retracted test record', which does not contain 'an unrelated title'
+   ```
+ Then it writes
    `build/references.yml` (Hayagriva) from the registry metadata alone.
 3. `#verified-bibliography()` places that file and cites it like any
    artifact, so `make verify` checks that it is current, unaltered and built
@@ -394,11 +408,108 @@ can go in a hand-written file:
 `#verified-bibliography(extra: "/manuscript/extra.yml")`. Cited entries from
 it are listed as not verified, and `PROV_UNVERIFIED_REFS=error` makes them
 fail. The summary line counts the verified ones:
-`… 3 reference(s) (3 DOI-verified) …`.
+`… 3 reference(s) (3 DOI-verified, 0 retracted) …`.
 
-What it proves: each cited work exists in a DOI registry and matches its
-expected first author and year. What it does not prove: that the work
+**Retractions and other notices.** The snapshot also keeps the update
+notices the registry links to each work (Crossref's `updated-by`, which
+includes Retraction Watch data). `make verify` fails when the paper cites a
+retracted work (also partial retractions, withdrawals and removals), warns
+on an expression of concern, and notes corrections and addenda:
+
+```
+verify: FAIL: reference retro2018 (10.5555/prov-pdf.test.3) has been retracted: retraction notice 10.5555/prov-pdf.notice.2 (2020-6-1)
+verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for
+```
+
+The second line is real: the FAIR principles paper the example cites has a
+2019 addendum. `PROV_RETRACTED=warn` reports a retraction without failing,
+for a paper that discusses the retracted work. Notices appear after
+publication, and the snapshot is offline, so re-check from time to time
+with `make references-refresh`, which re-fetches every DOI. An entry saved
+before notices were recorded is re-fetched by `make references`. A
+retraction also shows in the results lock (`doi:… (retracted)`).
+
+**Unused entries.** A reference listed in `references.tsv` but never cited
+is a warning (`reference-unused`), unless the paper prints the whole list
+with `#verified-bibliography(full: true)`.
+
+What it proves: each cited work exists in a DOI registry, matches its
+expected first author, year and title, and has not been retracted (as of
+the last snapshot). What it does not prove: that the work
 supports the sentence that cites it. That still needs a reader.
+
+## Data and value contracts
+
+**Input schema.** A dataset may carry a contract: a `.schema` file next to
+the CSV (`data/sample_readings.schema` for `data/sample_readings.csv`).
+`bin/check-data` checks it in SQLite *before* the CSV is registered, so data
+that breaks it never reaches a step and nothing is built from it:
+
+```
+# Contract for data/sample_readings.csv
+rows    126
+sensor  text     alpha beta gamma
+day     integer  1..14
+value   real     0..100
+```
+
+* `rows N` or `rows MIN..MAX`: the number of data rows.
+* One line per column, in header order: `NAME TYPE [RANGE | VALUE...]`.
+  Types are `integer`, `real`, `text` and `date` (YYYY-MM-DD). A range
+  `LO..HI` is inclusive and either side may be empty (`0..`). A text column
+  may list the only values allowed.
+* `unique COL [COL...]`: no two rows share these values.
+* The header must list exactly these columns in this order, and no value
+  may be empty.
+
+Every problem is reported with its CSV line:
+
+```
+check-data: bad_readings.csv: the dataset has 127 rows; the schema expects 126
+check-data: bad_readings.csv: line 128: sensor = 'delta' is not one of alpha, beta, gamma
+check-data: bad_readings.csv: line 128: day = 15 is outside 1..14
+check-data: bad_readings.csv: line 128: value = 140.5 is outside 0..100
+check-data: bad_readings.csv breaks its contract bad_readings.schema (4 problem(s)); nothing was registered
+```
+
+A dataset without a schema (`make DATA=other.csv` with no `other.schema`)
+is registered unchecked; `DATA_SCHEMA=` names a schema elsewhere. A change
+to the data's shape then needs a deliberate change to the schema, visible
+in review.
+
+**Metric limits.** The fifth column of a metrics table declares bounds the
+value must meet: `int`, `>=N`, `>N`, `<=N`, `<N`, and intervals such as
+`[0,1]`, `(0,1]` or `[0,)`, separated by spaces (`int >=1`). The example
+queries declare counts as `int >=1`, standard deviations and ranges as
+`>=0`, and R² as `[0,1]`. `make verify` checks every metric in the
+manifest on every build, cited or not, and malformed limits fail when the
+manifest is built:
+
+```
+verify: FAIL: metric 'extra_r' = 1.4 breaks its limit [0,1] (limits: [0,1], from lim)
+```
+
+These are claims that need no sentence: an R² of 1.4 or a count of
+`varies` is a bug whatever the text says. The HTML tooltip of each value
+shows its limits.
+
+## Output hygiene
+
+`make verify` also checks the rendered document:
+
+* **Typst warnings are errors.** An unknown font, a missing glyph or any
+  other warning from the compiler fails, with its location
+  (`Typst warning at manuscript/paper.typ:111:12: unknown font family: nosuchfont`).
+* **Alt text.** Every image needs alt text: pass `alt: "..."` to
+  `#verified-fig`, describing what the figure shows.
+* **Every figure and table is referenced.** Each needs a label and an
+  `@label` reference in the text. `#cited-values(label: <tab:values>)`
+  labels the generated table.
+* **Fonts are embedded.** When `build/<doc>.pdf` exists (`PROV_PDF`
+  overrides the path), `pdffonts` (poppler-utils) must list every font as
+  embedded. Without `pdffonts` this is a note.
+
+`PROV_HYGIENE=warn` reports these without failing, and `off` skips them.
 
 ## Known-answer tests
 
@@ -491,8 +602,10 @@ findings, and `expected`/`actual`/`detail` where they apply. The check ids
 are `compile`, `figure-marker`, `allow-datasets`, `artifact`, `execution`,
 `stale`, `integrity`, `dataset-root`, `claim`, `lint-number`,
 `lint-number-word`, `lint-comparison`, `lint-path`, `lint-inactive`,
-`method`, `method-stale`, `bibliography`,
-`reference-unverified`, `metric-description`, `kat`, `kat-report`,
+`method`, `method-stale`, `metric-limit`, `typst-warning`,
+`figure-unreferenced`, `figure-alt`, `font-embedding`, `bibliography`,
+`reference-unverified`, `reference-retracted`, `reference-concern`,
+`reference-updated`, `reference-unused`, `metric-description`, `kat`, `kat-report`,
 `kat-coverage`, `lock` and `setup`. When the paper does not compile (an
 unknown metric, a unit mismatch, a malformed claim), the `compile` finding
 is keyed by the `file:line:col` of the call in the manuscript, not inside

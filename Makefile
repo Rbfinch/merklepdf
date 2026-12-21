@@ -15,6 +15,7 @@
 #   make toolchain-commands  print install commands for the pinned toolchain
 #
 #   make references  snapshot DOI metadata for manuscript/references.tsv (network)
+#   make references-refresh  re-fetch every DOI (new retractions, corrections)
 #   make kat          known-answer tests of the analysis steps (also run by verify)
 #   make accept       record the paper's current results in manuscript/paper.lock
 #
@@ -93,7 +94,7 @@ PUBLISHED :=
 # Published TSVs whose key<TAB>value rows become #metric() values.
 METRICS :=
 
-.PHONY: all manifest references kat verify accept crate test doctor toolchain-check toolchain-commands clean distclean
+.PHONY: all manifest references references-refresh kat verify accept crate test doctor toolchain-check toolchain-commands clean distclean
 
 all: build/paper.pdf build/paper.html
 
@@ -133,6 +134,10 @@ endif
 
 references:
 	bin/fetch-references $(REFS_TSV) $(REFS_SNAP)
+
+# Re-fetch every DOI: picks up retractions and corrections published since.
+references-refresh:
+	bin/fetch-references -f $(REFS_TSV) $(REFS_SNAP)
 
 # build/.published records the PUBLISHED and METRICS lists. It is rewritten
 # (at parse time, so `make -q` stays accurate) only when a list changes, for
@@ -228,7 +233,7 @@ test:
 	sh tests/test_e2e.sh
 
 doctor:
-	@for t in sh make sqlite3 jq gnuplot typst entr b3sum sha256sum shasum; do \
+	@for t in sh make sqlite3 jq gnuplot typst entr pdffonts b3sum sha256sum shasum; do \
 	  if command -v $$t >/dev/null 2>&1; then printf '  %-10s %s\n' $$t "$$(command -v $$t)"; \
 	  else printf '  %-10s MISSING\n' $$t; fi; done
 	@echo "  sqlite3    $(SQLITE_V)"; echo "  gnuplot    $(GNUPLOT_V)"; echo "  typst      $(TYPST_V)"

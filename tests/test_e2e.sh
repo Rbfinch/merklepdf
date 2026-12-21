@@ -37,10 +37,16 @@
 #      claims and #literal[] exempt them, #metric(words:) writes integers;
 #  21. verify --json: the report on success, lint, claim, lock and compile
 #      findings with their keys, pages and expected/actual values;
+#  (17 also: title fragments, retraction/correction notices, uncited entries)
 #  22. checkable Methods statements: a file path in the prose fails the lint,
 #      #computed-by names a real input of the step, #source must lie upstream
 #      of a citation in the current build, an edited script is reported as
 #      stale, and the lock records each named file.
+#  23. data and value contracts: a dataset is checked against its schema
+#      before it is registered (types, ranges, values, row count, header,
+#      unique keys), and every metric must meet its declared limits;
+#  24. output hygiene: Typst warnings, unreferenced or unlabelled figures,
+#      images without alt text and fonts not embedded in the PDF fail.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -225,9 +231,9 @@ cp manuscript/paper.typ .paper.orig
 cp manuscript/paper.lock .lock.orig
 cat >> manuscript/paper.typ <<'TYP'
 
-Rows counted by an extra step: #metric("n_rows").
-#verified-fig("swatch_png", [A raster figure.], width: 30%)
-#verified-fig("swatch_pdf", [A vector PDF figure.], width: 30%)
+Rows counted by an extra step: #metric("n_rows"); see @fig:png and @fig:pdf.
+#verified-fig("swatch_png", [A raster figure.], width: 30%, alt: "A colour swatch.") <fig:png>
+#verified-fig("swatch_pdf", [A vector PDF figure.], width: 30%, alt: "A colour swatch.") <fig:pdf>
 TYP
 expect_fail "the results lock reports the new figures and value" "results lock: added: figure swatch_png" make all verify
 expect_ok "make accept records them" make accept
@@ -251,7 +257,7 @@ run bin/cas-put -o build/alt.tsv -k alt_data -m text/tab-separated-values -s que
 run bin/cas-put -o build/alt.svg -k altfig -m image/svg+xml -s plot:alt -I build/alt.tsv -i plots/fig1.gp -- gnuplot plots/fig1.gp
 run make manifest PUBLISHED="build/data.csv build/fig1.svg build/fig1.tsv build/fig2.svg build/summary_stats.tsv build/sensor_stats.tsv build/references.yml build/alt.svg"
 for v in none ok narrow; do
-  { cat manuscript/paper.typ; printf '\n#verified-fig("altfig", [Second campaign.])\n'
+  { cat manuscript/paper.typ; printf '\nSee @fig:alt.\n#verified-fig("altfig", [Second campaign.], alt: "Daily means, second campaign.") <fig:alt>\n'
     case $v in ok) printf '#allow-datasets("dataset", "alt")\n' ;; narrow) printf '#allow-datasets("dataset")\n' ;; esac
   } > "manuscript/two_$v.typ"
 done
@@ -323,9 +329,11 @@ variant undesc '#allow-datasets("dataset", "extra") Extra #metric("extra_n").'
 if run bin/verify-manuscript manuscript/v_undesc.typ && grep -q "without a description: extra_n" "$log"
 then ok "verify notes cited metrics without a description"; else bad "verify notes cited metrics without a description"; fi
 run sqlite3 provenance.db "ALTER TABLE metrics DROP COLUMN unit; ALTER TABLE metrics DROP COLUMN description;
+  ALTER TABLE metrics DROP COLUMN limits;
   UPDATE meta SET value = '2' WHERE key = 'schema_version';"
-if run make -B all verify && [ "$(sqlite3 provenance.db "SELECT value FROM meta WHERE key = 'schema_version'")" = 3 ]
-then ok "a schema v2 store is migrated to v3"; else bad "a schema v2 store is migrated to v3"; fi
+if run make -B all verify && [ "$(sqlite3 provenance.db "SELECT value FROM meta WHERE key = 'schema_version'")" = 4 ] &&
+   [ "$(jq -r '.metrics.r_squared.limits' build/provenance.json)" = "[0,1]" ]
+then ok "a schema v2 store is migrated to v4 (units, descriptions, limits)"; else bad "a schema v2 store is migrated to v4"; fi
 
 # 17. Verified bibliography (fixture DOIs under the 10.5555 test prefix)
 fixdoi="file://$work/tests/fixtures/doi"
@@ -339,7 +347,7 @@ then ok "Crossref journal articles keep their journal"; else bad "Crossref journ
 variant bib 'See @ada2021 and @fixdata.
 #import "prov.typ": verified-bibliography
 #verified-bibliography()'
-if run bin/verify-manuscript manuscript/v_bib.typ && grep -q "\([0-9]*\) reference(s) (\1 DOI-verified)" "$log"
+if run bin/verify-manuscript manuscript/v_bib.typ && grep -q "\([0-9]*\) reference(s) (\1 DOI-verified, 0 retracted)" "$log"
 then ok "verified references pass and are counted"; else bad "verified references pass and are counted"; fi
 variant plainbib 'See @ada2021.
 #bibliography("/build/references.yml")'
@@ -359,6 +367,36 @@ expect_fail "a DOI whose year differs fails the build" "gives 2021 for 10.5555/p
 printf 'ghost\t10.5555/prov-pdf.no-such-doi\tGhost\t2024\n' >> manuscript/references.tsv
 expect_fail "a DOI that does not resolve fails make references" "did not resolve" \
   env PROV_DOI_RESOLVER="$fixdoi" make references
+cp refs.orig manuscript/references.tsv
+# Stronger reference checks: title fragments, update notices, uncited entries.
+cat tests/fixtures/references.tsv >> manuscript/references.tsv
+printf 'retro2018\t10.5555/prov-pdf.test.3\tBabbage\t2018\tretracted test record\n' >> manuscript/references.tsv
+if run env PROV_DOI_RESOLVER="$fixdoi" make references &&
+   grep -q "retro2018: 10.5555/prov-pdf.test.3 has an update notice (retraction): 10.5555/prov-pdf.notice.2" "$log" &&
+   jq -e '.["10.5555/prov-pdf.test.3"].updates | length == 2 and any(.[]; .type == "retraction")' manuscript/references.json >/dev/null &&
+   jq -e '.["10.5555/prov-pdf.test.1"].updates == []' manuscript/references.json >/dev/null
+then ok "make references records retraction and correction notices"; else bad "make references records notices"; fi
+expect_ok "a matching title fragment passes" make all
+variant retro 'See @retro2018, @ada2021 and @fixdata.
+#import "prov.typ": verified-bibliography
+#verified-bibliography()'
+expect_fail "citing a retracted work fails verify" \
+  "reference retro2018 (10.5555/prov-pdf.test.3) has been retracted: retraction notice 10.5555/prov-pdf.notice.2 (2020-6-1)" \
+  bin/verify-manuscript manuscript/v_retro.typ
+if grep -q "note: reference retro2018 .* has an update notice (correction): 10.5555/prov-pdf.notice.1" "$log"
+then ok "a correction notice is noted"; else bad "a correction notice is noted"; fi
+if run env PROV_RETRACTED=warn bin/verify-manuscript manuscript/v_retro.typ && grep -q "WARN: reference retro2018" "$log" &&
+   grep -q "1 retracted" "$log"
+then ok "PROV_RETRACTED=warn reports without failing"; else bad "PROV_RETRACTED=warn"; fi
+if run bin/verify-manuscript manuscript/v_bib.typ && grep -q "WARN: 1 reference(s) listed but never cited: retro2018" "$log"
+then ok "a listed but uncited reference warns"; else bad "a listed but uncited reference warns"; fi
+sed 's/	retracted test record$/	an unrelated title/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
+expect_fail "a title fragment the registry title lacks fails the build" \
+  "registry title of 10.5555/prov-pdf.test.3 is 'A retracted test record', which does not contain 'an unrelated title'" make all
+jq '.["10.5555/prov-pdf.test.1"] |= del(.updates)' manuscript/references.json > snap.tmp && mv snap.tmp manuscript/references.json
+if run env PROV_DOI_RESOLVER="$fixdoi" make references &&
+   jq -e '.["10.5555/prov-pdf.test.1"] | has("updates")' manuscript/references.json >/dev/null
+then ok "entries saved before notices were recorded are re-fetched"; else bad "old snapshot entries are re-fetched"; fi
 cp refs.orig manuscript/references.tsv
 
 # 18. Known-answer tests
@@ -431,7 +469,7 @@ expect_fail "words: on a decimal does not compile" "cannot be written as a word"
 
 # 21. verify --json
 if bin/verify-manuscript --json manuscript/paper.typ > ok.json 2> "$log" &&
-   jq -e '.ok and .summary.citations > 0 and (.findings | length) == 0 and .summary.lint.number_words == 0' ok.json >/dev/null &&
+   jq -e '.ok and .summary.citations > 0 and all(.findings[]; .severity != "error") and .summary.lint.number_words == 0' ok.json >/dev/null &&
    grep -q "verify: OK" "$log"
 then ok "--json reports success on stdout, the summary line on stderr"; else bad "--json success report"; fi
 if run make verify && jq -e '.ok and .summary.lock.status == "match"' build/verify.json >/dev/null
@@ -480,6 +518,67 @@ if run bin/verify-manuscript --json=m.json manuscript/paper.typ &&
    jq -e '.summary.methods.computed_by > 0 and .summary.methods.sources > 0 and .summary.lint.file_paths == 0' m.json >/dev/null &&
    grep -q "^source	queries/summary_stats.sql	sha256:" manuscript/paper.lock
 then ok "the paper's Methods statements verify and are locked"; else bad "paper Methods statements"; fi
+
+# 23. Data and value contracts
+touch data/sample_readings.schema
+if run make all && grep -q "meets data/sample_readings.schema (126 rows, 3 columns)" "$log"
+then ok "the dataset is checked against its schema before it is registered"; else bad "dataset checked against its schema"; fi
+before=$(sqlite3 provenance.db "SELECT hex(hash) FROM refs WHERE name = 'build/data.csv'")
+{ cat data/sample_readings.csv; printf 'delta,15,140.5\n'; } > bad_readings.csv
+cp data/sample_readings.schema bad_readings.schema
+expect_fail "data that breaks its contract fails the build" "line 128: sensor = 'delta' is not one of alpha, beta, gamma" \
+  make all DATA=bad_readings.csv
+if grep -q "the dataset has 127 rows; the schema expects 126" "$log" && grep -q "line 128: day = 15 is outside 1..14" "$log" &&
+   grep -q "line 128: value = 140.5 is outside 0..100" "$log" &&
+   [ "$(sqlite3 provenance.db "SELECT hex(hash) FROM refs WHERE name = 'build/data.csv'")" = "$before" ]
+then ok "... with every problem and its line, and nothing is registered"; else bad "contract problems listed, nothing registered"; fi
+sed '1s/value/reading/' data/sample_readings.csv > hdr_readings.csv
+cp data/sample_readings.schema hdr_readings.schema
+expect_fail "a header that differs from the schema fails" "the header is sensor,day,reading; hdr_readings.schema expects sensor,day,value" \
+  make all DATA=hdr_readings.csv
+{ sed 's/^rows .*/rows    100..200/' data/sample_readings.schema; } > range.schema
+expect_ok "a row-count range passes" bin/check-data range.schema data/sample_readings.csv
+{ cat data/sample_readings.schema; printf 'unique sensor day\n'; } > uniq.schema
+expect_fail "a unique key with duplicates fails" "lines 2, 3, 4: duplicate (sensor, day) = ('alpha', '1')" \
+  bin/check-data uniq.schema data/sample_readings.csv
+sed 's/^day .*/day integer 1..x/' data/sample_readings.schema > badrange.schema
+expect_fail "a malformed schema is rejected" "malformed range '1..x'" bin/check-data badrange.schema data/sample_readings.csv
+run make all
+DEFAULT_PUB="build/data.csv build/fig1.svg build/fig1.tsv build/fig2.svg build/summary_stats.tsv build/sensor_stats.tsv build/references.yml"
+printf 'extra_r\t1.4\t-\tA ratio that must lie in [0, 1]\t[0,1]\n' > lim_metrics.tsv
+run bin/cas-put -r -o build/lim.tsv -k lim -m text/tab-separated-values lim_metrics.tsv
+run make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/lim.tsv" PUBLISHED="$DEFAULT_PUB build/lim.tsv"
+jcheck "a metric outside its declared limits fails verify, cited or not" manuscript/paper.typ \
+  'any(.findings[]; .check == "metric-limit" and .key == "extra_r" and .expected == "[0,1]" and .actual == "1.4")'
+printf 'extra_r\t0.4\t-\tA ratio\t[0,x]\n' > lim_metrics.tsv
+run bin/cas-put -r -o build/lim.tsv -k lim -m text/tab-separated-values lim_metrics.tsv
+expect_fail "malformed limits are rejected when the manifest is built" "metric 'extra_r' has malformed limits: \[0,x\]" \
+  make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/lim.tsv" PUBLISHED="$DEFAULT_PUB build/lim.tsv"
+run make manifest
+if run make verify && jq -e '.summary.metric_limits == 9' build/verify.json >/dev/null
+then ok "the paper's metrics meet their limits"; else bad "the paper's metrics meet their limits"; fi
+
+# 24. Output hygiene
+variant hwarn '#text(font: "NoSuchFont")[odd]'
+variant hunref '#verified-fig("fig1", [Again.], alt: "Daily means.")'
+variant horphan '#verified-fig("fig1", [Again.], alt: "Daily means.") <fig:again>'
+variant hnoalt 'See @fig:again. #verified-fig("fig1", [Again.]) <fig:again>'
+variant hok 'See @fig:again. #verified-fig("fig1", [Again.], alt: "Daily means.") <fig:again>'
+expect_fail "a Typst warning fails verify" "Typst warning at manuscript/v_hwarn.typ:[0-9]*:[0-9]*: unknown font family: nosuchfont" \
+  bin/verify-manuscript manuscript/v_hwarn.typ
+expect_fail "an unlabelled figure fails" "image figure 3 on page [0-9]* has no label and is never referenced" \
+  bin/verify-manuscript manuscript/v_hunref.typ
+expect_fail "a labelled figure the text never references fails" "image figure 3 <fig:again> on page [0-9]* is never referenced" \
+  bin/verify-manuscript manuscript/v_horphan.typ
+expect_fail "an image without alt text fails" "image 'fig1' on page [0-9]* has no alt text" \
+  bin/verify-manuscript manuscript/v_hnoalt.typ
+expect_ok "a referenced figure with alt text passes" bin/verify-manuscript manuscript/v_hok.typ
+if run env PROV_HYGIENE=warn bin/verify-manuscript manuscript/v_hnoalt.typ && grep -q "WARN: image 'fig1'" "$log"
+then ok "PROV_HYGIENE=warn reports without failing"; else bad "PROV_HYGIENE=warn"; fi
+expect_fail "a PDF with a font that is not embedded fails" "1 font(s) not embedded: Helvetica" \
+  env PROV_PDF=tests/fixtures/unembedded.pdf bin/verify-manuscript manuscript/paper.typ
+if run make verify && jq -e '.summary.hygiene | .typst_warnings == 0 and .unreferenced_figures == 0 and .images_without_alt == 0 and .pdf_fonts > 0 and .unembedded_fonts == 0' build/verify.json >/dev/null
+then ok "the paper is clean: no warnings, every figure referenced and described, fonts embedded"; else bad "paper hygiene"; fi
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]
