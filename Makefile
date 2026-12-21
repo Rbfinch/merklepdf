@@ -29,7 +29,6 @@ export PROV_DB := provenance.db
 export PROV_CAS := .cas
 
 DB     := $(PROV_DB)
-DATA   ?= data/sample_readings.csv
 CASPUT := bin/cas-put
 TOOLS  := bin/cas-put bin/prov-lib.sh
 
@@ -67,6 +66,7 @@ FONT_ID := $(if $(FONT_DIR),$(shell cksum < $(FONT_DIR)/DejaVuSans.ttf),none)
 TYPST_FLAGS := --root . --ignore-system-fonts $(if $(FONT_DIR),--font-path $(FONT_DIR)) \
                --creation-timestamp $(SOURCE_DATE_EPOCH)
 
+# Helper for SQL steps: run a query file (on stdin) against the dataset CSV.
 SQLQ := sqlite3 -batch -bail -cmd '.import --csv build/data.csv readings' :memory:
 
 PAPER_SRC := manuscript/paper.typ manuscript/prov.typ manuscript/style.css
@@ -87,34 +87,31 @@ $(DB): schema/init.sql
 	sqlite3 -batch -bail $(DB) < schema/init.sql > /dev/null
 	@touch $(DB)
 
-# --- Data --------------------------------------------------------------------
-PUBLISHED += build/data.csv
-build/data.csv: $(DATA) $(TOOLS) | $(DB)
-	$(CASPUT) -r -o $@ -k dataset -m text/csv $(DATA)
+# --- Steps -------------------------------------------------------------------
+# Every analysis step lives in a small rule file next to its script:
+# data/*.mk, queries/*.mk, plots/*.mk and analysis/*.mk. A rule file appends
+# its keyed outputs to PUBLISHED (and metric tables to METRICS) and defines
+# one rule that runs $(CASPUT). Adding a step means adding one .mk file; see
+# plots/fig2.mk. In a rule's prerequisites, $(THIS) is the rule file itself,
+# so editing it re-runs the step.
+STEP_DIRS  := $(wildcard data queries plots analysis)
+STEP_FILES := $(sort $(wildcard $(addsuffix /*.mk,$(STEP_DIRS))))
+THIS = $(lastword $(MAKEFILE_LIST))
+include $(STEP_FILES)
 
-PUBLISHED += build/fig1.tsv
-build/fig1.tsv: build/data.csv queries/fig1_summary.sql $(TOOLS) | $(DB)
-	$(CASPUT) -o $@ -k fig1_data -s query:fig1_summary -m text/tab-separated-values \
-	  -i build/data.csv -I queries/fig1_summary.sql -p 'sqlite3=$(SQLITE_V)' -- $(SQLQ)
-
-PUBLISHED += build/summary_stats.tsv
-METRICS += build/summary_stats.tsv
-build/summary_stats.tsv: build/data.csv queries/summary_stats.sql $(TOOLS) | $(DB)
-	$(CASPUT) -o $@ -k summary_stats -s query:summary_stats -m text/tab-separated-values \
-	  -i build/data.csv -I queries/summary_stats.sql -p 'sqlite3=$(SQLITE_V)' -- $(SQLQ)
-
-# --- Plots -------------------------------------------------------------------
-PUBLISHED += build/fig1.svg
-build/fig1.svg: build/fig1.tsv plots/fig1.gp $(TOOLS) | $(DB)
-	$(CASPUT) -o $@ -k fig1 -s plot:fig1 -m image/svg+xml \
-	  -I build/fig1.tsv -i plots/fig1.gp -p 'gnuplot=$(GNUPLOT_V)' -- gnuplot plots/fig1.gp
+# build/.published records the PUBLISHED and METRICS lists. It is rewritten
+# (at parse time, so `make -q` stays accurate) only when a list changes, for
+# example when a rule file is added or removed; the manifest depends on it.
+PUB_SIG := $(sort $(PUBLISHED)) | $(sort $(METRICS))
+_pub := $(shell mkdir -p build && printf '%s\n' '$(PUB_SIG)' | cmp -s - build/.published || \
+          printf '%s\n' '$(PUB_SIG)' > build/.published)
 
 # --- Manifest ----------------------------------------------------------------
 # The paper reads its published inputs through the manifest, so they are
 # declared as inputs of the typst steps too (this keeps the lineage connected).
 PAPER_IN := $(addprefix -i ,$(PAPER_SRC) build/provenance.json $(PUBLISHED))
 
-build/provenance.json: $(PUBLISHED) bin/emit-manifest bin/prov-lib.sh | $(DB)
+build/provenance.json: $(PUBLISHED) build/.published bin/emit-manifest bin/prov-lib.sh | $(DB)
 	bin/emit-manifest -o $@ $(addprefix -M ,$(METRICS)) $(PUBLISHED)
 
 # Re-emit the manifest from the current refs without rebuilding anything.
@@ -135,7 +132,7 @@ verify: | $(DB)
 	bin/verify-manuscript manuscript/paper.typ
 
 # --- File watching (entr) ------------------------------------------------------
-WATCH_DIRS := schema data queries plots manuscript bin
+WATCH_DIRS := $(sort schema manuscript bin $(STEP_DIRS))
 ENTR_HINT := install entr: apt install entr | apk add entr | brew install entr | https://eradman.com/entrproject/
 
 .PHONY: watch watch-paper
@@ -160,7 +157,7 @@ watch-paper: build/provenance.json
 
 # --- Packaging -----------------------------------------------------------------
 crate: all
-	bin/build-crate dist/crate
+	CRATE_DIRS='$(WATCH_DIRS)' bin/build-crate dist/crate
 
 # --- Housekeeping --------------------------------------------------------------
 test:

@@ -13,7 +13,11 @@
 #   8. `make crate` writes a self-consistent RO-Crate;
 #   9. a store pinned to SHA-256 builds and verifies as well;
 #  10. bin/toolchain prints valid install scripts for every OS/arch pair and
-#      detects a font that does not match toolchain.lock.
+#      detects a font that does not match toolchain.lock;
+#  11. cas-put {out}/{outN} placeholders and multi-output steps;
+#  12. a new rule file in analysis/ adds PNG + PDF figures and a metrics table
+#      with no Makefile edits, and removing it drops them from the manifest;
+#  13. #allow-datasets permits declared datasets and rejects the rest.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -22,7 +26,9 @@ log="$work/.log"
 cleanup() { rm -rf "$work"; }
 trap cleanup EXIT INT TERM
 
-for d in Makefile toolchain.lock bin schema data queries plots manuscript tests; do cp -R "$src/$d" "$work/"; done
+for d in Makefile toolchain.lock bin schema data queries plots analysis manuscript tests; do
+  [ ! -e "$src/$d" ] || cp -R "$src/$d" "$work/"
+done
 # Reuse an installed pinned toolchain (read-only use, so a symlink is enough).
 [ ! -d "$src/.toolchain" ] || ln -s "$src/.toolchain" "$work/.toolchain"
 cd "$work"
@@ -154,6 +160,77 @@ else bad "toolchain install-commands"; fi
 mkdir -p "$work/.fakefont"; printf 'not a font' > "$work/.fakefont/DejaVuSans.ttf"
 expect_fail "toolchain check rejects a non-upstream font" "MISMATCH" env FONT_DIR="$work/.fakefont" bin/toolchain check
 expect_fail "unsupported OS is refused" "unsupported" bin/toolchain install-commands --os plan9
+
+# 11. Placeholders and multi-output steps
+run make distclean
+run make build/data.csv
+if run bin/cas-put -o build/p.svg -s t:ext -- sh -c 'case $1 in *.svg) printf "<svg/>" > "$1" ;; *) exit 9 ;; esac' sh '{out}'
+then ok "{out} is a temporary path with the extension of -o"; else bad "{out} placeholder"; fi
+if run bin/cas-put -o build/m1.txt -k m1 -o build/m2.txt -k m2 -s t:multi -- \
+     sh -c 'printf one > "$1"; printf two > "$2"' sh '{out1}' '{out2}' &&
+   [ "$(cat build/m1.txt)$(cat build/m2.txt)" = onetwo ] &&
+   run bin/cas-put -o build/m1.txt -k m1 -o build/m2.txt -k m2 -s t:multi -- \
+     sh -c 'printf one > "$1"; printf two > "$2"' sh '{out1}' '{out2}' && grep -q cached "$log"
+then ok "multi-output step publishes both outputs and is cached as a unit"; else bad "multi-output step"; fi
+expect_fail "unwritten placeholder output fails" "did not write {out2}" \
+  bin/cas-put -o build/u1.txt -o build/u2.txt -s t:unwritten -- sh -c 'printf x > "$1"' sh '{out1}' '{out2}'
+if [ ! -e build/u1.txt ]; then ok "nothing published by the failed multi-output step"
+else : > "$log"; bad "partial publish"; fi
+expect_fail "placeholder without a matching -o fails" "no matching -o" \
+  bin/cas-put -o build/r.txt -s t:range -- sh -c ':' sh '{out2}'
+expect_fail "several outputs without placeholders fail" "must write them through" \
+  bin/cas-put -o build/a.txt -o build/b.txt -s t:nostdout -- echo hi
+
+# 12. A new rule file: multi-output PNG + PDF figures and a metrics table.
+# (The test owns this scratch copy; analysis/ is created and removed here.)
+mkdir analysis
+cat > analysis/swatch.mk <<'MK'
+PUBLISHED += build/swatch.png build/swatch.pdf build/extra_metrics.tsv
+METRICS += build/extra_metrics.tsv
+build/swatch.png: build/data.csv tests/fixtures/swatch.typ $(THIS) $(TOOLS) | $(DB)
+	$(CASPUT) -o build/swatch.png -k swatch_png -m image/png \
+	          -o build/swatch.pdf -k swatch_pdf -m application/pdf -s render:swatch \
+	  -i build/data.csv -i tests/fixtures/swatch.typ -p 'typst=$(TYPST_V)' -- sh -c \
+	  '$(TYPST) compile --ignore-system-fonts --ppi 72 "$$0" "$$1" && $(TYPST) compile --ignore-system-fonts --creation-timestamp 0 "$$0" "$$2"' \
+	  tests/fixtures/swatch.typ '{out1}' '{out2}'
+build/swatch.pdf: build/swatch.png
+build/extra_metrics.tsv: build/data.csv $(THIS) $(TOOLS) | $(DB)
+	$(CASPUT) -o $@ -k extra_metrics -m text/tab-separated-values -s query:extra \
+	  -i build/data.csv -- sh -c 'printf "%s\t%s\n" n_rows "$$(($$(wc -l < build/data.csv) - 1))"'
+MK
+cp manuscript/paper.typ .paper.orig
+cat >> manuscript/paper.typ <<'TYP'
+
+Rows counted by an extra step: #metric("n_rows").
+#verified-fig("swatch_png", [A raster figure.], width: 30%)
+#verified-fig("swatch_pdf", [A vector PDF figure.], width: 30%)
+TYP
+if run make all verify && grep -q "4 figure(s)" "$log" &&
+   [ "$(jq -r '.metrics.n_rows.value' build/provenance.json)" = 126 ] &&
+   [ "$(jq -r '.artifacts.swatch_png.media_type' build/provenance.json)" = image/png ]
+then ok "rule file in analysis/ adds PNG + PDF figures and a metric with no Makefile edits"
+else bad "analysis rule file"; fi
+rm analysis/swatch.mk
+rmdir analysis
+cp .paper.orig manuscript/paper.typ
+if run make all verify && [ "$(jq -r '.artifacts | has("swatch_png")' build/provenance.json)" = false ] &&
+   [ "$(jq -r '.metrics | has("n_rows")' build/provenance.json)" = false ]
+then ok "removing the rule file drops its outputs from the manifest"; else bad "stale outputs after removing rule file"; fi
+
+# 13. Declared datasets: a second dataset with its own key and figure.
+run bin/cas-put -r -o build/alt.csv -k alt -m text/csv tests/fixtures/alt_readings.csv
+run bin/cas-put -o build/alt.tsv -k alt_data -m text/tab-separated-values -s query:alt -i build/alt.csv \
+  -I queries/fig1_summary.sql -- sqlite3 -batch -bail -cmd '.import --csv build/alt.csv readings' :memory:
+run bin/cas-put -o build/alt.svg -k altfig -m image/svg+xml -s plot:alt -I build/alt.tsv -i plots/fig1.gp -- gnuplot plots/fig1.gp
+run make manifest PUBLISHED="build/data.csv build/fig1.svg build/fig2.svg build/summary_stats.tsv build/alt.svg"
+for v in none ok narrow; do
+  { cat manuscript/paper.typ; printf '\n#verified-fig("altfig", [Second campaign.])\n'
+    case $v in ok) printf '#allow-datasets("dataset", "alt")\n' ;; narrow) printf '#allow-datasets("dataset")\n' ;; esac
+  } > "manuscript/two_$v.typ"
+done
+expect_fail "two datasets without #allow-datasets fail" "distinct dataset roots" bin/verify-manuscript manuscript/two_none.typ
+expect_ok "two declared datasets pass" bin/verify-manuscript manuscript/two_ok.typ
+expect_fail "an undeclared dataset fails" "does not list" bin/verify-manuscript manuscript/two_narrow.typ
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]

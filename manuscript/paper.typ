@@ -66,6 +66,17 @@ that the three sensors drift in the same direction at different rates.
   alt: "Line chart of daily mean readings for sensors alpha, beta and gamma over 14 days, all rising.",
 ) <fig:trend>
 
+@fig:spread shows the distribution of individual readings per sensor; gamma,
+which drifts fastest, spans the widest range.
+
+#verified-fig(
+  "fig2",
+  [Distribution of all readings per sensor (box: interquartile range; line:
+   median; whiskers: 1.5 IQR).],
+  width: 80%,
+  alt: "Box plots of all readings for sensors alpha, beta and gamma.",
+) <fig:spread>
+
 = Reproducibility statement
 
 This document was compiled from the provenance manifest with DAG root

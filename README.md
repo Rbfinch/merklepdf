@@ -86,7 +86,8 @@ shows up as a new action in `provenance.db`.
 data/*.csv ──(cas-put -r)──▶ dataset root
      │
      ├─ queries/fig1_summary.sql ──▶ build/fig1.tsv ── plots/fig1.gp ──▶ build/fig1.svg ─┐
-     └─ queries/summary_stats.sql ─▶ build/summary_stats.tsv ────────────────────────────┤
+     ├─ plots/fig2.gp ({out}) ──────────────────────────────────────────▶ build/fig2.svg ─┤
+     └─ queries/summary_stats.sql ─▶ build/summary_stats.tsv (METRICS) ──────────────────┤
                                                                                          ▼
                               bin/emit-manifest ──▶ build/provenance.json ──▶ typst ──▶ paper.pdf / paper.html
                                                                                          │
@@ -94,29 +95,32 @@ data/*.csv ──(cas-put -r)──▶ dataset root
 ```
 
 * **`bin/cas-put`** runs one step. It hashes every declared input, then derives
-  `action_hash = H(step, argv, input hashes, params)`. It runs the command
-  with stdout captured and stores the output read-only (`chmod 444`) at
-  `.cas/objects/<2 hex>/<hash>`. The working path in `build/` becomes a
-  relative symlink to that object. Finally it records the execution, edges,
-  params and ref in a single SQLite transaction. An action that already
-  succeeded is relinked from the CAS without running again. A failed command
-  is recorded with its exit code and publishes nothing.
+  `action_hash = H(step, argv, outputs, input hashes, params)`. It runs the
+  command, capturing stdout or the files written through `{out}`/`{outN}`.
+  Each output is stored read-only (`chmod 444`) at `.cas/objects/<2 hex>/<hash>`,
+  and its working path in `build/` becomes a relative symlink to that object.
+  Finally it records the execution, edges, params and refs in a single SQLite
+  transaction. An action that already succeeded is relinked from the CAS
+  without running again. A failed command, or one that leaves an output
+  unwritten, is recorded with its exit code and publishes nothing.
 * **`schema/init.sql`** defines the store (`provenance.db`, WAL mode, `WITHOUT
   ROWID` tables keyed by 32-byte BLOB hashes): `artifacts`, `executions`,
   `edges` (`in`: artifact→execution, `out`: execution→artifact), `params`,
-  `refs`, `metrics`, plus the recursive views `v_lineage`, `v_roots` and
+  `refs`, `metrics` (schema v2, checked when the store is opened), plus the recursive views `v_lineage`, `v_roots` and
   `v_upstream_exec`.
 * **Hash algorithm**: chosen once per store and pinned in `meta.hash_algo`.
   The default is BLAKE3 when `b3sum` is installed and SHA-256 otherwise
   (`sha256sum` or `shasum -a 256`). Set `PROV_HASH=sha256` before the first
   build to choose SHA-256 explicitly. One store never mixes algorithms, and
   if the pinned tool is missing the tools refuse to run.
-* **`bin/emit-manifest`** writes `build/provenance.json`. It maps logical keys
-  (`fig1`, `summary_stats`, ...) to hash, action hash, CAS path and dataset
-  root, and holds every scalar metric. Keys are sorted and there are no
+* **`bin/emit-manifest`** writes `build/provenance.json` for exactly the
+  paths in `PUBLISHED`. It maps their logical keys (`fig1`, `summary_stats`,
+  ...) to path, hash, action hash, media type, CAS path and dataset root, and
+  holds every scalar metric from the tables in `METRICS`. Keys are sorted and there are no
   timestamps, so the file is byte-identical whenever the DAG is.
 * **`manuscript/prov.typ`** provides `#metric("key")`,
-  `#verified-fig("key", [caption])` and the `paper` template. Each helper
+  `#verified-fig("key", [caption])`, `#allow-datasets(...)` and the `paper`
+  template. Each helper
   emits a `<prov-ref>` metadata marker. In HTML, metrics become
   `<span class="prov-metric" data-hash=…>` and figures become
   `<div class="prov-figure" data-hash=… data-action-hash=…>`. Figures are
@@ -129,12 +133,67 @@ data/*.csv ──(cas-put -r)──▶ dataset root
     execution anywhere upstream;
   - each citation matches the current ref (it is not stale);
   - the CAS object still hashes to its name;
-  - all citations share **one** dataset root;
+  - all citations share **one** dataset root, or, if the paper declares
+    `#allow-datasets("a", "b")`, every root is one of those datasets;
   - every image figure carries a marker.
 * **`bin/build-crate`** (`make crate`) copies the papers, the manifest, a
   `.backup` snapshot of the store, the sources, and every intermediate blob
   into `dist/crate/`. It also writes `ro-crate-metadata.json`, with one
   `CreateAction` (instrument, object, result) per current step.
+
+## Adding an analysis step
+
+Each step is a small rule file next to its script. The Makefile includes
+every `*.mk` in `data/`, `queries/`, `plots/` and `analysis/`, so adding a
+figure, table or metric means adding a rule file and nothing else.
+`plots/fig2.mk` is a complete example:
+
+```make
+PUBLISHED += build/fig2.svg            # publish it in build/provenance.json
+build/fig2.svg: build/data.csv plots/fig2.gp $(THIS) $(TOOLS) | $(DB)
+	$(CASPUT) -o $@ -k fig2 -m image/svg+xml -s plot:fig2 \
+	  -I build/data.csv -i plots/fig2.gp -p 'gnuplot=$(GNUPLOT_V)' \
+	  -- $(GNUPLOT) -e "out='{out}'" plots/fig2.gp
+```
+
+Then cite it in the paper with `#verified-fig("fig2", [Caption]) <fig:spread>`.
+
+* **Any command.** Use Python, R, Julia, awk, gnuplot, a binary, or a shell
+  pipeline. Declare every file it reads with `-i` (or `-I` for stdin), and
+  record its version with `-p name=version`. Only declared inputs are
+  tracked, and the script is responsible for its own determinism (fixed
+  seeds, sorted output, fixed float precision).
+* **Output.** By default the command's stdout is the output. Tools that write
+  to a named file get `{out}`, a temporary path ending in the `-o`
+  extension, so `ggsave()` and `savefig()` pick the right format. For
+  example: `-- Rscript plots/fig3.R {out}`.
+* **Several outputs from one run.** Repeat `-o` (each followed by its own
+  `-k`/`-m`) and write them through `{out1}`, `{out2}`, ... The outputs are
+  recorded, cached and published together. In Make, give the recipe to the
+  first output and make the others depend on it (this works in GNU make
+  3.81 too):
+  ```make
+  PUBLISHED += build/a.png build/b.pdf
+  build/a.png: build/data.csv analysis/ab.py $(THIS) $(TOOLS) | $(DB)
+  	$(CASPUT) -o build/a.png -k a -m image/png -o build/b.pdf -k b -m application/pdf \
+  	  -s plot:ab -i build/data.csv -i analysis/ab.py -- python3 analysis/ab.py '{out1}' '{out2}'
+  build/b.pdf: build/a.png
+  ```
+* **Figure formats.** `verified-fig` embeds SVG, PNG, JPEG, GIF, WebP or PDF
+  according to the step's `-m` media type. Pass `format:` to override it.
+* **Inline numbers.** Any published TSV with `key<TAB>value` rows becomes a
+  source of `#metric()` values once its rule adds `METRICS += build/x.tsv`.
+  Blank lines and `#` lines are skipped, and a key defined in two tables is
+  an error.
+* **More than one dataset.** Register each dataset with
+  `cas-put -r -o build/x.csv -k x`. A paper that cites artifacts from
+  several datasets declares them with `#allow-datasets("dataset", "x")`.
+  Without that declaration, `make verify` requires a single dataset root.
+  Every cited artifact must trace back to a registered dataset, so a
+  schematic figure with no data lineage is rejected.
+* **Removing a step.** Delete its `.mk` file. Its outputs drop out of the
+  manifest on the next `make`. `make manifest` re-emits the manifest from the
+  current refs without rebuilding anything.
 
 ## Determinism notes
 

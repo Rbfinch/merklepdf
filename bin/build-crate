@@ -24,8 +24,15 @@ done
 rm -rf "$dest"
 mkdir -p "$dest/cas"
 for f in build/paper.pdf build/paper.html build/provenance.json; do cp -L "$f" "$dest/"; done
-for d in bin schema data queries plots manuscript; do cp -R "$d" "$dest/"; done
+# Source directories (the Makefile passes its step directories in CRATE_DIRS).
+dirs=''
+for d in ${CRATE_DIRS:-bin schema data queries plots manuscript}; do
+  [ -d "$d" ] || continue
+  cp -R "$d" "$dest/"
+  dirs="$dirs$d "
+done
 cp Makefile "$dest/"
+[ ! -f toolchain.lock ] || cp toolchain.lock "$dest/"
 sqlite3 "$PROV_DB" ".backup '$dest/provenance.db'"
 
 pdf=$(p_hash_file build/paper.pdf)
@@ -81,7 +88,8 @@ jq -S -n \
   --arg pdfsize "$(p_size build/paper.pdf)" --arg htmlsize "$(p_size build/paper.html)" \
   --arg dbsize "$(p_size "$dest/provenance.db")" \
   --arg dag "$(jq -r .dag_root build/provenance.json)" \
-  --argjson files "${files:-[]}" --argjson actions "${actions:-[]}" '
+  --argjson files "${files:-[]}" --argjson actions "${actions:-[]}" \
+  --arg dirs "$dirs" --arg haslock "$([ -f toolchain.lock ] && echo 1 || echo 0)" '
   def fid($h): if $h == $pdf then "paper.pdf" elif $h == $html then "paper.html" else "cas/" + $h end;
   def ident($h): ($algo + ":" + $h);
   ($files | map(select(.hash != $pdf and .hash != $html)) | map({
@@ -105,6 +113,16 @@ jq -S -n \
         "@type": "PropertyValue", name: .key, value: .value }))
     })) as $acts
   | {
+      bin: "Pipeline scripts (POSIX sh)", schema: "SQLite schema", data: "Raw input data",
+      queries: "SQL extraction queries", plots: "Plot scripts", analysis: "Analysis scripts",
+      manuscript: "Typst sources"
+    } as $dirnames
+  | ($dirs | split(" ") | map(select(. != "")) | map({
+      "@id": (. + "/"), "@type": "Dataset", name: ($dirnames[.] // (. + " (pipeline step rules and scripts)"))
+    })) as $dirents
+  | (if $haslock == "1" then [{"@id": "toolchain.lock", "@type": "File",
+       name: "Pinned typst/gnuplot/font versions and checksums"}] else [] end) as $lock
+  | {
       "@context": "https://w3id.org/ro/crate/1.1/context",
       "@graph": ([
         {
@@ -120,10 +138,8 @@ jq -S -n \
           identifier: ident($dag),
           hasPart: ([
             {"@id": "paper.pdf"}, {"@id": "paper.html"}, {"@id": "provenance.json"},
-            {"@id": "provenance.db"}, {"@id": "Makefile"},
-            {"@id": "bin/"}, {"@id": "schema/"}, {"@id": "data/"},
-            {"@id": "queries/"}, {"@id": "plots/"}, {"@id": "manuscript/"}
-          ] + ($blobs | map({"@id": .["@id"]}))),
+            {"@id": "provenance.db"}, {"@id": "Makefile"}
+          ] + ($lock + $dirents + $blobs | map({"@id": .["@id"]}))),
           mentions: ($acts | map({"@id": .["@id"]}))
         },
         {"@id": "paper.pdf", "@type": "File", name: "Manuscript (PDF)",
@@ -134,14 +150,8 @@ jq -S -n \
          encodingFormat: "application/json"},
         {"@id": "provenance.db", "@type": "File", name: "Provenance store (SQLite)",
          encodingFormat: "application/vnd.sqlite3", contentSize: $dbsize},
-        {"@id": "Makefile", "@type": "File", name: "Build orchestration"},
-        {"@id": "bin/", "@type": "Dataset", name: "Pipeline scripts (POSIX sh)"},
-        {"@id": "schema/", "@type": "Dataset", name: "SQLite schema"},
-        {"@id": "data/", "@type": "Dataset", name: "Raw input data"},
-        {"@id": "queries/", "@type": "Dataset", name: "SQL extraction queries"},
-        {"@id": "plots/", "@type": "Dataset", name: "gnuplot scripts"},
-        {"@id": "manuscript/", "@type": "Dataset", name: "Typst sources"}
-      ] + $blobs + $tools + $acts)
+        {"@id": "Makefile", "@type": "File", name: "Build orchestration"}
+      ] + $lock + $dirents + $blobs + $tools + $acts)
     }' > "$dest/ro-crate-metadata.json"
 
 p_log "wrote $dest ($(printf '%s' "${actions:-[]}" | jq length) actions, $(printf '%s' "${files:-[]}" | jq length) artifacts)"
