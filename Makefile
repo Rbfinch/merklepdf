@@ -121,11 +121,12 @@ REFS_TSV  := manuscript/references.tsv
 REFS_SNAP := manuscript/references.json
 ifneq ($(wildcard $(REFS_TSV)),)
 PUBLISHED += build/references.yml
-build/references.yml: $(REFS_TSV) $(REFS_SNAP) bin/make-bibliography bin/prov-lib.sh $(TOOLS) | $(DB)
+# The snapshot is a source file, so it has no rule (one would also run under
+# make -B); when it is missing, the recipe says to run `make references`.
+build/references.yml: $(REFS_TSV) $(wildcard $(REFS_SNAP)) bin/make-bibliography bin/prov-lib.sh $(TOOLS) | $(DB)
+	@[ -f $(REFS_SNAP) ] || { echo "ERROR: $(REFS_SNAP) is missing; run 'make references' (needs access to doi.org)" >&2; exit 1; }
 	$(CASPUT) -o $@ -k references -m application/yaml -s bib:references \
 	  -i $(REFS_TSV) -i $(REFS_SNAP) -i bin/make-bibliography -- bin/make-bibliography $(REFS_TSV) $(REFS_SNAP)
-$(REFS_SNAP):
-	@echo "ERROR: $(REFS_SNAP) is missing; run 'make references' (needs access to doi.org)" >&2; exit 1
 endif
 
 references:

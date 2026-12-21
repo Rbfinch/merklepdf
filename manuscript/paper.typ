@@ -4,7 +4,7 @@
 // bin/emit-manifest generates from provenance.db. Nothing is typed in by
 // hand, so the text cannot drift from the data. `make verify` checks this.
 
-#import "prov.typ": metric, cited-values, verified-fig, allow-datasets, claim, literal, paper, manifest, short
+#import "prov.typ": metric, cited-values, verified-bibliography, verified-fig, allow-datasets, claim, literal, paper, manifest, short
 
 #show: paper.with(
   title: [Linear drift in a three-sensor array: a reproducible worked example],
@@ -26,7 +26,10 @@ Unattended sensors drift. Before correcting for drift, an analyst needs a
 transparent and repeatable estimate of how large it is. This note is a
 template for that kind of report. It is deliberately small, but every
 quantity it cites is produced by a pipeline step whose inputs, command and
-output are recorded by content hash.
+output are recorded by content hash. It follows common rules for
+reproducible computational work @sandve2013, aims at data that are findable,
+accessible, interoperable and reusable @wilkinson2016, and packages its
+results as an RO-Crate @soilandreyes2022.
 
 = Data
 
@@ -90,7 +93,10 @@ loaded from the content-addressed object with hash
 #raw(short(manifest.artifacts.fig1.hash, n: 16)), produced by action
 #raw(short(manifest.artifacts.fig1.action_hash, n: 16)). Running
 `make all verify` rebuilds every artifact and fails if any citation is stale,
-came from a failed step, or traces back to a different dataset root.
+came from a failed step, or traces back to a different dataset root. The
+references below are generated from DOI registry metadata, not typed by hand.
+
+#verified-bibliography()
 
 = Cited values
 

@@ -32,13 +32,18 @@ prog='
 def norm: ascii_downcase | gsub("[\\s\\-\u2010\u2011\u2019'"'"'.,]"; "");
 def pad: tostring | if length == 1 then "0" + . else . end;
 def hay($t):
-  ({"article-journal": "article", "article-magazine": "article", "article-newspaper": "article",
-    "paper-conference": "article", "posted-content": "article", "chapter": "chapter",
-    "book": "book", "monograph": "book", "edited-book": "anthology", "report": "report",
-    "thesis": "thesis", "dataset": "repository", "software": "repository",
+  # CSL types, and the Crossref types doi.org passes through for Crossref DOIs.
+  ({"article-journal": "article", "journal-article": "article",
+    "article-magazine": "article", "article-newspaper": "article",
+    "paper-conference": "article", "proceedings-article": "article",
+    "posted-content": "article", "chapter": "chapter", "book-chapter": "chapter",
+    "book": "book", "monograph": "book", "edited-book": "anthology",
+    "reference-entry": "entry", "report": "report", "thesis": "thesis",
+    "dissertation": "thesis", "dataset": "repository", "software": "repository",
     "webpage": "web"}[$t] // "misc") as $ht
-  | ({"paper-conference": "proceedings", "chapter": "book", "posted-content": "repository",
-      "dataset": "repository"}[$t] // "periodical") as $pt
+  | ({"paper-conference": "proceedings", "proceedings-article": "proceedings",
+      "chapter": "book", "book-chapter": "book", "reference-entry": "reference",
+      "posted-content": "repository", "dataset": "repository"}[$t] // "periodical") as $pt
   | {type: $ht, title: .title}
   + (if (.author // []) | length > 0
      then {author: [.author[] | if .family then .family + (if .given then ", " + .given else "" end) else .literal end]}

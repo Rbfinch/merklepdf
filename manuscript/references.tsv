@@ -1,0 +1,7 @@
+# References for paper.typ, by DOI. The author and year are what the writer
+# expects; `make` fails if the DOI registry says otherwise.
+# `make references` refreshes manuscript/references.json (needs doi.org).
+# key	doi	first author (family name)	year
+sandve2013	10.1371/journal.pcbi.1003285	Sandve	2013
+soilandreyes2022	10.3233/DS-210053	Soiland-Reyes	2022
+wilkinson2016	10.1038/sdata.2016.18	Wilkinson	2016

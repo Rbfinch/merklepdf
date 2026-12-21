@@ -231,7 +231,7 @@ run bin/cas-put -r -o build/alt.csv -k alt -m text/csv tests/fixtures/alt_readin
 run bin/cas-put -o build/alt.tsv -k alt_data -m text/tab-separated-values -s query:alt -i build/alt.csv \
   -I queries/fig1_summary.sql -- sqlite3 -batch -bail -cmd '.import --csv build/alt.csv readings' :memory:
 run bin/cas-put -o build/alt.svg -k altfig -m image/svg+xml -s plot:alt -I build/alt.tsv -i plots/fig1.gp -- gnuplot plots/fig1.gp
-run make manifest PUBLISHED="build/data.csv build/fig1.svg build/fig2.svg build/summary_stats.tsv build/alt.svg"
+run make manifest PUBLISHED="build/data.csv build/fig1.svg build/fig2.svg build/summary_stats.tsv build/sensor_stats.tsv build/references.yml build/alt.svg"
 for v in none ok narrow; do
   { cat manuscript/paper.typ; printf '\n#verified-fig("altfig", [Second campaign.])\n'
     case $v in ok) printf '#allow-datasets("dataset", "alt")\n' ;; narrow) printf '#allow-datasets("dataset")\n' ;; esac
@@ -295,7 +295,7 @@ if grep -q 'title="Mean of all readings' build/paper.html; then ok "HTML tooltip
 printf 'extra_n\t5\n' > extra_metrics.tsv
 run bin/cas-put -r -o build/extra.tsv -k extra -m text/tab-separated-values extra_metrics.tsv
 run make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/extra.tsv" \
-  PUBLISHED="build/data.csv build/fig1.svg build/fig2.svg build/fig1.tsv build/summary_stats.tsv build/sensor_stats.tsv build/extra.tsv"
+  PUBLISHED="build/data.csv build/fig1.svg build/fig2.svg build/fig1.tsv build/summary_stats.tsv build/sensor_stats.tsv build/references.yml build/extra.tsv"
 variant undesc '#allow-datasets("dataset", "extra") Extra #metric("extra_n").'
 if run bin/verify-manuscript manuscript/v_undesc.typ && grep -q "without a description: extra_n" "$log"
 then ok "verify notes cited metrics without a description"; else bad "verify notes cited metrics without a description"; fi
@@ -311,10 +311,12 @@ cp manuscript/references.tsv refs.orig
 cat tests/fixtures/references.tsv >> manuscript/references.tsv
 expect_ok "make references snapshots DOI metadata" env PROV_DOI_RESOLVER="$fixdoi" make references
 expect_ok "the bibliography builds offline" make all
+if jq -e '.ada2021.type == "article" and .ada2021.parent.title == "Journal of Test Fixtures"' build/references.yml >/dev/null
+then ok "Crossref journal articles keep their journal"; else bad "Crossref journal articles keep their journal"; fi
 variant bib 'See @ada2021 and @fixdata.
 #import "prov.typ": verified-bibliography
 #verified-bibliography()'
-if run bin/verify-manuscript manuscript/v_bib.typ && grep -q "2 reference(s) (2 DOI-verified)" "$log"
+if run bin/verify-manuscript manuscript/v_bib.typ && grep -q "\([0-9]*\) reference(s) (\1 DOI-verified)" "$log"
 then ok "verified references pass and are counted"; else bad "verified references pass and are counted"; fi
 variant plainbib 'See @ada2021.
 #bibliography("/build/references.yml")'

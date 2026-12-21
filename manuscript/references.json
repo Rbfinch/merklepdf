@@ -1,0 +1,343 @@
+{
+  "10.1038/sdata.2016.18": {
+    "author": [
+      {
+        "family": "Wilkinson",
+        "given": "Mark D."
+      },
+      {
+        "family": "Dumontier",
+        "given": "Michel"
+      },
+      {
+        "family": "Aalbersberg",
+        "given": "IJsbrand Jan"
+      },
+      {
+        "family": "Appleton",
+        "given": "Gabrielle"
+      },
+      {
+        "family": "Axton",
+        "given": "Myles"
+      },
+      {
+        "family": "Baak",
+        "given": "Arie"
+      },
+      {
+        "family": "Blomberg",
+        "given": "Niklas"
+      },
+      {
+        "family": "Boiten",
+        "given": "Jan-Willem"
+      },
+      {
+        "family": "da Silva Santos",
+        "given": "Luiz Bonino"
+      },
+      {
+        "family": "Bourne",
+        "given": "Philip E."
+      },
+      {
+        "family": "Bouwman",
+        "given": "Jildau"
+      },
+      {
+        "family": "Brookes",
+        "given": "Anthony J."
+      },
+      {
+        "family": "Clark",
+        "given": "Tim"
+      },
+      {
+        "family": "Crosas",
+        "given": "Mercè"
+      },
+      {
+        "family": "Dillo",
+        "given": "Ingrid"
+      },
+      {
+        "family": "Dumon",
+        "given": "Olivier"
+      },
+      {
+        "family": "Edmunds",
+        "given": "Scott"
+      },
+      {
+        "family": "Evelo",
+        "given": "Chris T."
+      },
+      {
+        "family": "Finkers",
+        "given": "Richard"
+      },
+      {
+        "family": "Gonzalez-Beltran",
+        "given": "Alejandra"
+      },
+      {
+        "family": "Gray",
+        "given": "Alasdair J.G."
+      },
+      {
+        "family": "Groth",
+        "given": "Paul"
+      },
+      {
+        "family": "Goble",
+        "given": "Carole"
+      },
+      {
+        "family": "Grethe",
+        "given": "Jeffrey S."
+      },
+      {
+        "family": "Heringa",
+        "given": "Jaap"
+      },
+      {
+        "family": "’t Hoen",
+        "given": "Peter A.C"
+      },
+      {
+        "family": "Hooft",
+        "given": "Rob"
+      },
+      {
+        "family": "Kuhn",
+        "given": "Tobias"
+      },
+      {
+        "family": "Kok",
+        "given": "Ruben"
+      },
+      {
+        "family": "Kok",
+        "given": "Joost"
+      },
+      {
+        "family": "Lusher",
+        "given": "Scott J."
+      },
+      {
+        "family": "Martone",
+        "given": "Maryann E."
+      },
+      {
+        "family": "Mons",
+        "given": "Albert"
+      },
+      {
+        "family": "Packer",
+        "given": "Abel L."
+      },
+      {
+        "family": "Persson",
+        "given": "Bengt"
+      },
+      {
+        "family": "Rocca-Serra",
+        "given": "Philippe"
+      },
+      {
+        "family": "Roos",
+        "given": "Marco"
+      },
+      {
+        "family": "van Schaik",
+        "given": "Rene"
+      },
+      {
+        "family": "Sansone",
+        "given": "Susanna-Assunta"
+      },
+      {
+        "family": "Schultes",
+        "given": "Erik"
+      },
+      {
+        "family": "Sengstag",
+        "given": "Thierry"
+      },
+      {
+        "family": "Slater",
+        "given": "Ted"
+      },
+      {
+        "family": "Strawn",
+        "given": "George"
+      },
+      {
+        "family": "Swertz",
+        "given": "Morris A."
+      },
+      {
+        "family": "Thompson",
+        "given": "Mark"
+      },
+      {
+        "family": "van der Lei",
+        "given": "Johan"
+      },
+      {
+        "family": "van Mulligen",
+        "given": "Erik"
+      },
+      {
+        "family": "Velterop",
+        "given": "Jan"
+      },
+      {
+        "family": "Waagmeester",
+        "given": "Andra"
+      },
+      {
+        "family": "Wittenburg",
+        "given": "Peter"
+      },
+      {
+        "family": "Wolstencroft",
+        "given": "Katherine"
+      },
+      {
+        "family": "Zhao",
+        "given": "Jun"
+      },
+      {
+        "family": "Mons",
+        "given": "Barend"
+      }
+    ],
+    "container": "Scientific Data",
+    "doi": "10.1038/sdata.2016.18",
+    "issue": "1",
+    "issued": [
+      2016,
+      3,
+      15
+    ],
+    "publisher": "Springer Science and Business Media LLC",
+    "title": "The FAIR Guiding Principles for scientific data management and stewardship",
+    "type": "journal-article",
+    "volume": "3"
+  },
+  "10.1371/journal.pcbi.1003285": {
+    "author": [
+      {
+        "family": "Sandve",
+        "given": "Geir Kjetil"
+      },
+      {
+        "family": "Nekrutenko",
+        "given": "Anton"
+      },
+      {
+        "family": "Taylor",
+        "given": "James"
+      },
+      {
+        "family": "Hovig",
+        "given": "Eivind"
+      }
+    ],
+    "container": "PLoS Computational Biology",
+    "doi": "10.1371/journal.pcbi.1003285",
+    "issue": "10",
+    "issued": [
+      2013,
+      10,
+      24
+    ],
+    "page": "e1003285",
+    "publisher": "Public Library of Science (PLoS)",
+    "title": "Ten Simple Rules for Reproducible Computational Research",
+    "type": "journal-article",
+    "volume": "9"
+  },
+  "10.3233/ds-210053": {
+    "author": [
+      {
+        "family": "Soiland-Reyes",
+        "given": "Stian"
+      },
+      {
+        "family": "Sefton",
+        "given": "Peter"
+      },
+      {
+        "family": "Crosas",
+        "given": "Mercè"
+      },
+      {
+        "family": "Castro",
+        "given": "Leyla Jael"
+      },
+      {
+        "family": "Coppens",
+        "given": "Frederik"
+      },
+      {
+        "family": "Fernández",
+        "given": "José M."
+      },
+      {
+        "family": "Garijo",
+        "given": "Daniel"
+      },
+      {
+        "family": "Grüning",
+        "given": "Björn"
+      },
+      {
+        "family": "La Rosa",
+        "given": "Marco"
+      },
+      {
+        "family": "Leo",
+        "given": "Simone"
+      },
+      {
+        "family": "Ó Carragáin",
+        "given": "Eoghan"
+      },
+      {
+        "family": "Portier",
+        "given": "Marc"
+      },
+      {
+        "family": "Trisovic",
+        "given": "Ana"
+      },
+      {
+        "family": "RO-Crate Community"
+      },
+      {
+        "family": "Groth",
+        "given": "Paul"
+      },
+      {
+        "family": "Goble",
+        "given": "Carole"
+      }
+    ],
+    "container": "Data Science",
+    "doi": "10.3233/ds-210053",
+    "issue": "2",
+    "issued": [
+      2022,
+      1,
+      4
+    ],
+    "page": "97-138",
+    "publisher": "SAGE Publications",
+    "title": "Packaging research artefacts with RO-Crate",
+    "type": "journal-article",
+    "volume": "5"
+  }
+}
