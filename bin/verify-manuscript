@@ -1,0 +1,111 @@
+#!/bin/sh
+# verify-manuscript: compile-time consistency gate for a prov-pdf manuscript.
+#
+# Usage: verify-manuscript [manuscript/paper.typ]
+#
+# Collects every <prov-ref> marker from the document (typst eval + query) and
+# fails (exit 1) unless all of the following hold:
+#   1. every cited hash is a known artifact in provenance.db;
+#   2. every cited derived artifact has a producing execution with
+#      exit_code = 0, and no execution anywhere upstream of it failed;
+#   3. every citation matches the current ref for its manifest key (not stale),
+#      and the dataset root it claims matches the one recorded in the DAG;
+#   4. every cited CAS object still hashes to its name (no corruption);
+#   5. all citations trace back to exactly one dataset root;
+#   6. every image figure in the document carries a <prov-ref> marker.
+set -eu
+# shellcheck source=bin/prov-lib.sh
+. "$(dirname "$0")/prov-lib.sh"
+
+doc=${1:-manuscript/paper.typ}
+root=${TYPST_ROOT:-.}
+command -v typst >/dev/null 2>&1 || p_die "typst not found in PATH"
+command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
+[ -f "$PROV_DB" ] || p_die "no provenance store at $PROV_DB; run 'make' first"
+p_algo
+
+fails=0
+fail() { printf 'verify: FAIL: %s\n' "$*" >&2; fails=$((fails + 1)); }
+
+refs=$(typst eval --root "$root" --in "$doc" 'query(<prov-ref>).map(it => it.value)' 2>/dev/null) ||
+  p_die "typst could not evaluate $doc (run: typst eval --root $root --in $doc 'query(<prov-ref>)')"
+nrefs=$(printf '%s' "$refs" | jq 'length')
+[ "$nrefs" -gt 0 ] || p_die "no <prov-ref> markers found in $doc"
+
+# 6. Every image figure must be a verified figure.
+nfig=$(typst eval --root "$root" --in "$doc" 'query(figure.where(kind: image)).len()' 2>/dev/null)
+nvfig=$(printf '%s' "$refs" | jq '[.[] | select(.kind == "figure")] | length')
+[ "$nfig" -le "$nvfig" ] ||
+  fail "$((nfig - nvfig)) image figure(s) lack a <prov-ref> marker (use #verified-fig)"
+
+roots=''
+nl='
+'
+# One line per distinct citation: kind, key, ref, hash, dataset_root.
+# Empty fields become '-': tab counts as IFS whitespace, so `read` would merge them.
+cites=$(printf '%s' "$refs" | jq -r 'unique_by([.kind, .key, .hash])[] |
+  [.kind, .key, .ref, .hash, .dataset_root] | map(if . == null or . == "" then "-" else . end) | @tsv')
+
+oldifs=$IFS; IFS=$nl
+for line in $cites; do
+  IFS='	' read -r kind key ref hash claimed <<EOF
+$line
+EOF
+  IFS=$nl
+  label="$kind '$key'"
+  case $hash in
+    *[!0-9a-f]*|'') fail "$label: malformed hash '$hash'"; continue ;;
+  esac
+  [ ${#hash} -eq 64 ] || { fail "$label: malformed hash '$hash'"; continue; }
+  X=$(p_x "$hash")
+
+  # 1. Known artifact
+  akind=$(p_sql "SELECT kind FROM artifacts WHERE hash = $X;")
+  if [ -z "$akind" ]; then fail "$label: hash ${hash%"${hash#????????????}"} is not in $PROV_DB"; continue; fi
+
+  # 2. Verified execution chain
+  if [ "$akind" = derived ]; then
+    ok=$(p_sql "SELECT count(*) FROM edges e JOIN executions x ON x.action_hash = e.src
+                WHERE e.dst = $X AND e.kind = 'out' AND x.exit_code = 0;")
+    [ "$ok" -gt 0 ] || fail "$label: no successful execution produced this artifact"
+  fi
+  bad=$(p_sql "SELECT group_concat(step || ' (exit ' || exit_code || ')', ', ')
+               FROM v_upstream_exec WHERE hash = $X AND exit_code <> 0;")
+  [ -z "$bad" ] || fail "$label: lineage contains failed execution(s): $bad"
+
+  # 3. Fresh: matches the current ref for its manifest key
+  cur=$(p_sql "SELECT lower(hex(hash)) FROM refs WHERE key = $(p_q "$ref") ORDER BY name LIMIT 1;")
+  [ "$cur" = "$hash" ] ||
+    fail "$label: stale citation; it cites ${hash%"${hash#????????????}"} but '$ref' is now ${cur:-<missing>} (rebuild the manifest)"
+
+  # 4. CAS integrity
+  obj=$(p_obj "$hash")
+  if [ ! -f "$obj" ]; then
+    fail "$label: CAS object missing: $obj"
+  else
+    actual=$(p_hash_file "$obj")
+    [ "$actual" = "$hash" ] || fail "$label: CAS object corrupted: $obj hashes to $actual"
+  fi
+
+  # 5. Dataset roots
+  r=$(p_sql "SELECT group_concat(h, ',') FROM (SELECT DISTINCT lower(hex(root)) AS h
+             FROM v_roots WHERE hash = $X ORDER BY h);")
+  [ -n "$r" ] || fail "$label: does not trace back to any dataset root"
+  [ "$r" = "$claimed" ] || fail "$label: claims dataset root '$claimed' but the DAG says '$r'"
+  roots="$roots$r	$label$nl"
+done
+IFS=$oldifs
+
+nroots=$(printf '%s' "$roots" | cut -f1 | sort -u | grep -c . || true)
+if [ "$nroots" -ne 1 ]; then
+  fail "citations trace back to $nroots distinct dataset roots:"
+  printf '%s' "$roots" | sort | awk -F'\t' '{ printf "    root %s <- %s\n", substr($1, 1, 12), $2 }' >&2
+fi
+
+if [ "$fails" -gt 0 ]; then
+  printf 'verify: %d problem(s) found in %s\n' "$fails" "$doc" >&2
+  exit 1
+fi
+root1=$(printf '%s' "$roots" | cut -f1 | sort -u)
+printf 'verify: OK: %d citation(s), %d figure(s), single dataset root %s (%s)\n' \
+  "$(printf '%s' "$cites" | grep -c .)" "$nfig" "$(printf '%s' "$root1" | cut -c1-12)" "$PROV_ALGO"
