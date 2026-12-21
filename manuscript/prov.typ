@@ -39,6 +39,9 @@
 
 #let manifest = json("/build/provenance.json")
 
+// The keys an unknown key could have meant, for error messages.
+#let _known(d) = "; known: " + d.keys().sorted().join(", ")
+
 #let short(h, n: 12) = if h == none or h == "" { "—" } else { h.slice(0, n) }
 
 // --- Number lint ------------------------------------------------------------
@@ -199,7 +202,7 @@
 // capitalises it for the start of a sentence.
 #let metric(key, field: "value", math: false, unit: none, words: false) = {
   let m = manifest.metrics.at(key, default: none)
-  assert(m != none, message: "prov: unknown metric '" + key + "' (not in build/provenance.json)")
+  assert(m != none, message: "prov: unknown metric '" + key + "' (not in build/provenance.json" + _known(manifest.metrics) + ")")
   assert(words in (false, true, "cap"), message: "prov: metric words: expects false, true or \"cap\"")
   assert(words == false or unit == none, message: "prov: metric '" + key + "': use words: or unit:, not both")
   let u = _unit-of(key, m, unit)
@@ -385,7 +388,7 @@
 
 #let verified-fig(key, caption, width: 100%, alt: none, format: auto) = {
   let a = manifest.artifacts.at(key, default: none)
-  assert(a != none, message: "prov: unknown artifact '" + key + "' (not in build/provenance.json)")
+  assert(a != none, message: "prov: unknown artifact '" + key + "' (not in build/provenance.json" + _known(manifest.artifacts) + ")")
   let fmt = if format != auto { format } else {
     let f = _image-formats.at(a.media_type, default: none)
     assert(f != none, message: "prov: artifact '" + key + "' has media type '" + a.media_type
@@ -452,7 +455,7 @@
     let m = manifest.metrics.at(key, default: none)
     let ref = if m != none { m.source } else { key }
     let a = manifest.artifacts.at(ref, default: none)
-    assert(a != none, message: "prov: computed-by: unknown metric or artifact '" + key + "' (not in build/provenance.json)")
+    assert(a != none, message: "prov: computed-by: unknown metric or artifact '" + key + "' (not in build/provenance.json" + _known(manifest.metrics + manifest.artifacts) + ")")
     let step = a.at("step", default: "")
     assert(step != "", message: "prov: computed-by: '" + key + "' is a registered input, not computed by a step")
     let inputs = a.at("inputs", default: ())

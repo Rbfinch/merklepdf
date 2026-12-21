@@ -28,6 +28,7 @@ set -eu
 # shellcheck source=bin/prov-lib.sh
 . "$(dirname "$0")/prov-lib.sh"
 
+P_CHECK=data-contract  # p_die findings
 [ $# -eq 2 ] || p_die "usage: check-data SCHEMA CSV"
 schema=$1 csv=$2
 [ -f "$schema" ] || p_die "no schema at $schema"
@@ -78,16 +79,18 @@ while IFS= read -r line || [ -n "$line" ]; do
       shift
       key='' show=''
       for c in "$@"; do key="$key${key:+, }$(id "$c")"; show="$show${show:+ || ', ' || }quote($(id "$c"))"; done
-      printf "SELECT 'lines ' || group_concat(rowid + 1, ', ') || ': duplicate (%s) = (' || %s || ')' FROM t GROUP BY %s HAVING count(*) > 1;\n" \
-        "$(printf '%s' "$*" | sed 's/ /, /g; s/'"'"'/'"''"'/g')" "$show" "$key" >> "$checks.post" ;;
+      ucols=$(printf '%s' "$*" | sed 's/ /, /g; s/'"'"'/'"''"'/g')
+      printf "SELECT group_concat(rowid + 1, ', '), 'duplicate (%s) = (' || %s || ')', 'unique (%s)', count(*) || ' rows' FROM t GROUP BY %s HAVING count(*) > 1;\n" \
+        "$ucols" "$show" "$ucols" "$key" >> "$checks.post" ;;
     *)
       [ $# -ge 2 ] || p_die "$at: expected 'COL TYPE [RANGE | VALUE...]'"
       c=$1 t=$2; shift 2
       case "$nl$cols" in *"$nl$c$nl"*) p_die "$at: column '$c' is listed twice" ;; esac
       cols="$cols$c$nl"
       C=$(id "$c") L=$(sq "$c")
-      pre="SELECT 'line ' || (rowid + 1) || ': ' || $L"
-      printf "%s || ' is empty' FROM t WHERE %s IS NULL OR trim(%s) = '';\n" "$pre" "$C" "$C" >> "$checks"
+      # Each check returns: line(s), message, expected, actual.
+      pre="SELECT (rowid + 1), $L"
+      printf "%s || ' is empty', 'a value', '-' FROM t WHERE %s IS NULL OR trim(%s) = '';\n" "$pre" "$C" "$C" >> "$checks"
       nonempty="$C IS NOT NULL AND trim($C) <> ''"
       case $t in
         integer) valid="(ltrim($C, '+-') <> '' AND ltrim($C, '+-') NOT GLOB '*[^0-9]*' AND length($C) - length(ltrim($C, '+-')) <= 1)"; what='an integer' ;;
@@ -97,7 +100,7 @@ while IFS= read -r line || [ -n "$line" ]; do
         *) p_die "$at: unknown type '$t' (use integer, real, text or date)" ;;
       esac
       [ "$valid" = 1 ] ||
-        printf "%s || ' = ' || quote(%s) || ' is not %s' FROM t WHERE %s AND NOT %s;\n" "$pre" "$C" "$what" "$nonempty" "$valid" >> "$checks"
+        printf "%s || ' = ' || quote(%s) || ' is not %s', '%s', %s FROM t WHERE %s AND NOT %s;\n" "$pre" "$C" "$what" "$what" "$C" "$nonempty" "$valid" >> "$checks"
       if [ $# -gt 0 ]; then
         case $t in
           integer|real|date)
@@ -109,13 +112,14 @@ while IFS= read -r line || [ -n "$line" ]; do
             cond=''
             [ -z "$lo" ] || cond="$v < $LO"
             [ -z "$hi" ] || cond="$cond${cond:+ OR }$v > $HI"
-            printf "%s || ' = ' || %s || ' is outside %s' FROM t WHERE %s AND %s AND (%s);\n" \
-              "$pre" "$C" "$1" "$nonempty" "$valid" "$cond" >> "$checks" ;;
+            printf "%s || ' = ' || %s || ' is outside %s', '%s', %s FROM t WHERE %s AND %s AND (%s);\n" \
+              "$pre" "$C" "$1" "$1" "$C" "$nonempty" "$valid" "$cond" >> "$checks" ;;
           text)
             set_sql='' set_show=''
             for val in "$@"; do set_sql="$set_sql${set_sql:+, }$(sq "$val")"; set_show="$set_show${set_show:+, }$val"; done
-            printf "%s || ' = ' || quote(%s) || ' is not one of %s' FROM t WHERE %s AND %s NOT IN (%s);\n" \
-              "$pre" "$C" "$(printf '%s' "$set_show" | sed "s/'/''/g")" "$nonempty" "$C" "$set_sql" >> "$checks" ;;
+            sshow=$(printf '%s' "$set_show" | sed "s/'/''/g")
+            printf "%s || ' = ' || quote(%s) || ' is not one of %s', 'one of %s', %s FROM t WHERE %s AND %s NOT IN (%s);\n" \
+              "$pre" "$C" "$sshow" "$sshow" "$C" "$nonempty" "$C" "$set_sql" >> "$checks" ;;
         esac
       fi ;;
   esac
@@ -130,19 +134,20 @@ want=$(printf '%s' "$cols" | tr '\n' ',' | sed 's/,$//')
 got=$(printf '%s\n' "$header" | tr '\n' ',' | sed 's/,$//')
 if [ "$want" != "$got" ]; then
   printf 'check-data: %s: the header is %s; %s expects %s\n' "$csv" "$got" "$schema" "$want" >&2
+  p_finding error data-contract "$csv:1" "$csv: the header is $got; $schema expects $want" "$want" "$got"
   exit 1
 fi
 
 # 2. Every check, in one pass.
 {
-  printf '%s\n.headers off\n.mode list\n' "$import"
+  printf '%s\n.headers off\n.mode tabs\n' "$import"
   [ -z "$rows" ] || {
     lo=${rows%%..*} hi=${rows#*..}
     cond=''
     [ -z "$lo" ] || cond="n < $lo"
     [ -z "$hi" ] || cond="$cond${cond:+ OR }n > $hi"
     want=$rows; [ "$lo" != "$hi" ] || want=$lo
-    printf "SELECT 'the dataset has ' || n || ' rows; the schema expects %s' FROM (SELECT count(*) AS n FROM t) WHERE %s;\n" "$want" "$cond"
+    printf "SELECT '-', 'the dataset has ' || n || ' rows; the schema expects %s', '%s rows', n || ' rows' FROM (SELECT count(*) AS n FROM t) WHERE %s;\n" "$want" "$want" "$cond"
   }
   cat "$checks"
 } | sqlite3 -batch -bail :memory: > "$tmpd/problems" 2>"$tmpd/err" ||
@@ -150,7 +155,19 @@ fi
 
 n=$(grep -c . "$tmpd/problems" || true)
 if [ "$n" -gt 0 ]; then
-  head -n 20 "$tmpd/problems" | sed "s|^|check-data: $csv: |" >&2
+  # One finding per problem (the first 100), keyed CSV:LINE.
+  i=0
+  while IFS="$(printf '\t')" read -r where msg exp act; do
+    i=$((i + 1))
+    case $where in
+      -|'') text=$msg key=$csv ;;
+      *,*) text="lines $where: $msg" key="$csv:${where%%,*}" ;;
+      *) text="line $where: $msg" key="$csv:$where" ;;
+    esac
+    [ "$act" != - ] || act=''
+    [ "$i" -gt 20 ] || printf 'check-data: %s: %s\n' "$csv" "$text" >&2
+    [ "$i" -gt 100 ] || p_finding error data-contract "$key" "$csv: $text" "$exp" "$act"
+  done < "$tmpd/problems"
   [ "$n" -le 20 ] || printf 'check-data: ... and %d more\n' "$((n - 20))" >&2
   printf 'check-data: %s breaks its contract %s (%d problem(s)); nothing was registered\n' "$csv" "$schema" "$n" >&2
   exit 1

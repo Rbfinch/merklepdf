@@ -215,15 +215,17 @@ if [ "$uses_ph" -eq 1 ]; then
   shift "$n"
 fi
 
-# Run the command.
+# Run the command. Its error output is shown as usual and also kept, so a
+# failure can be reported with it (p_finding).
 started=$(p_now)
+input=${stdin_file:-/dev/null}
 set +e
 if [ "$uses_ph" -eq 1 ]; then
-  if [ -n "$stdin_file" ]; then "$@" < "$stdin_file" >&2; else "$@" < /dev/null >&2; fi
+  { { "$@" < "$input" >&2; echo $? > "$rundir/rc"; } 2>&1 | tee "$rundir/stderr" >&2; }
 else
-  if [ -n "$stdin_file" ]; then "$@" < "$stdin_file" > "$(tmp_of 1)"; else "$@" < /dev/null > "$(tmp_of 1)"; fi
+  { { "$@" < "$input" > "$(tmp_of 1)"; echo $? > "$rundir/rc"; } 2>&1 | tee "$rundir/stderr" >&2; }
 fi
-rc=$?
+rc=$(cat "$rundir/rc" 2>/dev/null || echo 1)
 set -e
 ended=$(p_now)
 
@@ -271,6 +273,8 @@ INSERT OR REPLACE INTO executions(action_hash, step, tool, command, exit_code, o
 COMMIT;
 SQL
   p_log "$step [$short] FAILED ($why); nothing published for $outs_label"
+  p_finding error step "$step" "step $step failed ($why); nothing published for $outs_label" \
+    "exit code 0" "$why" "$(tail -n 20 "$rundir/stderr")"
   exit "$rc"
 fi
 

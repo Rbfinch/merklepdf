@@ -571,47 +571,89 @@ Figures are locked by SHA-256 of their bytes, whatever the store's hash, so
 a different gnuplot or font also shows up as a change (see
 [Pinned toolchain](#pinned-toolchain-byte-identical-output-across-machines)).
 
-## Machine-readable results: `verify --json`
+## Feedback loop for AI agents: `verify --json`
 
-`bin/verify-manuscript --json` writes its findings as JSON to stdout (the
-human messages go to stderr), and `--json=FILE` writes them to a file.
-`make verify` and `make accept` always write `build/verify.json`, so an
-agent or a CI job can read the result of the last run without parsing text:
+Every check above reports through one structured channel, so an agent
+drafting the paper can read the problems and fix each one directly, instead
+of parsing text output. The loop is:
+
+```sh
+make verify                         # build, run every check, write build/verify.json
+jq -r '.findings[] | select(.severity == "error")
+       | "\(.check) \(.key) p\(.page // "-"): \(.message)\n  fix: \(.hint)"' build/verify.json
+# fix each finding at its key, run make verify again, until .ok is true
+```
+
+`bin/verify-manuscript --json` writes the report to stdout (the human
+messages go to stderr) and `--json=FILE` to a file. `make verify` and
+`make accept` always write `build/verify.json`. **`make verify` runs the
+build itself**, so a failure at any stage still ends in that file with a
+finding saying what to fix. That covers a dataset that breaks its contract,
+a reference that does not match the registry, malformed metric limits and a
+step whose command fails. Those checks run before the document exists, and
+they write their findings to `build/findings/`; when the build fails, the
+report holds only those findings, since the paper cannot be checked
+against a failed build.
 
 ```json
 {
   "schema": "prov-pdf/verify-v1",
   "document": "manuscript/paper.typ",
   "ok": false,
-  "summary": { "citations": 18, "figures": 2, "claims": 3, "lint": { ... },
-               "known_answer": { ... }, "lock": { "status": "changed", ... } },
+  "summary": { "citations": 18, "figures": 2, "claims": 3, "lint": { ... }, ... },
   "findings": [
-    { "severity": "fail", "check": "claim", "key": "slope_alpha > slope_gamma",
-      "message": "claim does not hold: ...", "expected": "holds",
-      "actual": "slope_alpha=0.347, slope_gamma=0.496" },
-    { "severity": "fail", "check": "lock", "key": "metric mean",
-      "message": "results lock: changed: ...",
-      "expected": "14.80 a.u.", "actual": "14.79 a.u." }
+    { "severity": "error", "check": "claim", "key": "slope_alpha > slope_gamma", "page": 3,
+      "message": "claim does not hold: slope_alpha > slope_gamma  (...), on page 3",
+      "expected": "holds", "actual": "slope_alpha=0.347 a.u./day, slope_gamma=0.496 a.u./day",
+      "hint": "the data contradict this sentence: rewrite it and its test, or fix the analysis" },
+    { "severity": "error", "check": "lint-number", "key": "14.79", "page": 3,
+      "message": "bare number on page 3: 14.79",
+      "hint": "cite it with #metric(), back it with #claim(), or mark a deliberate constant with #literal[]" },
+    { "severity": "error", "check": "data-contract", "key": "data/sample_readings.csv:128",
+      "message": "data/sample_readings.csv: line 128: sensor = 'delta' is not one of alpha, beta, gamma",
+      "expected": "one of alpha, beta, gamma", "actual": "delta",
+      "hint": "fix the dataset at the CSV line in key, or change its .schema deliberately" },
+    { "severity": "error", "check": "step", "key": "query:sensor_stats",
+      "message": "step query:sensor_stats failed (exit code 1); nothing published for build/sensor_stats.tsv",
+      "expected": "exit code 0", "actual": "exit code 1",
+      "detail": "Parse error near line 21: near \"SELEKT\": syntax error\n  SELEKT nonsense;\n  ^--- error here",
+      "hint": "fix the step named in key; detail holds the end of its error output" }
   ]
 }
 ```
 
-Each finding has `severity` (`fail`, `warn` or `note`), a stable `check`
-id, a `key` (the metric, figure, claim or lock entry), the `page` for lint
-findings, and `expected`/`actual`/`detail` where they apply. The check ids
-are `compile`, `figure-marker`, `allow-datasets`, `artifact`, `execution`,
-`stale`, `integrity`, `dataset-root`, `claim`, `lint-number`,
-`lint-number-word`, `lint-comparison`, `lint-path`, `lint-inactive`,
-`method`, `method-stale`, `metric-limit`, `typst-warning`,
-`figure-unreferenced`, `figure-alt`, `font-embedding`, `bibliography`,
-`reference-unverified`, `reference-retracted`, `reference-concern`,
-`reference-updated`, `reference-unused`, `metric-description`, `kat`, `kat-report`,
-`kat-coverage`, `lock` and `setup`. When the paper does not compile (an
-unknown metric, a unit mismatch, a malformed claim), the `compile` finding
-is keyed by the `file:line:col` of the call in the manuscript, not inside
-`prov.typ`, and `detail` holds Typst's full error. Empty fields are left
-out. A feedback loop then needs no guesswork: fix the finding at `key`,
-re-run, repeat until `ok` is true.
+Each finding is one problem (several uncited references are several
+findings, not one list), with:
+
+| Field | Meaning |
+|---|---|
+| `severity` | `error` (fails verify), `warning` or `note` |
+| `check` | a stable id, listed below |
+| `key` | the thing to fix: a metric or figure key, a claim's test, a figure label, a reference key, a `file:line:col` in the manuscript, a `file:line` in a CSV or `references.tsv`, a step name, a lock entry |
+| `page` | where it appears in the document: the first page citing the metric, figure or reference, or where the claim, number, path or figure is |
+| `expected`, `actual` | what the check wanted and what it found, where that applies |
+| `detail` | longer context with newlines: Typst's full error, a step's error output, the end of the build log |
+| `hint` | how to fix it |
+
+Empty fields are left out. When the paper does not compile, the `compile`
+finding is keyed by the `file:line:col` of the call in the manuscript (not
+inside `prov.typ`), and a citation of an unknown key lists the known keys
+in its message, so an agent can correct a mistyped or invented key without
+searching.
+
+The check ids are:
+
+* document: `compile`, `typst-warning`, `figure-marker`, `figure-unreferenced`,
+  `figure-alt`, `font-embedding`, `lint-number`, `lint-number-word`,
+  `lint-comparison`, `lint-path`, `lint-inactive`
+* provenance: `artifact`, `execution`, `stale`, `integrity`, `dataset-root`,
+  `allow-datasets`, `method`, `method-stale`
+* values: `claim`, `metric-limit`, `metric-description`, `kat`, `kat-report`,
+  `kat-coverage`, `lock`
+* references: `bibliography`, `reference-list`, `reference-unverified`,
+  `reference-retracted`, `reference-concern`, `reference-updated`,
+  `reference-unused`
+* build: `data-contract`, `manifest`, `step`, `build`, `setup`
 
 ## Determinism notes
 

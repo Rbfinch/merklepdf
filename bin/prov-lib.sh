@@ -10,7 +10,29 @@ LC_ALL=C
 TZ=UTC
 export LC_ALL TZ PROV_DB PROV_CAS
 
-p_die() { printf '%s: error: %s\n' "${0##*/}" "$*" >&2; exit 1; }
+p_die() {
+  printf '%s: error: %s\n' "${0##*/}" "$*" >&2
+  # Also a finding for verify-manuscript's report, unless this run already
+  # recorded a more specific one.
+  [ -n "${_p_found:-}" ] || p_finding error "${P_CHECK:-build}" "${P_KEY:-}" "${0##*/}: $*"
+  exit 1
+}
+
+# p_finding SEVERITY CHECK KEY MESSAGE [EXPECTED [ACTUAL [DETAIL [HINT]]]]
+# Records a finding for verify-manuscript's JSON report: a build-time check
+# runs before verify, so it leaves its findings in PROV_FINDINGS (set by the
+# Makefile to build/findings; nothing is written when it is unset). The
+# columns are those of the report: severity, check, key, page (empty here),
+# message, expected, actual, detail, hint.
+p_finding() {
+  [ -n "${PROV_FINDINGS:-}" ] || return 0
+  mkdir -p "$PROV_FINDINGS" 2>/dev/null || return 0
+  _p_found=1
+  printf '%s\t%s\t%s\t\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$(_p_flat "$3")" "$(_p_flat "$4")" \
+    "$(_p_flat "${5:-}")" "$(_p_flat "${6:-}")" "$(_p_flat "${7:-}")" "$(_p_flat "${8:-}")" \
+    >> "$PROV_FINDINGS/${0##*/}.tsv"
+}
+_p_flat() { printf '%s' "$1" | tr '\t\n' ' \036'; }  # newlines -> RS, restored in the report
 p_log() { printf '%s: %s\n' "${0##*/}" "$*" >&2; }
 
 # Run SQL against the store. Statements come from stdin or from the arguments.

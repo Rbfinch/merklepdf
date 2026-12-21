@@ -23,6 +23,7 @@
 set -eu
 # shellcheck source=bin/prov-lib.sh
 . "$(dirname "$0")/prov-lib.sh"
+P_CHECK=manifest  # p_die findings
 
 out=build/provenance.json
 metric_paths=''
@@ -88,7 +89,11 @@ for mp in $metric_paths; do
     [ "$u" != - ] || u=''
     [ "$l" != - ] || l=''
     bad=$(p_limits 0 "$l" | sed -n 's/^syntax //p' | tr '\n' ' ')
-    [ -z "$bad" ] || p_die "$mp:$lineno: metric '$k' has malformed limits: $bad(use int, >=N, >N, <=N, <N, [A,B], (A,B))"
+    if [ -n "$bad" ]; then
+      p_finding error metric-limit "$k" "$mp:$lineno: metric '$k' has malformed limits: $bad" \
+        "int, >=N, >N, <=N, <N, [A,B], (A,B)" "${bad% }" '' "fix the limits column of the metrics table (or the query) that writes $mp"
+      p_die "$mp:$lineno: metric '$k' has malformed limits: $bad(use int, >=N, >N, <=N, <N, [A,B], (A,B))"
+    fi
     [ -n "$v" ] || p_die "$mp:$lineno: metric '$k' has an empty value"
     case $k in ''|*[!A-Za-z0-9_.-]*) p_die "$mp:$lineno: invalid metric key '$k' (use A-Z a-z 0-9 _ . -)" ;; esac
     case "$nl$seen" in

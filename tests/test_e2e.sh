@@ -47,6 +47,10 @@
 #      unique keys), and every metric must meet its declared limits;
 #  24. output hygiene: Typst warnings, unreferenced or unlabelled figures,
 #      images without alt text and fonts not embedded in the PDF fail.
+#  25. feedback loop for agents: every finding has check, key, page,
+#      expected/actual and a hint; make verify puts build-time failures (data
+#      contract, reference list, failing step, malformed limits) in
+#      build/verify.json too.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -107,12 +111,13 @@ else diff "$work/.h1" "$work/.h2" > "$log" || true; bad "outputs differ between 
 # 3. Drift: Fig. 1 from another dataset, metrics from the original one
 run make -B build/fig1.svg DATA=tests/fixtures/alt_readings.csv
 run make manifest
-expect_fail "mixed dataset roots fail verify" "distinct dataset roots" make verify
+# make verify would rebuild and so repair this state: check it with the gate itself.
+expect_fail "mixed dataset roots fail verify" "distinct dataset roots" bin/verify-manuscript
 expect_ok "restore consistent state" make -B all verify
 
 # 4. Stale citation: summary rebuilt from another dataset, manifest not re-emitted
 run make -B build/summary_stats.tsv DATA=tests/fixtures/alt_readings.csv
-expect_fail "stale citation fails verify" "stale citation" make verify
+expect_fail "stale citation fails verify" "stale citation" bin/verify-manuscript
 expect_ok "restore consistent state" make -B all verify
 
 # 5. Corruption of a cited CAS object
@@ -388,7 +393,7 @@ then ok "a correction notice is noted"; else bad "a correction notice is noted";
 if run env PROV_RETRACTED=warn bin/verify-manuscript manuscript/v_retro.typ && grep -q "WARN: reference retro2018" "$log" &&
    grep -q "1 retracted" "$log"
 then ok "PROV_RETRACTED=warn reports without failing"; else bad "PROV_RETRACTED=warn"; fi
-if run bin/verify-manuscript manuscript/v_bib.typ && grep -q "WARN: 1 reference(s) listed but never cited: retro2018" "$log"
+if run bin/verify-manuscript manuscript/v_bib.typ && grep -q "WARN: reference retro2018 is listed but never cited" "$log"
 then ok "a listed but uncited reference warns"; else bad "a listed but uncited reference warns"; fi
 sed 's/	retracted test record$/	an unrelated title/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
 expect_fail "a title fragment the registry title lacks fails the build" \
@@ -579,6 +584,48 @@ expect_fail "a PDF with a font that is not embedded fails" "1 font(s) not embedd
   env PROV_PDF=tests/fixtures/unembedded.pdf bin/verify-manuscript manuscript/paper.typ
 if run make verify && jq -e '.summary.hygiene | .typst_warnings == 0 and .unreferenced_figures == 0 and .images_without_alt == 0 and .pdf_fonts > 0 and .unembedded_fonts == 0' build/verify.json >/dev/null
 then ok "the paper is clean: no warnings, every figure referenced and described, fonts embedded"; else bad "paper hygiene"; fi
+
+# 25. Feedback loop for agents: every finding is a complete record, and
+#     build-time failures reach build/verify.json too.
+complete='all(.findings[]; (.severity | IN("error", "warning", "note")) and (.check | length > 0)
+  and (.message | length > 0) and (.hint | length > 0))'
+# shellcheck disable=SC2016 # backticks are Typst raw markup, not a command
+variant many 'The mean was 14.79 over twelve days, faster than `queries/x.sql`.
+#claim("slope_alpha > slope_gamma")[alpha drifts fastest].
+#verified-fig("fig1", [Again.])'
+bin/verify-manuscript --json manuscript/v_many.typ > f.json 2>/dev/null || true
+if jq -e "(.ok | not) and $complete and (.findings | length) >= 6" f.json >/dev/null &&
+   jq -e 'all(.findings[] | select(.check | test("^(lint-|claim|figure-)")); (.page | type) == "number")' f.json >/dev/null &&
+   jq -e 'any(.findings[]; .check == "claim" and .expected == "holds" and (.page | type) == "number")' f.json >/dev/null &&
+   jq -e 'any(.findings[]; .check == "lint-number" and (.hint | test("#metric")))' f.json >/dev/null
+then ok "each finding has check, key, page, expected/actual where they apply, and a hint"
+else jq . f.json > "$log" 2>&1 || true; bad "complete finding records"; fi
+variant unknownkey '#metric("nope")'
+jcheck "an unknown metric names the known keys" manuscript/v_unknownkey.typ \
+  'any(.findings[]; .check == "compile" and (.message | test("known: .*n_sensors")) and (.detail | test("\n")))'
+if ! run make verify DATA=bad_readings.csv &&
+   jq -e "(.ok | not) and $complete and .summary.build.ok == false" build/verify.json >/dev/null &&
+   jq -e 'any(.findings[]; .check == "data-contract" and .key == "bad_readings.csv:128" and .expected == "one of alpha, beta, gamma" and .actual == "delta")' build/verify.json >/dev/null
+then ok "make verify reports a dataset that breaks its contract, keyed by CSV line"; else bad "data contract in build/verify.json"; fi
+cp queries/sensor_stats.sql .ss.orig
+printf 'SELEKT nonsense;\n' >> queries/sensor_stats.sql
+if ! run make verify &&
+   jq -e 'any(.findings[]; .check == "step" and .key == "query:sensor_stats" and (.detail | test("syntax error")))' build/verify.json >/dev/null
+then ok "make verify reports a failing step with its error output"; else bad "failing step in build/verify.json"; fi
+cp .ss.orig queries/sensor_stats.sql
+cp manuscript/references.tsv refs.orig
+sed 's/	Sandve	2013	/	Sandve	2014	/' refs.orig > manuscript/references.tsv
+if ! run make verify &&
+   jq -e 'any(.findings[]; .check == "reference-list" and (.key | test("^manuscript/references.tsv:[0-9]+$")) and .expected == "2013" and .actual == "2014")' build/verify.json >/dev/null
+then ok "make verify reports a reference that does not match the registry"; else bad "reference list in build/verify.json"; fi
+cp refs.orig manuscript/references.tsv
+if ! run make verify METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/lim.tsv" PUBLISHED="$DEFAULT_PUB build/lim.tsv" &&
+   jq -e 'any(.findings[]; .check == "metric-limit" and .key == "extra_r" and .actual == "[0,x]")' build/verify.json >/dev/null &&
+   jq -e '[.findings[] | select(.severity == "error")] | length == 1' build/verify.json >/dev/null
+then ok "make verify reports malformed limits once, keyed by metric"; else bad "malformed limits in build/verify.json"; fi
+run make manifest
+if run make verify && jq -e '.ok and all(.findings[]; .severity != "error")' build/verify.json >/dev/null && [ ! -d build/findings ]
+then ok "a clean run leaves no build findings"; else bad "clean run after build failures"; fi
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]

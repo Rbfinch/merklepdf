@@ -87,6 +87,11 @@ SQLQ := sqlite3 -batch -bail -cmd '.import --csv build/data.csv readings' :memor
 
 PAPER_SRC := manuscript/paper.typ manuscript/prov.typ manuscript/style.css
 
+# Build-time checks (data contract, reference list, manifest, a failing step)
+# record their findings here; `make verify` clears it, runs the build, and
+# puts them in build/verify.json with its own, so an agent reads one report.
+export PROV_FINDINGS := build/findings
+
 # Outputs published in build/provenance.json. Each step rule appends its
 # keyed outputs here; the manifest, the paper prerequisites and the paper's
 # declared inputs are all derived from this one list.
@@ -194,8 +199,20 @@ print-%:
 # The paper's results lock (manuscript/paper.lock) must exist and match
 # (PROV_LOCK=require); `make accept` records the current results in it.
 PROV_LOCK ?= require
-verify: build/kat.json | $(DB)
-	PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript --json=build/verify.json manuscript/paper.typ
+# verify runs the build itself, so that a failure at any stage (a dataset
+# that breaks its contract, a wrong reference, a failing step) still ends in
+# build/verify.json, with a finding saying what to fix.
+verify:
+	@rm -rf build/findings build/.build-status
+	@mkdir -p build
+	@{ { $(MAKE) --no-print-directory all build/kat.json; echo $$? > build/.build-status; } 2>&1 | tee build/build.log; }
+	@if [ "$$(cat build/.build-status)" = 0 ]; then \
+	  echo "PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript --json=build/verify.json --findings=build/findings manuscript/paper.typ"; \
+	  PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript --json=build/verify.json --findings=build/findings manuscript/paper.typ; \
+	else \
+	  echo "verify: the build failed; writing its findings to build/verify.json" >&2; \
+	  bin/verify-manuscript --json=build/verify.json --findings=build/findings --build-log=build/build.log manuscript/paper.typ; \
+	fi
 
 accept: all build/kat.json | $(DB)
 	PROV_LOCK=update bin/verify-manuscript --json=build/verify.json manuscript/paper.typ
