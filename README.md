@@ -637,9 +637,47 @@ findings, not one list), with:
 
 Empty fields are left out. When the paper does not compile, the `compile`
 finding is keyed by the `file:line:col` of the call in the manuscript (not
-inside `prov.typ`), and a citation of an unknown key lists the known keys
-in its message, so an agent can correct a mistyped or invented key without
-searching.
+inside `prov.typ`).
+
+### Unknown keys
+
+A mistyped or invented key is the most common error an agent makes, so every
+place a key is looked up lists the valid keys when one is missing. The
+compile error reads
+
+```
+prov: unknown metric 'slope_alfa' (not in build/provenance.json); did you mean 'slope_alpha'?; known: intercept, mean, n_days, ..., slope_alpha, slope_beta, slope_gamma
+```
+
+and the finding repeats it in structured form, so an agent does not have to
+parse the message:
+
+```json
+{ "severity": "error", "check": "compile", "key": "manuscript/paper.typ:68:27",
+  "message": "prov: unknown metric 'slope_alfa' ...",
+  "expected": "one of: intercept, mean, n_days, ..., slope_gamma", "actual": "slope_alfa",
+  "hint": "replace 'slope_alfa' with 'slope_alpha' (the closest known key) at manuscript/paper.typ:68:27, or use another key from expected" }
+```
+
+The cases that give this kind of error are:
+
+| Mistake | Known keys listed |
+|---|---|
+| `#metric("slope_alfa")` | the metrics in the manifest |
+| `#metric("mean", field: "valeu")` | the fields of that metric |
+| `#verified-fig("fig3", ...)` | the artifacts in the manifest |
+| `#computed-by("sumary_stats")` | metrics and artifacts |
+| a name in a `#claim` test, e.g. `slope_alfa > 0` | the numeric metrics the test can use |
+| a test that names no metric at all | the numeric metrics |
+| `@wilkinson2061`, `@fig:trnd` | reference keys and labels in the document |
+| `allow-datasets: ("datset",)` | the registered datasets |
+
+"Did you mean" is a guess based on edit distance. A suggestion is given only
+when a key is close (at most max(2, a third of its length) edits away);
+otherwise the hint says to choose from `expected`. Labels for `@` references
+are found by searching the document source. If `make verify` stops because
+the Typst compile step failed, verify still evaluates the document, so the
+report holds this finding rather than the step's raw error output.
 
 The check ids are:
 

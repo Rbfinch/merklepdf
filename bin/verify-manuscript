@@ -207,13 +207,16 @@ finish_fail() {
 die() { fail "$@"; finish_fail; }  # CHECK KEY MESSAGE: a problem that stops the run
 
 # Findings the build-time checks wrote (data contract, reference list, ...).
-nbuild=0
+nbuild=0 typst_step=''
 if [ -n "$fdir" ] && [ -d "$fdir" ]; then
   for ff in "$fdir"/*.tsv; do
     [ -f "$ff" ] || continue
     while IFS= read -r fl; do
       [ -n "$fl" ] || continue
       fsev=${fl%%"$tab"*} frest=${fl#*"$tab"}
+      # The paper's own compile step failed: evaluate the document below for
+      # a finding at the call site, instead of the step's raw error output.
+      case $frest in "step${tab}typst:"*) typst_step=$fl; continue ;; esac
       case $fsev in error) fails=$((fails + 1)); fw=FAIL ;; warning) fw=WARN ;; *) fw=note ;; esac
       nbuild=$((nbuild + 1))
       printf 'verify: %s: %s\n' "$fw" "$(printf '%s' "$frest" | cut -f4)" >&2
@@ -221,7 +224,8 @@ if [ -n "$fdir" ] && [ -d "$fdir" ]; then
     done < "$ff"
   done
 fi
-if [ -n "$build_log" ]; then
+if [ -n "$build_log" ] && { [ -z "$typst_step" ] || [ "$fails" -gt 0 ]; }; then
+  [ -z "$typst_step" ] || { printf '%s\n' "$typst_step" >> "$findings"; fails=$((fails + 1)); }
   if [ "$fails" -eq 0 ]; then
     report error build '' '' "the build failed before $doc could be checked (see detail)" '' '' \
       "$(tail -n 40 "$build_log" 2>/dev/null || true)"
@@ -265,8 +269,46 @@ if ! facts=$(typst eval --root "$root" --in "$doc" "$q" 2>"$tmpd/typst.err"); th
   msg=$(grep -m1 '^error:' "$tmpd/typst.err" | sed 's/^error: *//')
   at=$(sed -n 's/.*while calling .* at \([^ ]*:[0-9]*:[0-9]*\).*/\1/p' "$tmpd/typst.err" | tail -n 1)
   [ -n "$at" ] || at=$(sed -n 's/.*┌─ *\([^ ]*:[0-9]*:[0-9]*\).*/\1/p' "$tmpd/typst.err" | head -n 1)
-  report error compile "${at:-$doc}" '' "typst could not evaluate $doc: ${msg:-see above}" '' '' "$(cat "$tmpd/typst.err")"
+  # An unknown key: the key goes to actual, the known keys to expected, and
+  # the closest one to the hint (prov.typ writes "unknown W 'K' (...); did
+  # you mean 'N'?; known: A, B"). Typst's own error for an unknown citation
+  # or label gets the same treatment, from the bibliography and the labels.
+  cexp='' cact='' chint=''
+  case $msg in
+    *"label \`<"*"does not exist in the document"*)
+      # shellcheck disable=SC2016  # the backticks are part of Typst's message
+      cact=$(printf '%s' "$msg" | sed -n 's/.*label `<\([^>]*\)>`.*/\1/p')
+      bibf=$(jq -r '.artifacts.references.path // empty' "$manifest" 2>/dev/null || true)
+      extra=$(sed -n 's/.*extra: *"\/\{0,1\}\([^"]*\)".*/\1/p' "$doc" | head -n 1)
+      known=$(
+        { [ -z "$bibf" ] || [ ! -f "$bibf" ] || jq -r 'keys[]' "$bibf" 2>/dev/null
+          [ -z "$extra" ] || [ ! -f "$extra" ] || grep -E '^[A-Za-z0-9_:.-]+:' "$extra" | cut -d: -f1
+          grep -o '<[A-Za-z][A-Za-z0-9_:.-]*>' "$doc" | tr -d '<>' | grep -v '^prov-'
+        } | LC_ALL=C sort -u)
+      near=$(p_nearest "$cact" "$known")
+      klist=$(printf '%s' "$known" | tr '\n' ',' | sed 's/,$//; s/,/, /g')
+      dym=''; [ -z "$near" ] || dym="; did you mean '$near'?"
+      msg="unknown reference or label '$cact' (@$cact)$dym; known: $klist"
+      cexp="one of: $klist" ;;
+    *"prov: unknown "*"; known: "*)
+      cact=$(printf '%s' "$msg" | sed -n "s/.*prov: unknown [^']*'\([^']*\)'.*/\1/p")
+      near=$(printf '%s' "$msg" | sed -n "s/.*; did you mean '\([^']*\)'?.*/\1/p")
+      cexp="one of: $(printf '%s' "$msg" | sed -n 's/.*; known: //p')" ;;
+    *"names no numeric metric; known: "*)
+      cexp="one of: $(printf '%s' "$msg" | sed -n 's/.*; known: //p')" ;;
+  esac
+  if [ -n "$cexp" ]; then
+    if [ -n "${near:-}" ]; then chint="replace '$cact' with '$near' (the closest known key) at $at, or use another key from expected"
+    else chint="use one of the keys in expected at $at (no known key is close to '$cact')"; fi
+    [ -n "$cact" ] || chint="name at least one of the metrics in expected in the test at $at"
+  fi
+  report error compile "${at:-$doc}" '' "typst could not evaluate $doc: ${msg:-see above}" "$cexp" "$cact" "$(cat "$tmpd/typst.err")" "$chint"
   finish_fail
+fi
+if [ -n "$typst_step" ]; then
+  # The document evaluates but its compile step failed (e.g. in export).
+  printf '%s\n' "$typst_step" >> "$findings"; fails=$((fails + 1))
+  printf 'verify: FAIL: %s\n' "$(printf '%s' "$typst_step" | cut -f5)" >&2
 fi
 refs=$(printf '%s' "$facts" | jq -c '.refs')
 nrefs=$(printf '%s' "$refs" | jq 'length')
@@ -289,7 +331,15 @@ for k in $allowed_keys; do
              WHERE r.key = $(p_q "$k") AND a.kind = 'dataset' ORDER BY r.name;")
   case $(printf '%s\n' "$h" | grep -c .) in
     1) allowed="$allowed$h$tab$k$nl" ;;
-    0) fail allow-datasets "$k" "#allow-datasets: '$k' is not a registered dataset (cas-put -r -k $k)" ;;
+    0) dsk=$(p_sql "SELECT DISTINCT r.key FROM refs r JOIN artifacts a ON a.hash = r.hash
+                    WHERE a.kind = 'dataset' AND r.key IS NOT NULL ORDER BY r.key;")
+       near=$(p_nearest "$k" "$dsk")
+       dlist=$(printf '%s' "$dsk" | tr '\n' ',' | sed 's/,$//; s/,/, /g')
+       dym=''; [ -z "$near" ] || dym="; did you mean '$near'?"
+       report error allow-datasets "$k" '' \
+         "#allow-datasets: '$k' is not a registered dataset$dym; known: ${dlist:-(none)}" \
+         "one of: ${dlist:-(none)}" "$k" '' \
+         "$(if [ -n "$near" ]; then echo "replace '$k' with '$near'"; else echo "use a dataset key registered with cas-put -r -k"; fi)" ;;
     *) fail allow-datasets "$k" "#allow-datasets: key '$k' names more than one dataset" ;;
   esac
 done

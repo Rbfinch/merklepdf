@@ -51,6 +51,9 @@
 #      expected/actual and a hint; make verify puts build-time failures (data
 #      contract, reference list, failing step, malformed limits) in
 #      build/verify.json too.
+#  26. unknown keys (metric, artifact, field, claim name, citation, label,
+#      dataset): the error suggests the closest known key and lists them
+#      all; the finding has actual, expected and a replacement hint.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -626,6 +629,35 @@ then ok "make verify reports malformed limits once, keyed by metric"; else bad "
 run make manifest
 if run make verify && jq -e '.ok and all(.findings[]; .severity != "error")' build/verify.json >/dev/null && [ ! -d build/findings ]
 then ok "a clean run leaves no build findings"; else bad "clean run after build failures"; fi
+
+# 26. Unknown keys: the error names the key, the closest known key and all
+#     known keys, and the finding carries them as actual / expected / hint.
+ukey() {  # NAME TEXT ACTUAL NEAR: the variant fails with a suggestion
+  variant "$1" "$2"
+  jcheck "unknown key ($1): '$3' -> '$4'" "manuscript/v_$1.typ" \
+    "any(.findings[]; .severity == \"error\" and .actual == \"$3\" and (.expected | startswith(\"one of: \"))
+      and (.hint | contains(\"replace '$3' with '$4'\")) and (.message | contains(\"did you mean '$4'?\")))"
+}
+ukey ukmetric '#metric("slope_alfa")' slope_alfa slope_alpha
+ukey ukfig '#verified-fig("fig3", [Again.], alt: "Again.")' fig3 fig1
+ukey ukcomp 'See #computed-by("sumary_stats", "queries/summary_stats.sql").' sumary_stats summary_stats
+ukey ukfield '#metric("mean", field: "valeu")' valeu value
+ukey ukclaim '#claim("slope_alfa > 0 and slope_beta > 0")[both rise]' slope_alfa slope_alpha
+ukey ukcite 'See @wilkinson2061.' wilkinson2061 wilkinson2016
+ukey uklabel 'See @fig:trnd.' fig:trnd fig:trend
+ukey ukdata '#allow-datasets("datset")' datset dataset
+variant ukfar '#metric("zzzzzzzz")'
+jcheck "an unknown key with no close match lists the known keys only" manuscript/v_ukfar.typ \
+  'any(.findings[]; .actual == "zzzzzzzz" and (.expected | contains("slope_alpha")) and (.message | contains("did you mean") | not))'
+cp manuscript/paper.typ .paper.orig
+sed 's/#metric("slope_gamma", unit: "a.u.\/day")/#metric("slope_gama", unit: "a.u.\/day")/' .paper.orig > manuscript/paper.typ
+if ! run make verify &&
+   jq -e 'any(.findings[]; .check == "compile" and (.key | test("^manuscript/paper.typ:[0-9]+:[0-9]+$")) and .actual == "slope_gama"
+     and (.hint | contains("with '\''slope_gamma'\''")))' build/verify.json >/dev/null &&
+   jq -e 'all(.findings[]; .check != "step")' build/verify.json >/dev/null
+then ok "make verify reports an unknown key in the paper at its line, with the fix"; else bad "unknown key through make verify"; fi
+cp .paper.orig manuscript/paper.typ
+expect_ok "and passes again once it is fixed" make verify
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]

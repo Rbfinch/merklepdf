@@ -203,3 +203,30 @@ p_limits() {
     }
   }'
 }
+
+# p_nearest KEY CANDIDATES: the candidate (one per line) closest to KEY by
+# edit distance, if it is close enough to be a likely typo (at most 2 edits,
+# or a third of KEY's length); prints nothing otherwise. Ties go to the first
+# in sorted order. The same rule as _nearest in manuscript/prov.typ.
+p_nearest() {
+  printf '%s\n' "$2" | LC_ALL=C sort -u | awk -v key="$1" '
+    function lev(a, b,   la, lb, i, j, c, prev, cur, x, y, z) {
+      la = length(a); lb = length(b)
+      for (j = 0; j <= lb; j++) prev[j] = j
+      for (i = 1; i <= la; i++) {
+        cur[0] = i
+        for (j = 1; j <= lb; j++) {
+          c = (substr(a, i, 1) == substr(b, j, 1)) ? 0 : 1
+          x = prev[j] + 1; y = cur[j - 1] + 1; z = prev[j - 1] + c
+          cur[j] = (x < y ? (x < z ? x : z) : (y < z ? y : z))
+        }
+        for (j = 0; j <= lb; j++) prev[j] = cur[j]
+      }
+      return prev[lb]
+    }
+    NF { d = lev(tolower(key), tolower($0)); if (best == "" || d < bd) { best = $0; bd = d } }
+    END {
+      lim = int(length(key) / 3); if (lim < 2) lim = 2
+      if (best != "" && bd <= lim) print best
+    }'
+}

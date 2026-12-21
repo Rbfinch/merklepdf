@@ -39,8 +39,46 @@
 
 #let manifest = json("/build/provenance.json")
 
-// The keys an unknown key could have meant, for error messages.
-#let _known(d) = "; known: " + d.keys().sorted().join(", ")
+// --- Unknown keys -----------------------------------------------------------
+// When the paper names a key that does not exist (a typo, or a key an AI
+// draft invented), the error says which key, suggests the closest known one
+// and lists them all, so the writer (or an agent reading the verify report)
+// can correct it without searching. The format is fixed, because
+// verify-manuscript reads it back into the finding's expected/actual/hint:
+//   prov: unknown <what> 'KEY' (<where>); did you mean 'BEST'?; known: A, B, C
+
+// Edit distance between two strings (insertions, deletions, substitutions).
+#let _lev(a, b) = {
+  let a = a.clusters()
+  let b = b.clusters()
+  let prev = range(b.len() + 1)
+  for i in range(a.len()) {
+    let cur = (i + 1,)
+    for j in range(b.len()) {
+      cur.push(calc.min(prev.at(j + 1) + 1, cur.at(j) + 1, prev.at(j) + if a.at(i) == b.at(j) { 0 } else { 1 }))
+    }
+    prev = cur
+  }
+  prev.last()
+}
+
+// The closest key, if it is close enough to be a likely typo.
+#let _nearest(key, keys) = {
+  let best = none
+  let bd = 0
+  for k in keys.sorted() {
+    let d = _lev(lower(key), lower(k))
+    if best == none or d < bd { best = k; bd = d }
+  }
+  if best != none and bd <= calc.max(2, calc.quo(key.clusters().len(), 3)) { best } else { none }
+}
+
+#let _unknown(what, key, keys, where: "not in build/provenance.json") = {
+  let near = _nearest(key, keys)
+  ("prov: unknown " + what + " '" + key + "' (" + where + ")"
+    + (if near != none { "; did you mean '" + near + "'?" } else { "" })
+    + "; known: " + (if keys.len() == 0 { "(none)" } else { keys.sorted().join(", ") }))
+}
 
 #let short(h, n: 12) = if h == none or h == "" { "—" } else { h.slice(0, n) }
 
@@ -202,7 +240,8 @@
 // capitalises it for the start of a sentence.
 #let metric(key, field: "value", math: false, unit: none, words: false) = {
   let m = manifest.metrics.at(key, default: none)
-  assert(m != none, message: "prov: unknown metric '" + key + "' (not in build/provenance.json" + _known(manifest.metrics) + ")")
+  assert(m != none, message: _unknown("metric", key, manifest.metrics.keys()))
+  assert(field in m, message: _unknown("field", field, m.keys(), where: "metric '" + key + "' has no such field"))
   assert(words in (false, true, "cap"), message: "prov: metric words: expects false, true or \"cap\"")
   assert(words == false or unit == none, message: "prov: metric '" + key + "': use words: or unit:, not both")
   let u = _unit-of(key, m, unit)
@@ -318,8 +357,22 @@
   for (k, m) in manifest.metrics {
     if not k.contains(".") and m.value.match(_numeric) != none { scope.insert(k, float(m.value)) }
   }
+  // Every name in the test must be a numeric metric (or Typst syntax), so a
+  // mistyped key is reported with the known keys, not as "unknown variable".
+  let syntax = ("and", "or", "not", "in", "true", "false", "none", "calc", "if", "else", "let")
+  for m in expr.matches(regex("[A-Za-z_][A-Za-z0-9_-]*")) {
+    let before = if m.start == 0 { "" } else { expr.slice(m.start - 1, m.start) }
+    let after = expr.slice(m.end).trim(at: start)
+    if before.match(regex("[A-Za-z0-9_.]")) != none or after.starts-with("(") or m.text in syntax { continue }
+    if m.text in scope { continue }
+    let mm = manifest.metrics.at(m.text, default: none)
+    if mm != none {
+      assert(false, message: "prov: claim \"" + expr + "\": metric '" + m.text + "' = '" + str(mm.value) + "' is not a number, so a test cannot use it")
+    }
+    assert(false, message: _unknown("metric", m.text, scope.keys(), where: "in claim \"" + expr + "\"; only numeric metrics can be tested"))
+  }
   let used = scope.keys().filter(k => expr.match(regex("(^|[^A-Za-z0-9_-])" + k + "($|[^A-Za-z0-9_-])")) != none)
-  assert(used.len() > 0, message: "prov: claim \"" + expr + "\" names no numeric metric")
+  assert(used.len() > 0, message: "prov: claim \"" + expr + "\" names no numeric metric; known: " + scope.keys().sorted().join(", "))
   let holds = eval(expr, scope: scope)
   assert(type(holds) == bool, message: "prov: claim \"" + expr + "\" is not a boolean test")
   for k in used {
@@ -388,7 +441,7 @@
 
 #let verified-fig(key, caption, width: 100%, alt: none, format: auto) = {
   let a = manifest.artifacts.at(key, default: none)
-  assert(a != none, message: "prov: unknown artifact '" + key + "' (not in build/provenance.json" + _known(manifest.artifacts) + ")")
+  assert(a != none, message: _unknown("artifact", key, manifest.artifacts.keys()))
   let fmt = if format != auto { format } else {
     let f = _image-formats.at(a.media_type, default: none)
     assert(f != none, message: "prov: artifact '" + key + "' has media type '" + a.media_type
@@ -455,7 +508,7 @@
     let m = manifest.metrics.at(key, default: none)
     let ref = if m != none { m.source } else { key }
     let a = manifest.artifacts.at(ref, default: none)
-    assert(a != none, message: "prov: computed-by: unknown metric or artifact '" + key + "' (not in build/provenance.json" + _known(manifest.metrics + manifest.artifacts) + ")")
+    assert(a != none, message: _unknown("metric or artifact", key, (manifest.metrics + manifest.artifacts).keys()))
     let step = a.at("step", default: "")
     assert(step != "", message: "prov: computed-by: '" + key + "' is a registered input, not computed by a step")
     let inputs = a.at("inputs", default: ())
