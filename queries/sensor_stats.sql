@@ -1,6 +1,6 @@
 -- sensor_stats.sql: per-sensor drift and spread, used by #claim() tests.
--- Output: headerless `key<TAB>value` rows (slope_<sensor>, range_<sensor>),
--- sorted by key, with fixed-precision floats.
+-- Output: headerless `key<TAB>value<TAB>unit<TAB>description` rows
+-- (slope_<sensor>, range_<sensor>), sorted by key, with fixed-precision floats.
 .headers off
 .mode tabs
 WITH
@@ -11,8 +11,10 @@ c AS (SELECT m.sensor, m.lo, m.hi,
              sum((v.d - m.md) * (v.x - m.mx)) AS sdx,
              sum((v.d - m.md) * (v.d - m.md)) AS sdd
       FROM v JOIN m ON m.sensor = v.sensor GROUP BY m.sensor),
-out (key, value) AS (
-  SELECT 'slope_' || sensor, printf('%.3f', sdx / sdd) FROM c UNION ALL
-  SELECT 'range_' || sensor, printf('%.2f', hi - lo)   FROM c
+out (key, value, unit, description) AS (
+  SELECT 'slope_' || sensor, printf('%.3f', sdx / sdd), 'a.u./day',
+         'OLS slope of reading on day for sensor ' || sensor FROM c UNION ALL
+  SELECT 'range_' || sensor, printf('%.2f', hi - lo),   'a.u.',
+         'Range (max - min) of all readings from sensor ' || sensor FROM c
 )
-SELECT key, value FROM out ORDER BY key;
+SELECT key, value, unit, description FROM out ORDER BY key;

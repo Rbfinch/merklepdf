@@ -4,7 +4,7 @@
 // bin/emit-manifest generates from provenance.db. Nothing is typed in by
 // hand, so the text cannot drift from the data. `make verify` checks this.
 
-#import "prov.typ": metric, verified-fig, allow-datasets, claim, literal, paper, manifest, short
+#import "prov.typ": metric, cited-values, verified-fig, allow-datasets, claim, literal, paper, manifest, short
 
 #show: paper.with(
   title: [Linear drift in a three-sensor array: a reproducible worked example],
@@ -13,8 +13,8 @@
     We characterise slow drift in a small array of #metric("n_sensors")
     co-located sensors sampled for #metric("n_days") days
     (#metric("n_readings") readings in total). Pooled readings average
-    #metric("mean") a.u. (SD #metric("sd")) and rise by
-    #metric("slope") a.u. per day ($R^2 = #metric("r_squared", math: true)$).
+    #metric("mean", unit: "a.u.") (SD #metric("sd", unit: "a.u.")) and rise by
+    #metric("slope", unit: "a.u./day") ($R^2 = #metric("r_squared", math: true)$).
     Every value and figure in this document is bound to a content hash in a
     provenance DAG and checked by a compile-time consistency gate.
   ],
@@ -50,16 +50,16 @@ the dataset blob, and every float is printed with a fixed precision.
 
 = Results
 
-Across all sensors the readings average #metric("mean") a.u. with a standard
-deviation of #metric("sd") a.u. The fitted pooled model is
+Across all sensors the readings average #metric("mean", unit: auto) with a
+standard deviation of #metric("sd", unit: auto), and the fitted pooled model is
 
 $ hat(y) = #metric("intercept", math: true) + #metric("slope", math: true) dot t, $
 
 which explains $R^2 = #metric("r_squared", math: true)$ of the variance. @fig:trend shows
 that #claim("slope_alpha > 0 and slope_beta > 0 and slope_gamma > 0")[the three
 sensors drift in the same direction], at #metric("slope_alpha"),
-#metric("slope_beta") and #metric("slope_gamma") a.u. per day for alpha, beta
-and gamma respectively.
+#metric("slope_beta") and #metric("slope_gamma", unit: "a.u./day") for alpha,
+beta and gamma respectively.
 
 #verified-fig(
   "fig1",
@@ -72,7 +72,7 @@ and gamma respectively.
 @fig:spread shows the distribution of individual readings per sensor;
 #claim("slope_gamma > slope_alpha and slope_gamma > slope_beta")[gamma, which
 drifts fastest], #claim("range_gamma > range_alpha and range_gamma > range_beta")[spans
-the widest range] (#metric("range_gamma") a.u.).
+the widest range] (#metric("range_gamma", unit: auto)).
 
 #verified-fig(
   "fig2",
@@ -91,3 +91,10 @@ loaded from the content-addressed object with hash
 #raw(short(manifest.artifacts.fig1.action_hash, n: 16)). Running
 `make all verify` rebuilds every artifact and fails if any citation is stale,
 came from a failed step, or traces back to a different dataset root.
+
+= Cited values
+
+Every metric cited above, with the unit and description recorded by the
+query that computed it.
+
+#cited-values()

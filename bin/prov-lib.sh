@@ -5,7 +5,7 @@
 PROV_HOME=${PROV_HOME:-$(cd "$(dirname "$0")/.." && pwd)}
 PROV_DB=${PROV_DB:-provenance.db}
 PROV_CAS=${PROV_CAS:-.cas}
-PROV_SCHEMA=2
+PROV_SCHEMA=3
 LC_ALL=C
 TZ=UTC
 export LC_ALL TZ PROV_DB PROV_CAS
@@ -33,6 +33,15 @@ p_init() {
     p_sql < "$PROV_HOME/schema/init.sql" >/dev/null
   fi
   _sv=$(p_sql "SELECT value FROM meta WHERE key='schema_version';")
+  if [ "$_sv" = 2 ]; then
+    # v2 -> v3: metrics gained optional unit and description columns.
+    p_sql "BEGIN IMMEDIATE;
+      ALTER TABLE metrics ADD COLUMN unit TEXT;
+      ALTER TABLE metrics ADD COLUMN description TEXT;
+      UPDATE meta SET value = '3' WHERE key = 'schema_version';
+      COMMIT;" >/dev/null
+    _sv=3
+  fi
   [ "$_sv" = "$PROV_SCHEMA" ] ||
     p_die "$PROV_DB uses schema v${_sv:-?}, this version needs v$PROV_SCHEMA; rebuild it with 'make distclean all'"
   mkdir -p "$PROV_CAS/objects" "$PROV_CAS/tmp"

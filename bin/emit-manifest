@@ -10,8 +10,9 @@
 #
 # -M PATH marks a published TSV as a metrics table (repeatable; the Makefile
 # passes its METRICS list). Each non-blank line that does not start with '#'
-# is `key<TAB>value`. Keys use [A-Za-z0-9_.-] and must be unique across all
-# metrics tables. Metric tables are published too.
+# is `key<TAB>value[<TAB>unit[<TAB>description]]`; an empty unit or '-' means
+# none (a dimensionless value or a count). Keys use [A-Za-z0-9_.-] and must
+# be unique across all metrics tables. Metric tables are published too.
 #
 # Keys are sorted (jq -S) and the file holds no timestamps, so the manifest is
 # byte-identical whenever the DAG is. dag_root is a hash over the sorted
@@ -75,8 +76,12 @@ for mp in $metric_paths; do
   while IFS= read -r line || [ -n "$line" ]; do
     lineno=$((lineno + 1))
     case $line in ''|'#'*) continue ;; esac
-    case $line in *"$tab"*) ;; *) p_die "$mp:$lineno: expected key<TAB>value, got '$line'" ;; esac
-    k=${line%%"$tab"*} v=${line#*"$tab"}
+    case $line in *"$tab"*) ;; *) p_die "$mp:$lineno: expected key<TAB>value[<TAB>unit[<TAB>description]], got '$line'" ;; esac
+    k=${line%%"$tab"*} v=${line#*"$tab"} u='' d=''
+    case $v in *"$tab"*) u=${v#*"$tab"} v=${v%%"$tab"*} ;; esac
+    case $u in *"$tab"*) d=${u#*"$tab"} u=${u%%"$tab"*} ;; esac
+    [ "$u" != - ] || u=''
+    [ -n "$v" ] || p_die "$mp:$lineno: metric '$k' has an empty value"
     case $k in ''|*[!A-Za-z0-9_.-]*) p_die "$mp:$lineno: invalid metric key '$k' (use A-Z a-z 0-9 _ . -)" ;; esac
     case "$nl$seen" in
       *"$nl$k$tab"*)
@@ -85,7 +90,8 @@ for mp in $metric_paths; do
     esac
     seen="$seen$k$tab$mp$nl"
     sql_m="$sql_m
-INSERT INTO metrics(key, value, artifact_hash, source) VALUES ($(p_q "$k"), $(p_q "$v"), $(p_x "$mh"), $(p_q "$src"));"
+INSERT INTO metrics(key, value, artifact_hash, source, unit, description)
+VALUES ($(p_q "$k"), $(p_q "$v"), $(p_x "$mh"), $(p_q "$src"), nullif($(p_q "$u"), ''), nullif($(p_q "$d"), ''));"
   done < "$mo"
   IFS=$nl
 done
@@ -109,7 +115,8 @@ dups=$(printf '%s' "${arts:-[]}" | jq -r 'group_by(.key) | map(select(length > 1
 
 # 3. Metrics, linked to the key of the artifact they were read from.
 mets=$(p_sql -json "
-  SELECT m.key AS key, m.value AS value, lower(hex(m.artifact_hash)) AS hash, m.source AS source
+  SELECT m.key AS key, m.value AS value, lower(hex(m.artifact_hash)) AS hash, m.source AS source,
+         coalesce(m.unit, '') AS unit, coalesce(m.description, '') AS description
   FROM metrics m ORDER BY m.key;")
 
 manifest=$(jq -S -n --arg algo "$PROV_ALGO" --arg cas "$PROV_CAS" \
@@ -123,7 +130,7 @@ manifest=$(jq -S -n --arg algo "$PROV_ALGO" --arg cas "$PROV_CAS" \
       hash_algo: $algo,
       artifacts: $arts,
       metrics: ($m | map({key: .key, value: {
-          value, source, hash,
+          value, unit, description, source, hash,
           action_hash: ($arts[.source].action_hash // ""),
           dataset_root: ($arts[.source].dataset_root // "")
         }}) | from_entries)

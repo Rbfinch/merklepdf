@@ -19,7 +19,12 @@
 #   8. number lint: no number in the text bypasses #metric() / #literal[]
 #      (<prov-bare> markers). PROV_LINT=error (default) fails, warn only
 #      reports, off skips it. With error/warn, the lint must be active
-#      (the paper template applies it; or use #show: lint-numbers).
+#      (the paper template applies it; or use #show: lint-numbers);
+#   9. every bibliography is the one #verified-bibliography() generates from
+#      DOI registry metadata. Cited keys from its `extra` file are unverified:
+#      they are counted and listed (PROV_UNVERIFIED_REFS=warn, the default)
+#      or fail (PROV_UNVERIFIED_REFS=error). The bibliography artifact gets
+#      checks 1-4; it has no dataset root.
 #
 # MANIFEST (default build/provenance.json) maps cited keys to working paths.
 set -eu
@@ -30,6 +35,8 @@ doc=${1:-manuscript/paper.typ}
 manifest=${MANIFEST:-build/provenance.json}
 lint=${PROV_LINT:-error}
 case $lint in error|warn|off) ;; *) p_die "PROV_LINT must be error, warn or off (got '$lint')" ;; esac
+unverified_policy=${PROV_UNVERIFIED_REFS:-warn}
+case $unverified_policy in error|warn) ;; *) p_die "PROV_UNVERIFIED_REFS must be warn or error (got '$unverified_policy')" ;; esac
 root=${TYPST_ROOT:-.}
 command -v typst >/dev/null 2>&1 || p_die "typst not found in PATH"
 command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
@@ -49,6 +56,9 @@ q='(
   bare: query(<prov-bare>).map(it => it.value),
   literals: query(<prov-literal>).len(),
   lint: query(<prov-lint-active>).len(),
+  cited: query(cite).map(it => str(it.key)).dedup(),
+  bibs: query(bibliography).len(),
+  vbibs: query(<prov-bibliography>).len(),
 )'
 facts=$(typst eval --root "$root" --in "$doc" "$q" 2>"${TMPDIR:-/tmp}/prov-verify.$$") || {
   sed 's/^/  /' "${TMPDIR:-/tmp}/prov-verify.$$" >&2; rm -f "${TMPDIR:-/tmp}/prov-verify.$$"
@@ -133,7 +143,8 @@ EOF
     [ "$actual" = "$hash" ] || fail "$label: CAS object corrupted: $obj hashes to $actual"
   fi
 
-  # 5. Dataset roots
+  # 5. Dataset roots (a bibliography has none)
+  [ "$kind" != bibliography ] || continue
   r=$(p_sql "SELECT group_concat(h, ',') FROM (SELECT DISTINCT lower(hex(root)) AS h
              FROM v_roots WHERE hash = $X ORDER BY h);")
   [ -n "$r" ] || fail "$label: does not trace back to any dataset root"
@@ -180,6 +191,36 @@ if [ "$lint" != off ]; then
   fi
 fi
 
+# 9. Verified bibliography
+nbibs=$(printf '%s' "$facts" | jq '.bibs')
+nvbibs=$(printf '%s' "$facts" | jq '.vbibs')
+[ "$nbibs" -eq "$nvbibs" ] ||
+  fail "$((nbibs - nvbibs)) bibliography(ies) not placed with #verified-bibliography(); entries must come from DOI registry metadata"
+ncited=$(printf '%s' "$facts" | jq '.cited | length')
+unverified=''
+if [ "$ncited" -gt 0 ]; then
+  bibhash=$(printf '%s' "$refs" | jq -r '[.[] | select(.kind == "bibliography") | .hash] | first // empty')
+  if [ -n "$bibhash" ] && [ -f "$(p_obj "$bibhash")" ]; then
+    unverified=$(jq -r --argjson c "$(printf '%s' "$facts" | jq -c '.cited')" \
+      '. as $b | $c[] | select($b[.] == null)' "$(p_obj "$bibhash")")
+  fi
+fi
+nunver=$(printf '%s' "$unverified" | grep -c . || true)
+if [ "$nunver" -gt 0 ]; then
+  if [ "$unverified_policy" = error ]; then
+    fail "$nunver cited reference(s) not verified by DOI: $(printf '%s' "$unverified" | tr '\n' ' ' | sed 's/ $//')"
+  else
+    echo "verify: note: $nunver cited reference(s) not verified by DOI: $(printf '%s' "$unverified" | tr '\n' ' ' | sed 's/ $//')" >&2
+  fi
+fi
+
+# Cited metrics without a description (a note, not a failure).
+undescribed=$(printf '%s' "$refs" | jq -r --slurpfile m "$manifest" '
+  [.[] | select(.kind == "metric") | .key] | unique[] |
+  select(($m[0].metrics[.].description // "") == "")')
+[ -z "$undescribed" ] ||
+  echo "verify: note: cited metric(s) without a description: $(printf '%s' "$undescribed" | tr '\n' ' ' | sed 's/ $//')" >&2
+
 if [ "$fails" -gt 0 ]; then
   printf 'verify: %d problem(s) found in %s\n' "$fails" "$doc" >&2
   exit 1
@@ -193,5 +234,10 @@ case $lint in
   off) linted='lint off' ;;
   *) linted="$nbare bare number(s), $nlit literal(s)" ;;
 esac
-printf 'verify: OK: %d citation(s), %d figure(s), %d claim(s), %s, %s (%s)\n' \
-  "$(printf '%s' "$cites" | grep -c .)" "$nfig" "$nclaims" "$linted" "$scope" "$PROV_ALGO"
+if [ "$ncited" -gt 0 ]; then
+  refsum=", $ncited reference(s) ($((ncited - nunver)) DOI-verified)"
+else
+  refsum=''
+fi
+printf 'verify: OK: %d citation(s), %d figure(s), %d claim(s)%s, %s, %s (%s)\n' \
+  "$(printf '%s' "$cites" | grep -c .)" "$nfig" "$nclaims" "$refsum" "$linted" "$scope" "$PROV_ALGO"

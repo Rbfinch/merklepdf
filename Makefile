@@ -14,6 +14,8 @@
 #   make toolchain-check     compare typst/gnuplot/fonts with toolchain.lock
 #   make toolchain-commands  print install commands for the pinned toolchain
 #
+#   make references  snapshot DOI metadata for manuscript/references.tsv (network)
+#
 # Options: CLAIM_MARKS=on (tick after each #claim in the PDF/HTML; default off)
 
 SHELL := /bin/sh
@@ -89,7 +91,7 @@ PUBLISHED :=
 # Published TSVs whose key<TAB>value rows become #metric() values.
 METRICS :=
 
-.PHONY: all manifest verify crate test doctor toolchain-check toolchain-commands clean distclean
+.PHONY: all manifest references verify crate test doctor toolchain-check toolchain-commands clean distclean
 
 all: build/paper.pdf build/paper.html
 
@@ -109,6 +111,25 @@ STEP_DIRS  := $(wildcard data queries plots analysis)
 STEP_FILES := $(sort $(wildcard $(addsuffix /*.mk,$(STEP_DIRS))))
 THIS = $(lastword $(MAKEFILE_LIST))
 include $(STEP_FILES)
+
+# --- Verified bibliography -------------------------------------------------------
+# With manuscript/references.tsv (key, DOI, expected first author, year), the
+# bibliography is generated from DOI registry metadata snapshotted in
+# manuscript/references.json. `make references` refreshes the snapshot (the
+# only step that needs the network); the build itself stays offline.
+REFS_TSV  := manuscript/references.tsv
+REFS_SNAP := manuscript/references.json
+ifneq ($(wildcard $(REFS_TSV)),)
+PUBLISHED += build/references.yml
+build/references.yml: $(REFS_TSV) $(REFS_SNAP) bin/make-bibliography bin/prov-lib.sh $(TOOLS) | $(DB)
+	$(CASPUT) -o $@ -k references -m application/yaml -s bib:references \
+	  -i $(REFS_TSV) -i $(REFS_SNAP) -i bin/make-bibliography -- bin/make-bibliography $(REFS_TSV) $(REFS_SNAP)
+$(REFS_SNAP):
+	@echo "ERROR: $(REFS_SNAP) is missing; run 'make references' (needs access to doi.org)" >&2; exit 1
+endif
+
+references:
+	bin/fetch-references $(REFS_TSV) $(REFS_SNAP)
 
 # build/.published records the PUBLISHED and METRICS lists. It is rewritten
 # (at parse time, so `make -q` stays accurate) only when a list changes, for

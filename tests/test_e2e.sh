@@ -22,6 +22,11 @@
 #      gate fails false claims; malformed claims do not compile.
 #  15. CLAIM_MARKS=on|off: ticks change the PDF, each setting is cached, and
 #      a failing claim gets a cross.
+#  16. metric units and descriptions: unit: auto / unit: "..." checks, the
+#      note on undescribed metrics, and the v2 -> v3 store migration;
+#  17. verified bibliography: DOI snapshot (fixtures via file://), checks of
+#      the expected author and year, plain bibliographies rejected, and
+#      unverified extra entries counted or failed.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -274,6 +279,62 @@ expect_fail "an invalid CLAIM_MARKS is rejected" "must be on or off" make all CL
 if run typst compile --root . --features html --format html --input claim-marks=on manuscript/v_false.typ - &&
    grep -q 'class="prov-mark fails"' "$log"
 then ok "a false claim gets a cross"; else bad "a false claim gets a cross"; fi
+
+# 16. Units and descriptions on metrics
+run make all
+if [ "$(jq -r '.metrics.mean.unit + "|" + .metrics.n_days.unit' build/provenance.json)" = "a.u.|" ] &&
+   [ -n "$(jq -r '.metrics.slope.description' build/provenance.json)" ]
+then ok "manifest carries units and descriptions"; else bad "manifest carries units and descriptions"; fi
+variant unitok 'Mean #metric("mean", unit: "a.u.").'
+variant unitbad 'Mean #metric("mean", unit: "kg").'
+variant unitnone 'Days #metric("n_days", unit: auto).'
+expect_ok "a matching unit: passes" bin/verify-manuscript manuscript/v_unitok.typ
+expect_fail "a wrong unit: does not compile" "is in 'a.u.', not 'kg'" bin/verify-manuscript manuscript/v_unitbad.typ
+expect_fail "unit: auto on a metric without a unit does not compile" "has no unit" bin/verify-manuscript manuscript/v_unitnone.typ
+if grep -q 'title="Mean of all readings' build/paper.html; then ok "HTML tooltips show descriptions"; else bad "HTML tooltips show descriptions"; fi
+printf 'extra_n\t5\n' > extra_metrics.tsv
+run bin/cas-put -r -o build/extra.tsv -k extra -m text/tab-separated-values extra_metrics.tsv
+run make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/extra.tsv" \
+  PUBLISHED="build/data.csv build/fig1.svg build/fig2.svg build/fig1.tsv build/summary_stats.tsv build/sensor_stats.tsv build/extra.tsv"
+variant undesc '#allow-datasets("dataset", "extra") Extra #metric("extra_n").'
+if run bin/verify-manuscript manuscript/v_undesc.typ && grep -q "without a description: extra_n" "$log"
+then ok "verify notes cited metrics without a description"; else bad "verify notes cited metrics without a description"; fi
+run sqlite3 provenance.db "ALTER TABLE metrics DROP COLUMN unit; ALTER TABLE metrics DROP COLUMN description;
+  UPDATE meta SET value = '2' WHERE key = 'schema_version';"
+if run make -B all verify && [ "$(sqlite3 provenance.db "SELECT value FROM meta WHERE key = 'schema_version'")" = 3 ]
+then ok "a schema v2 store is migrated to v3"; else bad "a schema v2 store is migrated to v3"; fi
+
+# 17. Verified bibliography (fixture DOIs under the 10.5555 test prefix)
+fixdoi="file://$work/tests/fixtures/doi"
+[ -f manuscript/references.tsv ] || : > manuscript/references.tsv
+cp manuscript/references.tsv refs.orig
+cat tests/fixtures/references.tsv >> manuscript/references.tsv
+expect_ok "make references snapshots DOI metadata" env PROV_DOI_RESOLVER="$fixdoi" make references
+expect_ok "the bibliography builds offline" make all
+variant bib 'See @ada2021 and @fixdata.
+#import "prov.typ": verified-bibliography
+#verified-bibliography()'
+if run bin/verify-manuscript manuscript/v_bib.typ && grep -q "2 reference(s) (2 DOI-verified)" "$log"
+then ok "verified references pass and are counted"; else bad "verified references pass and are counted"; fi
+variant plainbib 'See @ada2021.
+#bibliography("/build/references.yml")'
+expect_fail "a plain #bibliography is rejected" "not placed with #verified-bibliography" bin/verify-manuscript manuscript/v_plainbib.typ
+cp tests/fixtures/extra.yml manuscript/extra.yml
+variant extra 'See @ada2021 and @nodoi.
+#import "prov.typ": verified-bibliography
+#verified-bibliography(extra: "/manuscript/extra.yml")'
+if run bin/verify-manuscript manuscript/v_extra.typ && grep -q "1 cited reference(s) not verified by DOI: nodoi" "$log"
+then ok "unverified extra entries are counted"; else bad "unverified extra entries are counted"; fi
+expect_fail "PROV_UNVERIFIED_REFS=error fails on them" "not verified by DOI: nodoi" \
+  env PROV_UNVERIFIED_REFS=error bin/verify-manuscript manuscript/v_extra.typ
+sed 's/	Ångström	2021$/	Lovelace	2021/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
+expect_fail "a DOI whose first author differs fails the build" "lists 'Ångström' as first author" make all
+sed 's/	Lovelace	2021$/	Ångström	2020/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
+expect_fail "a DOI whose year differs fails the build" "gives 2021 for 10.5555/prov-pdf.test.1, not 2020" make all
+printf 'ghost\t10.5555/prov-pdf.no-such-doi\tGhost\t2024\n' >> manuscript/references.tsv
+expect_fail "a DOI that does not resolve fails make references" "did not resolve" \
+  env PROV_DOI_RESOLVER="$fixdoi" make references
+cp refs.orig manuscript/references.tsv
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]

@@ -16,6 +16,7 @@ make verify        # consistency gate on the manuscript's <prov-ref> citations
 make watch         # rebuild + verify on every save (entr)
 make watch-paper   # fast loop for prose, CSS and layout edits only
 make crate         # RO-Crate 1.1 package in dist/crate/
+make references    # snapshot DOI metadata for manuscript/references.tsv (network)
 make test          # end-to-end tests (determinism, drift, corruption, ...)
 make toolchain-check  # compare typst/gnuplot/fonts with toolchain.lock
 make distclean     # remove build/, dist/, .cas/ and provenance.db
@@ -33,6 +34,7 @@ make distclean     # remove build/, dist/, .cas/ and provenance.db
 | DejaVu Sans fonts | | `fonts-dejavu-core` / `font-dejavu` / `brew install --cask font-dejavu` |
 | b3sum (optional) | 1.2.0 | `apt/apk/brew install b3sum` |
 | entr (only for `watch`) | 5.5 | `apt/apk/brew install entr` |
+| curl (only for `make references`) | 8.5 | `apt/apk/brew install curl` |
 
 The tests pass with dash as `/bin/sh` and with BusyBox userland tools
 (`mktemp`, `ln`, `sed`, `awk`, `sha256sum`, ...).
@@ -181,10 +183,11 @@ Then cite it in the paper with `#verified-fig("fig2", [Caption]) <fig:spread>`.
   ```
 * **Figure formats.** `verified-fig` embeds SVG, PNG, JPEG, GIF, WebP or PDF
   according to the step's `-m` media type. Pass `format:` to override it.
-* **Inline numbers.** Any published TSV with `key<TAB>value` rows becomes a
-  source of `#metric()` values once its rule adds `METRICS += build/x.tsv`.
-  Blank lines and `#` lines are skipped, and a key defined in two tables is
-  an error.
+* **Inline numbers.** Any published TSV with
+  `key<TAB>value[<TAB>unit[<TAB>description]]` rows becomes a source of
+  `#metric()` values once its rule adds `METRICS += build/x.tsv`. Blank
+  lines and `#` lines are skipped, and a key defined in two tables is an
+  error. See [Units and descriptions](#units-and-descriptions-on-metrics).
 * **More than one dataset.** Register each dataset with
   `cas-put -r -o build/x.csv -k x`. A paper that cites artifacts from
   several datasets declares them with `#allow-datasets("dataset", "x")`.
@@ -248,7 +251,71 @@ which matters most when a draft is written or edited by an AI model.
 
 Neither check judges whether a sentence is *right*. A claim proves its test
 holds, not that the test captures what the sentence means. The code behind a
-metric, the Methods prose and the bibliography still need review.
+metric and the Methods prose still need review.
+
+## Units and descriptions on metrics
+
+A metrics table may give each value a unit and a description:
+
+```
+mean	14.79	a.u.	Mean of all readings, pooled over sensors and days
+n_days	14	-	Number of distinct sampling days
+```
+
+`-` (or an empty column) means no unit, as for a count. The columns go into
+`build/provenance.json` and the `metrics` table of `provenance.db`.
+
+* `#metric("mean", unit: auto)` prints the value with its recorded unit
+  (`14.79 a.u.`), so the unit is never typed by hand.
+* `#metric("mean", unit: "a.u.")` prints the same, but the paper does not
+  compile unless the recorded unit is `a.u.`. The writer states what they
+  believe the value measures, and a mismatch is caught. For example, a
+  variance in `a.u.²` cited as a standard deviation in `a.u.`.
+* In HTML, each value's tooltip shows its description, unit, source and hash.
+* `#cited-values()` prints a table of every metric the paper cites (directly
+  or through a claim) with value, unit, description and source. The example
+  paper ends with one, so a reviewer, or a second AI pass, can check each
+  value's meaning against the sentence that uses it.
+* `make verify` notes cited metrics that have no description.
+
+A store created by an earlier version (schema v2) is upgraded in place.
+
+## Verified bibliography
+
+AI drafting tools often invent references. Here no bibliography entry is
+typed by hand. References are listed by DOI in `manuscript/references.tsv`,
+with the first author and year the writer expects:
+
+```
+# key	doi	first author (family name)	year
+wilkinson2016	10.1038/sdata.2016.18	Wilkinson	2016
+```
+
+1. `make references` asks the DOI resolver (doi.org, content negotiation,
+   covering Crossref, DataCite and mEDRA DOIs) for each new DOI's metadata. It
+   saves the fields a bibliography needs in `manuscript/references.json`.
+   A DOI that does not resolve fails here. This is the only step that needs
+   the network, so commit the snapshot: builds stay offline and
+   deterministic, and a reviewer can diff the metadata.
+2. `make` runs `bin/make-bibliography` as a recorded step. It checks each
+   DOI's first author and year against the expectation in the TSV, so a real
+   DOI that points to the wrong work fails the build. Then it writes
+   `build/references.yml` (Hayagriva) from the registry metadata alone.
+3. `#verified-bibliography()` places that file and cites it like any
+   artifact, so `make verify` checks that it is current, unaltered and built
+   by a successful step. Verify fails if the document has any other
+   `#bibliography`.
+
+Cite with `@key` as usual. Works without a DOI (web pages, some software)
+can go in a hand-written file:
+`#verified-bibliography(extra: "/manuscript/extra.yml")`. Cited entries from
+it are listed as not verified, and `PROV_UNVERIFIED_REFS=error` makes them
+fail. The summary line counts the verified ones:
+`… 3 reference(s) (3 DOI-verified) …`.
+
+What it proves: each cited work exists in a DOI registry and matches its
+expected first author and year. What it does not prove: that the work
+supports the sentence that cites it. That still needs a reader.
 
 ## Determinism notes
 
