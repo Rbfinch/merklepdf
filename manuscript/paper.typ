@@ -4,7 +4,7 @@
 // bin/emit-manifest generates from provenance.db. Nothing is typed in by
 // hand, so the text cannot drift from the data. `make verify` checks this.
 
-#import "prov.typ": metric, verified-fig, paper, manifest, short
+#import "prov.typ": metric, verified-fig, allow-datasets, paper, manifest, short
 
 #show: paper.with(
   title: [Linear drift in a three-sensor array: a reproducible worked example],

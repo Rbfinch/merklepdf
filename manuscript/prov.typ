@@ -8,6 +8,7 @@
 //   #metric("mean")                      inline scalar from the manifest
 //   #verified-fig("fig1", [Caption])     figure from a CAS-pinned image
 //                                        (SVG, PNG, JPEG, GIF, WebP or PDF)
+//   #allow-datasets("a", "b")            permit citations from several datasets
 //   #show: paper.with(title: ..., ...)   document template
 //
 // The same source compiles to PDF (paged) and HTML (--features html). In HTML
@@ -27,6 +28,15 @@
   action_hash: entry.action_hash,
   dataset_root: entry.dataset_root,
 ))<prov-ref>]
+
+// Declare the registered datasets (keys given to `cas-put -r -k`) that this
+// paper may cite. Without it, verify-manuscript requires every citation to
+// trace back to one single dataset root. With it, a citation may combine
+// several datasets, but each of its roots must be one of those listed.
+#let allow-datasets(..keys) = {
+  assert(keys.pos().len() > 0, message: "prov: allow-datasets needs at least one dataset key")
+  [#metadata((keys: keys.pos()))<prov-datasets>]
+}
 
 #let _badge(hash) = context {
   if target() == "html" {

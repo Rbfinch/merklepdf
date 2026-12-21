@@ -11,17 +11,23 @@
 #   3. every citation matches the current ref for its manifest key (not stale),
 #      and the dataset root it claims matches the one recorded in the DAG;
 #   4. every cited CAS object still hashes to its name (no corruption);
-#   5. all citations trace back to exactly one dataset root;
+#   5. all citations trace back to exactly one dataset root, or, when the
+#      paper declares #allow-datasets("a", "b", ...), every root of every
+#      citation is one of those registered datasets;
 #   6. every image figure in the document carries a <prov-ref> marker.
+#
+# MANIFEST (default build/provenance.json) maps cited keys to working paths.
 set -eu
 # shellcheck source=bin/prov-lib.sh
 . "$(dirname "$0")/prov-lib.sh"
 
 doc=${1:-manuscript/paper.typ}
+manifest=${MANIFEST:-build/provenance.json}
 root=${TYPST_ROOT:-.}
 command -v typst >/dev/null 2>&1 || p_die "typst not found in PATH"
 command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
 [ -f "$PROV_DB" ] || p_die "no provenance store at $PROV_DB; run 'make' first"
+[ -f "$manifest" ] || p_die "no manifest at $manifest; run 'make' first"
 p_algo
 
 fails=0
@@ -41,6 +47,22 @@ nvfig=$(printf '%s' "$refs" | jq '[.[] | select(.kind == "figure")] | length')
 roots=''
 nl='
 '
+tab='	'
+
+# Datasets the paper allows (#allow-datasets); empty means "exactly one root".
+allowed_keys=$(typst eval --root "$root" --in "$doc" \
+  'query(<prov-datasets>).map(it => it.value.keys).flatten().dedup()' 2>/dev/null | jq -r '.[]') ||
+  p_die "typst could not evaluate <prov-datasets> in $doc"
+allowed=''
+for k in $allowed_keys; do
+  h=$(p_sql "SELECT lower(hex(r.hash)) FROM refs r JOIN artifacts a ON a.hash = r.hash
+             WHERE r.key = $(p_q "$k") AND a.kind = 'dataset' ORDER BY r.name;")
+  case $(printf '%s\n' "$h" | grep -c .) in
+    1) allowed="$allowed$h$tab$k$nl" ;;
+    0) fail "#allow-datasets: '$k' is not a registered dataset (cas-put -r -k $k)" ;;
+    *) fail "#allow-datasets: key '$k' names more than one dataset" ;;
+  esac
+done
 # One line per distinct citation: kind, key, ref, hash, dataset_root.
 # Empty fields become '-': tab counts as IFS whitespace, so `read` would merge them.
 cites=$(printf '%s' "$refs" | jq -r 'unique_by([.kind, .key, .hash])[] |
@@ -73,10 +95,15 @@ EOF
                FROM v_upstream_exec WHERE hash = $X AND exit_code <> 0;")
   [ -z "$bad" ] || fail "$label: lineage contains failed execution(s): $bad"
 
-  # 3. Fresh: matches the current ref for its manifest key
-  cur=$(p_sql "SELECT lower(hex(hash)) FROM refs WHERE key = $(p_q "$ref") ORDER BY name LIMIT 1;")
-  [ "$cur" = "$hash" ] ||
-    fail "$label: stale citation; it cites ${hash%"${hash#????????????}"} but '$ref' is now ${cur:-<missing>} (rebuild the manifest)"
+  # 3. Fresh: matches the current ref of the working path the manifest names
+  path=$(jq -r --arg k "$ref" '.artifacts[$k].path // empty' "$manifest")
+  if [ -z "$path" ]; then
+    fail "$label: '$ref' is not published in $manifest"
+  else
+    cur=$(p_sql "SELECT lower(hex(hash)) FROM refs WHERE name = $(p_q "$path");")
+    [ "$cur" = "$hash" ] ||
+      fail "$label: stale citation; it cites ${hash%"${hash#????????????}"} but $path is now ${cur:-<missing>} (rebuild the manifest)"
+  fi
 
   # 4. CAS integrity
   obj=$(p_obj "$hash")
@@ -92,13 +119,21 @@ EOF
              FROM v_roots WHERE hash = $X ORDER BY h);")
   [ -n "$r" ] || fail "$label: does not trace back to any dataset root"
   [ "$r" = "$claimed" ] || fail "$label: claims dataset root '$claimed' but the DAG says '$r'"
-  roots="$roots$r	$label$nl"
+  for one in $(printf '%s' "$r" | tr ',' ' '); do
+    roots="$roots$one$tab$label$nl"
+    if [ -n "$allowed_keys" ]; then
+      case "$nl$allowed" in
+        *"$nl$one$tab"*) ;;
+        *) fail "$label: traces back to dataset ${one%"${one#????????????}"}, which #allow-datasets does not list" ;;
+      esac
+    fi
+  done
 done
 IFS=$oldifs
 
 nroots=$(printf '%s' "$roots" | cut -f1 | sort -u | grep -c . || true)
-if [ "$nroots" -ne 1 ]; then
-  fail "citations trace back to $nroots distinct dataset roots:"
+if [ -z "$allowed_keys" ] && [ "$nroots" -ne 1 ]; then
+  fail "citations trace back to $nroots distinct dataset roots (declare #allow-datasets to permit this):"
   printf '%s' "$roots" | sort | awk -F'\t' '{ printf "    root %s <- %s\n", substr($1, 1, 12), $2 }' >&2
 fi
 
@@ -106,6 +141,10 @@ if [ "$fails" -gt 0 ]; then
   printf 'verify: %d problem(s) found in %s\n' "$fails" "$doc" >&2
   exit 1
 fi
-root1=$(printf '%s' "$roots" | cut -f1 | sort -u)
-printf 'verify: OK: %d citation(s), %d figure(s), single dataset root %s (%s)\n' \
-  "$(printf '%s' "$cites" | grep -c .)" "$nfig" "$(printf '%s' "$root1" | cut -c1-12)" "$PROV_ALGO"
+if [ -z "$allowed_keys" ]; then
+  scope="single dataset root $(printf '%s' "$roots" | cut -f1 | sort -u | cut -c1-12)"
+else
+  scope="$nroots dataset root(s) within #allow-datasets($(printf '%s' "$allowed_keys" | tr '\n' ' ' | sed 's/ $//'))"
+fi
+printf 'verify: OK: %d citation(s), %d figure(s), %s (%s)\n' \
+  "$(printf '%s' "$cites" | grep -c .)" "$nfig" "$scope" "$PROV_ALGO"
