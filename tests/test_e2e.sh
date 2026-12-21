@@ -71,7 +71,7 @@ else diff "$work/.h1" "$work/.h2" > "$log" || true; bad "outputs differ between 
 
 # 3. Drift: Fig. 1 from another dataset, metrics from the original one
 run make -B build/fig1.svg DATA=tests/fixtures/alt_readings.csv
-run bin/emit-manifest
+run make manifest
 expect_fail "mixed dataset roots fail verify" "distinct dataset roots" make verify
 expect_ok "restore consistent state" make -B all verify
 

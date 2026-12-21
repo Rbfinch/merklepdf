@@ -75,8 +75,10 @@ PAPER_SRC := manuscript/paper.typ manuscript/prov.typ manuscript/style.css
 # keyed outputs here; the manifest, the paper prerequisites and the paper's
 # declared inputs are all derived from this one list.
 PUBLISHED :=
+# Published TSVs whose key<TAB>value rows become #metric() values.
+METRICS :=
 
-.PHONY: all verify crate test doctor toolchain-check toolchain-commands clean distclean
+.PHONY: all manifest verify crate test doctor toolchain-check toolchain-commands clean distclean
 
 all: build/paper.pdf build/paper.html
 
@@ -96,6 +98,7 @@ build/fig1.tsv: build/data.csv queries/fig1_summary.sql $(TOOLS) | $(DB)
 	  -i build/data.csv -I queries/fig1_summary.sql -p 'sqlite3=$(SQLITE_V)' -- $(SQLQ)
 
 PUBLISHED += build/summary_stats.tsv
+METRICS += build/summary_stats.tsv
 build/summary_stats.tsv: build/data.csv queries/summary_stats.sql $(TOOLS) | $(DB)
 	$(CASPUT) -o $@ -k summary_stats -s query:summary_stats -m text/tab-separated-values \
 	  -i build/data.csv -I queries/summary_stats.sql -p 'sqlite3=$(SQLITE_V)' -- $(SQLQ)
@@ -112,7 +115,11 @@ build/fig1.svg: build/fig1.tsv plots/fig1.gp $(TOOLS) | $(DB)
 PAPER_IN := $(addprefix -i ,$(PAPER_SRC) build/provenance.json $(PUBLISHED))
 
 build/provenance.json: $(PUBLISHED) bin/emit-manifest bin/prov-lib.sh | $(DB)
-	bin/emit-manifest -o $@ $(PUBLISHED)
+	bin/emit-manifest -o $@ $(addprefix -M ,$(METRICS)) $(PUBLISHED)
+
+# Re-emit the manifest from the current refs without rebuilding anything.
+manifest: | $(DB)
+	bin/emit-manifest -o build/provenance.json $(addprefix -M ,$(METRICS)) $(PUBLISHED)
 
 # --- Manuscript --------------------------------------------------------------
 build/paper.pdf: $(PAPER_SRC) build/provenance.json $(PUBLISHED) $(TOOLS) | $(DB)

@@ -76,11 +76,13 @@ CREATE TABLE IF NOT EXISTS refs (
 
 CREATE INDEX IF NOT EXISTS refs_key ON refs (key);
 
--- Scalar values the manuscript cites inline, each tied to the blob it was read from.
+-- Scalar values the manuscript cites inline, each tied to the blob it was
+-- read from and to that blob's logical key (source).
 CREATE TABLE IF NOT EXISTS metrics (
   key           TEXT PRIMARY KEY,
   value         TEXT NOT NULL,
-  artifact_hash BLOB NOT NULL
+  artifact_hash BLOB NOT NULL,
+  source        TEXT NOT NULL
 ) WITHOUT ROWID;
 
 -- Transitive closure upwards: every node (artifact or execution) reachable

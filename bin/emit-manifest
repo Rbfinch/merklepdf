@@ -1,28 +1,46 @@
 #!/bin/sh
 # emit-manifest: write build/provenance.json from provenance.db for Typst.
 #
-# Usage: emit-manifest [-o OUT] [PATH...]   (OUT defaults to build/provenance.json)
+# Usage: emit-manifest [-o OUT] [-M PATH]... [PATH...]
+#        (OUT defaults to build/provenance.json)
 #
 # The manifest holds the keyed refs (see `cas-put -k`) for the given working
 # paths. With no PATH it holds every keyed ref in the store; the Makefile
-# passes its PUBLISHED list, so outputs of deleted steps drop out. It also
-# holds every scalar metric loaded from the TSVs named in METRIC_KEYS (default:
-# summary_stats). Keys are sorted (jq -S) and the file holds no timestamps, so
-# the manifest is byte-identical whenever the DAG is. dag_root is a hash over
-# the sorted "key<TAB>hash" lines of all published artifacts.
+# passes its PUBLISHED list, so outputs of deleted steps drop out.
+#
+# -M PATH marks a published TSV as a metrics table (repeatable; the Makefile
+# passes its METRICS list). Each non-blank line that does not start with '#'
+# is `key<TAB>value`. Keys use [A-Za-z0-9_.-] and must be unique across all
+# metrics tables. Metric tables are published too.
+#
+# Keys are sorted (jq -S) and the file holds no timestamps, so the manifest is
+# byte-identical whenever the DAG is. dag_root is a hash over the sorted
+# "key<TAB>hash" lines of all published artifacts.
 set -eu
 # shellcheck source=bin/prov-lib.sh
 . "$(dirname "$0")/prov-lib.sh"
 
 out=build/provenance.json
-while getopts o: opt; do
+metric_paths=''
+nl='
+'
+tab='	'
+while getopts o:M: opt; do
   case $opt in
     o) out=$OPTARG ;;
-    *) p_die "usage: emit-manifest [-o OUT] [PATH...]" ;;
+    M) metric_paths="$metric_paths$OPTARG$nl" ;;
+    *) p_die "usage: emit-manifest [-o OUT] [-M PATH]... [PATH...]" ;;
   esac
 done
 shift $((OPTIND - 1))
-metric_keys=${METRIC_KEYS:-summary_stats}
+# Metric tables are always published.
+oldifs=$IFS; IFS=$nl
+for f in $metric_paths; do
+  IFS=$oldifs
+  case " $* " in *" $f "*) ;; *) [ $# -eq 0 ] || set -- "$@" "$f" ;; esac
+  IFS=$nl
+done
+IFS=$oldifs
 command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
 p_init
 p_algo
@@ -40,23 +58,39 @@ else
   pubsql=''
 fi
 
-# 1. Load scalar metrics (key<TAB>value rows) from their CAS blobs.
-{
-  echo 'BEGIN IMMEDIATE;'
-  echo 'DELETE FROM metrics;'
-  for mk in $metric_keys; do
-    mh=$(p_sql "SELECT lower(hex(hash)) FROM refs WHERE key = $(p_q "$mk") ORDER BY name LIMIT 1;")
-    [ -n "$mh" ] || p_die "no artifact published under key '$mk'; build it first"
-    mo=$(p_obj "$mh")
-    [ -f "$mo" ] || p_die "CAS object missing for '$mk': $mo"
-    while IFS='	' read -r k v || [ -n "$k" ]; do
-      [ -n "$k" ] || continue
-      printf 'INSERT OR REPLACE INTO metrics(key, value, artifact_hash) VALUES (%s, %s, %s);\n' \
-        "$(p_q "$k")" "$(p_q "$v")" "$(p_x "$mh")"
-    done < "$mo"
-  done
-  echo 'COMMIT;'
-} | p_sql
+# 1. Load scalar metrics from the marked tables (their CAS blobs, so the
+#    values are exactly the bytes whose hash is published).
+seen=''
+sql_m='BEGIN IMMEDIATE;
+DELETE FROM metrics;'
+oldifs=$IFS; IFS=$nl
+for mp in $metric_paths; do
+  IFS=$oldifs
+  row=$(p_sql -separator "$tab" "SELECT lower(hex(hash)), key FROM refs WHERE name = $(p_q "$mp") AND key IS NOT NULL;")
+  [ -n "$row" ] || p_die "metrics table '$mp' has no keyed ref; build it first (and give it -k)"
+  mh=${row%%"$tab"*} src=${row#*"$tab"}
+  mo=$(p_obj "$mh")
+  [ -f "$mo" ] || p_die "CAS object missing for '$mp': $mo"
+  lineno=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    lineno=$((lineno + 1))
+    case $line in ''|'#'*) continue ;; esac
+    case $line in *"$tab"*) ;; *) p_die "$mp:$lineno: expected key<TAB>value, got '$line'" ;; esac
+    k=${line%%"$tab"*} v=${line#*"$tab"}
+    case $k in ''|*[!A-Za-z0-9_.-]*) p_die "$mp:$lineno: invalid metric key '$k' (use A-Z a-z 0-9 _ . -)" ;; esac
+    case "$nl$seen" in
+      *"$nl$k$tab"*)
+        prev=$(printf '%s' "$seen" | sed -n "s/^$k$tab//p")
+        p_die "metric '$k' is defined in both $prev and $mp" ;;
+    esac
+    seen="$seen$k$tab$mp$nl"
+    sql_m="$sql_m
+INSERT INTO metrics(key, value, artifact_hash, source) VALUES ($(p_q "$k"), $(p_q "$v"), $(p_x "$mh"), $(p_q "$src"));"
+  done < "$mo"
+  IFS=$nl
+done
+IFS=$oldifs
+printf '%s\nCOMMIT;\n' "$sql_m" | p_sql
 
 # 2. Published artifacts with their dataset roots.
 arts=$(p_sql -json "
@@ -75,9 +109,7 @@ dups=$(printf '%s' "${arts:-[]}" | jq -r 'group_by(.key) | map(select(length > 1
 
 # 3. Metrics, linked to the key of the artifact they were read from.
 mets=$(p_sql -json "
-  SELECT m.key AS key, m.value AS value, lower(hex(m.artifact_hash)) AS hash,
-         (SELECT r.key FROM refs r WHERE r.hash = m.artifact_hash AND r.key IS NOT NULL
-          ORDER BY r.key LIMIT 1) AS source
+  SELECT m.key AS key, m.value AS value, lower(hex(m.artifact_hash)) AS hash, m.source AS source
   FROM metrics m ORDER BY m.key;")
 
 manifest=$(jq -S -n --arg algo "$PROV_ALGO" --arg cas "$PROV_CAS" \
