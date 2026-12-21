@@ -17,9 +17,9 @@
 #      derive from several datasets, so a citation may have several roots.)
 #   6. every image figure in the document carries a <prov-ref> marker;
 #   7. every #claim() test holds;
-#   8. prose lint: no number (<prov-bare>), number word (<prov-bare-word>) or
-#      comparison outside a #claim() (<prov-unbacked>) bypasses #metric() /
-#      #claim() / #literal[]. PROV_LINT=error (default) fails, warn only
+#   8. prose lint: no number (<prov-bare>), number word (<prov-bare-word>),
+#      comparison outside a #claim() (<prov-unbacked>) or file path
+#      (<prov-path>) bypasses #metric() / #claim() / #source() / #literal[]. PROV_LINT=error (default) fails, warn only
 #      reports, off skips it. With error/warn, the lint must be active
 #      (the paper template applies it; or use #show: lint-numbers);
 #   9. every bibliography is the one #verified-bibliography() generates from
@@ -31,8 +31,14 @@
 #      ran without failures, and every cited metric was checked by one.
 #      PROV_KAT=warn (default) reports a missing report or uncovered metrics,
 #      error fails on them, off skips the check; failed tests always fail;
+#  12. Methods statements (<prov-method>): for #computed-by(key, path), the
+#      step that made the cited metric's table (or the artifact) ran
+#      successfully with `path` as an input, and `path` has not changed since;
+#      for #source(path), the file's current content lies upstream of at least
+#      one citation. The prose lint (8) also flags project file paths
+#      (<prov-path>) not named with these helpers;
 #  11. results lock: what the paper shows (cited values with units, figure
-#      SHA-256s, claims, references, literals) matches the lock file
+#      SHA-256s, claims, references, literals, Methods source files) matches the lock file
 #      (PROV_LOCK_FILE, default the document with .lock for .typ). Any
 #      difference is listed. PROV_LOCK=error (default) fails on differences
 #      and notes a missing lock; require also fails on a missing lock (make
@@ -126,6 +132,8 @@ q='(
   words: query(<prov-bare-word>).map(it => it.value),
   unbacked: query(<prov-unbacked>).map(it => it.value),
   literals: query(<prov-literal>).map(it => it.value.text),
+  paths: query(<prov-path>).map(it => it.value),
+  methods: query(<prov-method>).map(it => it.value),
   lint: query(<prov-lint-active>).len(),
   cited: query(cite).map(it => str(it.key)).dedup(),
   bibs: query(bibliography).len(),
@@ -259,11 +267,12 @@ done <<EOF
 $(printf '%s' "$facts" | jq -r '.claims[] | select(.holds | not) | "\(.expr)\t\(.values)"')
 EOF
 
-# 8. Prose lint: numbers, number words, comparisons outside claims.
+# 8. Prose lint: numbers, number words, comparisons outside claims, file paths.
 nbare=$(printf '%s' "$facts" | jq '.bare | length')
 nwords=$(printf '%s' "$facts" | jq '.words | length')
 nunb=$(printf '%s' "$facts" | jq '.unbacked | length')
 nlit=$(printf '%s' "$facts" | jq '.literals | length')
+npaths=$(printf '%s' "$facts" | jq '.paths | length')
 if [ "$lint" = error ]; then lsev=error; else lsev=warning; fi
 # lint_report FIELD CHECK WHAT HINT: one finding per (page, text).
 lint_report() {
@@ -288,8 +297,69 @@ if [ "$lint" != off ]; then
       "write it with #metric(key, words: true), or mark deliberate text with #literal[]"
     lint_report unbacked lint-comparison "comparison not backed by a claim" \
       "put the sentence in #claim(\"test\")[...] so the data backs it, or mark deliberate text with #literal[]"
+    lint_report paths lint-path "file path not checked" \
+      "name it with #source(\"path\") or #computed-by(key, \"path\") so the provenance graph backs it, or mark deliberate text with #literal[]"
   fi
 fi
+
+# 12. Methods statements: computed-by and source, checked against the DAG.
+# One line per distinct statement: kind, key, path, step, action_hash ('-' when empty).
+methods=$(printf '%s' "$facts" | jq -r '.methods | unique_by([.kind, .key, .path])[] |
+  [.kind, .key, .path, (.step // ""), (.action_hash // "")] | map(if . == "" then "-" else . end) | @tsv')
+ncomp=$(printf '%s' "$facts" | jq '[.methods[] | select(.kind == "computed-by")] | length')
+nsrc=$(printf '%s' "$facts" | jq '[.methods[] | select(.kind == "source")] | length')
+# The actions that made the cited artifacts, as an SQL list, for the upstream
+# test. It walks only the current build: from each action through its inputs
+# to the action the ref for that input path records. (The store keeps every
+# run, and identical bytes may also have been made from other files.)
+citedx=$(printf '%s' "$refs" | jq -r '[.[].action_hash // "" | select(test("^[0-9a-f]{64}$"))] | unique | map("X'"'"'" + . + "'"'"'") | join(",")')
+s12() { printf '%s' "$1" | cut -c1-12; }
+oldifs=$IFS; IFS=$nl
+for line in $methods; do
+  IFS="$tab" read -r mkind mkey mpath mstep mact <<EOF
+$line
+EOF
+  IFS=$nl
+  if [ ! -f "$mpath" ]; then fail method "$mpath" "$mkind $mpath: file not found"; continue; fi
+  hp=$(p_hash_file "$mpath")
+  if [ "$mkind" = computed-by ]; then
+    label="computed-by '$mkey' $mpath"
+    case $mact in *[!0-9a-f]*|-|'') fail method "$mkey $mpath" "$label: '$mkey' has no producing step"; continue ;; esac
+    A=$(p_x "$mact")
+    ran=$(p_sql "SELECT count(*) FROM executions WHERE action_hash = $A AND exit_code = 0;")
+    [ "$ran" -gt 0 ] || { fail method "$mkey $mpath" "$label: step $mstep has no successful execution in $PROV_DB"; continue; }
+    rec=$(p_sql "SELECT lower(hex(src)) FROM edges WHERE dst = $A AND kind = 'in' AND label = $(p_q "$mpath");")
+    if [ -z "$rec" ]; then
+      used=$(p_sql "SELECT group_concat(label, ', ') FROM (SELECT label FROM edges
+                    WHERE dst = $A AND kind = 'in' AND label <> '' ORDER BY label);")
+      report error method "$mkey $mpath" '' "$label: $mpath is not an input of step $mstep (it used ${used:-nothing recorded})" \
+        "$mpath" "$used"
+    elif [ "$rec" != "$hp" ]; then
+      report error method-stale "$mkey $mpath" '' \
+        "$label: $mpath has changed since step $mstep ran with it (#$(s12 "$rec") then, #$(s12 "$hp") now); rebuild with 'make'" \
+        "$hp" "$rec"
+    fi
+  else
+    label="source $mpath"
+    up=0
+    [ -z "$citedx" ] || up=$(p_sql "WITH RECURSIVE cur(act) AS (
+        SELECT action_hash FROM executions WHERE action_hash IN ($citedx)
+        UNION
+        SELECT r.action_hash FROM cur JOIN edges e ON e.dst = cur.act AND e.kind = 'in'
+        JOIN refs r ON r.name = e.label AND r.hash = e.src WHERE r.action_hash IS NOT NULL)
+      SELECT count(*) FROM cur JOIN edges e ON e.dst = cur.act AND e.kind = 'in' WHERE e.src = $(p_x "$hp");")
+    if [ "$up" -eq 0 ]; then
+      was=$(p_sql "SELECT lower(hex(src)) FROM edges WHERE kind = 'in' AND label = $(p_q "$mpath") LIMIT 1;")
+      if [ -n "$was" ] && [ "$was" != "$hp" ]; then
+        report error method-stale "$mpath" '' "$label: $mpath has changed since the pipeline used it (#$(s12 "$hp") now); rebuild with 'make'" \
+          "$hp" "$was"
+      else
+        fail method "$mpath" "$label: $mpath (#$(s12 "$hp")) is not upstream of anything this document cites"
+      fi
+    fi
+  fi
+done
+IFS=$oldifs
 
 # 9. Verified bibliography
 nbibs=$(printf '%s' "$facts" | jq '.bibs')
@@ -364,6 +434,9 @@ current=$(
         "reference\t\(.)\t\(($b[.]["serial-number"].doi // null) | if . then "doi:" + . else "unverified" end)"' "$(p_obj "$bibhash")"
     fi
     printf '%s' "$facts" | jq -r '.literals | group_by(.)[] | "literal\t\(.[0])\t\(length)"'
+    printf '%s' "$facts" | jq -r '[.methods[].path] | unique[]' | while IFS= read -r f; do
+      if [ -f "$f" ]; then printf 'source\t%s\tsha256:%s\n' "$f" "$(p_sha256_file "$f")"; fi
+    done
   } | LC_ALL=C sort -u
 )
 lock_status=off
@@ -450,14 +523,16 @@ if [ -z "$allowed_keys" ]; then root_list=$common; else root_list=$(printf '%s' 
 summary=$(jq -n -S \
   --argjson citations "$(printf '%s' "$cites" | grep -c . || true)" --argjson figures "$nfig" \
   --argjson claims "$nclaims" --argjson cited "$ncited" --argjson unver "$nunver" \
-  --arg lint "$lint" --argjson bare "$nbare" --argjson words "$nwords" --argjson unb "$nunb" --argjson lit "$nlit" \
+  --arg lint "$lint" --argjson bare "$nbare" --argjson words "$nwords" --argjson unb "$nunb" --argjson lit "$nlit" --argjson npaths "$npaths" \
+  --argjson ncomp "$ncomp" --argjson nsrc "$nsrc" \
   --arg kat "$kat_policy" --argjson ncm "$ncm" --arg nunc "$nunc" \
   --arg roots "$root_list" --arg allowed "$allowed_keys" --arg algo "$PROV_ALGO" \
   --arg lock "$lock_status" --arg lockf "$lock_file" '
   {citations: $citations, figures: $figures, claims: $claims,
    references: {cited: $cited, doi_verified: ($cited - $unver)},
    lint: (if $lint == "off" then null else
-     {bare_numbers: $bare, number_words: $words, unbacked_comparisons: $unb, literals: $lit} end),
+     {bare_numbers: $bare, number_words: $words, unbacked_comparisons: $unb, file_paths: $npaths, literals: $lit} end),
+   methods: {computed_by: $ncomp, sources: $nsrc},
    known_answer: (if $kat == "off" or $nunc == "" then null else
      {cited_metrics: $ncm, covered: ($ncm - ($nunc | tonumber))} end),
    dataset_roots: ($roots | split("\n") | map(select(length > 0))),
@@ -472,14 +547,14 @@ else
 fi
 case $lint in
   off) linted='lint off' ;;
-  *) linted="$nbare bare number(s), $nwords number word(s), $nunb unbacked comparison(s), $nlit literal(s)" ;;
+  *) linted="$nbare bare number(s), $nwords number word(s), $nunb unbacked comparison(s), $npaths unchecked path(s), $nlit literal(s)" ;;
 esac
 if [ "$ncited" -gt 0 ]; then
   refsum=", $ncited reference(s) ($((ncited - nunver)) DOI-verified)"
 else
   refsum=''
 fi
-okline=$(printf 'verify: OK: %d citation(s), %d figure(s), %d claim(s)%s, %s%s, %s (%s)%s' \
-  "$(printf '%s' "$cites" | grep -c . || true)" "$nfig" "$nclaims" "$refsum" "$linted" "$katsum" "$scope" "$PROV_ALGO" "$locksum")
+okline=$(printf 'verify: OK: %d citation(s), %d figure(s), %d claim(s), %d Methods statement(s)%s, %s%s, %s (%s)%s' \
+  "$(printf '%s' "$cites" | grep -c . || true)" "$nfig" "$nclaims" "$((ncomp + nsrc))" "$refsum" "$linted" "$katsum" "$scope" "$PROV_ALGO" "$locksum")
 if [ "$json" = - ]; then printf '%s\n' "$okline" >&2; else printf '%s\n' "$okline"; fi
 emit_json true

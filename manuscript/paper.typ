@@ -4,7 +4,7 @@
 // bin/emit-manifest generates from provenance.db. Nothing is typed in by
 // hand, so the text cannot drift from the data. `make verify` checks this.
 
-#import "prov.typ": metric, cited-values, verified-bibliography, verified-fig, allow-datasets, claim, literal, paper, manifest, short
+#import "prov.typ": metric, cited-values, verified-bibliography, verified-fig, allow-datasets, claim, literal, computed-by, source, paper, manifest, short
 
 #show: paper.with(
   title: [Linear drift in a three-sensor array: a reproducible worked example],
@@ -40,16 +40,20 @@ root* of the DAG, with hash #raw(short(manifest.artifacts.dataset.hash, n: 16)).
 
 = Methods
 
-Daily means per sensor are computed in SQL (`queries/fig1_summary.sql`) and
-plotted with a stateless gnuplot script (`plots/fig1.gp`). The pooled drift
+The raw readings come from #source("data/sample_readings.csv"). Daily means
+per sensor are computed in SQL (#computed-by("fig1_data", "queries/fig1_summary.sql"))
+and plotted with a stateless gnuplot script (#computed-by("fig1", "plots/fig1.gp")). The pooled drift
 is the ordinary least-squares slope of reading $y$ on day $t$:
 
 $ hat(beta) = (sum_i (t_i - macron(t)) (y_i - macron(y))) / (sum_i (t_i - macron(t))^2),
   quad hat(alpha) = macron(y) - hat(beta) macron(t). $ <eq:ols>
 
 Both estimates in @eq:ols, and the coefficient of determination, are
-computed by `queries/summary_stats.sql`. The query is a pure function of
+computed by #computed-by(("intercept", "slope", "r_squared"), "queries/summary_stats.sql"). The query is a pure function of
 the dataset blob, and every float is printed with a fixed precision.
+Per-sensor slopes and ranges are computed by
+#computed-by(("slope_alpha", "slope_beta", "slope_gamma", "range_gamma"), "queries/sensor_stats.sql"),
+and the distribution of readings is drawn by #computed-by("fig2", "plots/fig2.gp").
 
 = Results
 

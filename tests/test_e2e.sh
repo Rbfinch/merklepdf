@@ -36,7 +36,11 @@
 #  20. wider prose lint: number words and comparisons outside a claim fail,
 #      claims and #literal[] exempt them, #metric(words:) writes integers;
 #  21. verify --json: the report on success, lint, claim, lock and compile
-#      findings with their keys, pages and expected/actual values.
+#      findings with their keys, pages and expected/actual values;
+#  22. checkable Methods statements: a file path in the prose fails the lint,
+#      #computed-by names a real input of the step, #source must lie upstream
+#      of a citation in the current build, an edited script is reported as
+#      stale, and the lock records each named file.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -245,7 +249,7 @@ run bin/cas-put -r -o build/alt.csv -k alt -m text/csv tests/fixtures/alt_readin
 run bin/cas-put -o build/alt.tsv -k alt_data -m text/tab-separated-values -s query:alt -i build/alt.csv \
   -I queries/fig1_summary.sql -- sqlite3 -batch -bail -cmd '.import --csv build/alt.csv readings' :memory:
 run bin/cas-put -o build/alt.svg -k altfig -m image/svg+xml -s plot:alt -I build/alt.tsv -i plots/fig1.gp -- gnuplot plots/fig1.gp
-run make manifest PUBLISHED="build/data.csv build/fig1.svg build/fig2.svg build/summary_stats.tsv build/sensor_stats.tsv build/references.yml build/alt.svg"
+run make manifest PUBLISHED="build/data.csv build/fig1.svg build/fig1.tsv build/fig2.svg build/summary_stats.tsv build/sensor_stats.tsv build/references.yml build/alt.svg"
 for v in none ok narrow; do
   { cat manuscript/paper.typ; printf '\n#verified-fig("altfig", [Second campaign.])\n'
     case $v in ok) printf '#allow-datasets("dataset", "alt")\n' ;; narrow) printf '#allow-datasets("dataset")\n' ;; esac
@@ -446,6 +450,36 @@ sed 's/^metric	mean	14.79 a.u.$/metric	mean	14.80 a.u./' manuscript/paper.lock >
 if ! PROV_LOCK_FILE=alt.lock bin/verify-manuscript --json manuscript/paper.typ > f.json 2>/dev/null &&
    jq -e 'any(.findings[]; .check == "lock" and .key == "metric mean" and .expected == "14.80 a.u." and .actual == "14.79 a.u.")' f.json >/dev/null
 then ok "--json: a lock change with old and new values"; else bad "--json: a lock change"; fi
+
+# 22. Checkable Methods statements
+# shellcheck disable=SC2016 # backticks are Typst raw markup, not a command
+variant path 'Computed in `queries/sensor_stats.sql` and drawn by fig2.gp.'
+variant wrongby 'Slope from #computed-by("slope", "queries/sensor_stats.sql").'
+variant nofile 'Data from #source("queries/nope.sql").'
+variant notup 'Data from #source("tests/fixtures/alt_readings.csv").'
+variant methok 'See #source("queries/sensor_stats.sql") and #computed-by(("mean", "fig1_data"), "build/data.csv").'
+expect_fail "a file path in the prose fails the lint" "file path not checked on page .*: queries/sensor_stats.sql" \
+  bin/verify-manuscript manuscript/v_path.typ
+if grep -q "file path not checked on page .*: fig2.gp" "$log"; then ok "... in plain text too"; else bad "plain-text path lint"; fi
+expect_fail "#computed-by with a file the step did not use does not compile" \
+  "'slope' was not computed by queries/sensor_stats.sql: its step query:summary_stats used build/data.csv, queries/summary_stats.sql" \
+  bin/verify-manuscript manuscript/v_wrongby.typ
+expect_fail "#source of a missing file does not compile" "file not found" bin/verify-manuscript manuscript/v_nofile.typ
+# Section 13 built byte-identical outputs from this file; only the current build counts.
+expect_fail "#source of a file outside the current build fails" "alt_readings.csv (#[0-9a-f]*) is not upstream" \
+  bin/verify-manuscript manuscript/v_notup.typ
+expect_ok "#source and #computed-by (several keys) pass when true" bin/verify-manuscript manuscript/v_methok.typ
+cp plots/fig2.gp fig2.gp.orig
+echo '# edited after the build' >> plots/fig2.gp
+jcheck "an edited script is a stale Methods statement" manuscript/paper.typ \
+  'any(.findings[]; .check == "method-stale" and .key == "fig2 plots/fig2.gp" and .expected != .actual)'
+if jq -e 'any(.findings[]; .check == "lock" and .key == "source plots/fig2.gp")' f.json >/dev/null
+then ok "... and the results lock shows the file changed"; else bad "lock records Methods files"; fi
+cp fig2.gp.orig plots/fig2.gp
+if run bin/verify-manuscript --json=m.json manuscript/paper.typ &&
+   jq -e '.summary.methods.computed_by > 0 and .summary.methods.sources > 0 and .summary.lint.file_paths == 0' m.json >/dev/null &&
+   grep -q "^source	queries/summary_stats.sql	sha256:" manuscript/paper.lock
+then ok "the paper's Methods statements verify and are locked"; else bad "paper Methods statements"; fi
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]

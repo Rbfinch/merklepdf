@@ -208,7 +208,7 @@ Then cite it in the paper with `#verified-fig("fig2", [Caption]) <fig:spread>`.
 ## Guarding the prose: number lint and claims
 
 Provenance proves where a cited value came from. It cannot stop text that
-bypasses the citation helpers. Two checks in `make verify` narrow that gap,
+bypasses the citation helpers. The checks below, all run by `make verify`, narrow that gap,
 which matters most when a draft is written or edited by an AI model.
 
 * **Number lint.** The paper template marks every number in the text. A
@@ -284,9 +284,55 @@ which matters most when a draft is written or edited by an AI model.
   is remembered in `build/.options` only to trigger that rebuild: a plain
   `make` means `off`.
 
-Neither check judges whether a sentence is *right*. A claim proves its test
-holds, not that the test captures what the sentence means. The code behind a
-metric and the Methods prose still need review.
+* **Checkable Methods statements.** A Methods section names its scripts,
+  and nothing used to check those names, so an outdated or invented
+  description passed. Name files with two helpers instead:
+
+  ```typst
+  Daily means are computed in SQL (#computed-by("fig1_data", "queries/fig1_summary.sql"))
+  and plotted by #computed-by("fig1", "plots/fig1.gp"). The raw readings come
+  from #source("data/sample_readings.csv").
+  #computed-by(("intercept", "slope", "r_squared"), "queries/summary_stats.sql")
+  ```
+
+  `#computed-by(key, path)` takes a metric key (or a list of them) or an
+  artifact key such as a figure. The paper does not compile unless the file
+  exists and is one of the inputs of the step that made that metric's table
+  or that artifact, so the error appears at the sentence:
+
+  ```
+  error: assertion failed: prov: 'slope' was not computed by queries/sensor_stats.sql:
+         its step query:summary_stats used build/data.csv, queries/summary_stats.sql
+  ```
+
+  `make verify` then checks `provenance.db`: the step ran successfully with
+  that file as a recorded input, and the file has not changed since. Edit a
+  script without rebuilding and verify says so (`method-stale`).
+  `#source(path)` checks that the file's current content was an input
+  somewhere in the build that made what the paper cites. It follows only
+  the current build, not every run in the store, so a file that once made
+  byte-identical output does not count. Both helpers print the path in
+  monospace; in HTML it is a `code.prov-source` whose tooltip says what was
+  checked. Every named file is recorded in the results lock with its
+  SHA-256, so a change to a script the Methods describe needs `make accept`,
+  which is the prompt to re-read that paragraph.
+
+  The prose lint also flags file paths typed as text or as raw
+  (`` `queries/x.sql` ``, `fig2.gp`): paths under `bin/`, `queries/`,
+  `plots/`, `analysis/`, `data/`, `kat/`, `schema/`, `manuscript/` or
+  `tests/`, and file names ending in `.sql`, `.gp`, `.sh`, `.awk`, `.py`,
+  `.R`, `.jl`, `.csv`, `.tsv`, `.typ` or `.mk`. Code blocks are not linted.
+
+  ```
+  verify: FAIL: file path not checked on page 1: queries/sensor_stats.sql
+  verify:   name it with #source("path") or #computed-by(key, "path") so the provenance graph backs it, or mark deliberate text with #literal[]
+  ```
+
+None of these checks judges whether a sentence is *right*. A claim proves its test
+holds, not that the test captures what the sentence means. A Methods
+statement proves which script ran, not that the prose describes what the
+script does. The code behind a metric and the Methods prose still need
+review.
 
 ## Units and descriptions on metrics
 
@@ -396,7 +442,8 @@ derivations, but a mistake now has to be made twice, independently.
 
 `manuscript/paper.lock` records what the paper shows: each cited value with
 its unit, the SHA-256 of each figure, each claim and whether it holds, each
-reference's DOI, and each literal. It is committed with the paper.
+reference's DOI, each literal, and the SHA-256 of each file a Methods
+statement names. It is committed with the paper.
 `make verify` fails when the paper no longer matches it, and says exactly
 what changed:
 
@@ -443,7 +490,8 @@ id, a `key` (the metric, figure, claim or lock entry), the `page` for lint
 findings, and `expected`/`actual`/`detail` where they apply. The check ids
 are `compile`, `figure-marker`, `allow-datasets`, `artifact`, `execution`,
 `stale`, `integrity`, `dataset-root`, `claim`, `lint-number`,
-`lint-number-word`, `lint-comparison`, `lint-inactive`, `bibliography`,
+`lint-number-word`, `lint-comparison`, `lint-path`, `lint-inactive`,
+`method`, `method-stale`, `bibliography`,
 `reference-unverified`, `metric-description`, `kat`, `kat-report`,
 `kat-coverage`, `lock` and `setup`. When the paper does not compile (an
 unknown metric, a unit mismatch, a malformed claim), the `compile` finding

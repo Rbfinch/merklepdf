@@ -25,3 +25,9 @@ metric	slope_gamma	0.496 a.u./day
 reference	sandve2013	doi:10.1371/journal.pcbi.1003285
 reference	soilandreyes2022	doi:10.3233/ds-210053
 reference	wilkinson2016	doi:10.1038/sdata.2016.18
+source	data/sample_readings.csv	sha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863
+source	plots/fig1.gp	sha256:f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d
+source	plots/fig2.gp	sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca
+source	queries/fig1_summary.sql	sha256:b4b76a7e56499314f1c8a286b96c639a5f9dea6795b118c1e2a41910f93ac708
+source	queries/sensor_stats.sql	sha256:0154402191eae10a3d4b6ae2a12a3c0cf0685d4cd990bd8d929ecd2b88fa2af7
+source	queries/summary_stats.sql	sha256:efa2d6712692ab3474979b2b8f49a16e5f2a0966df2dbb6704b8e9c727c166ef

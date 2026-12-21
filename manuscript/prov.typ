@@ -15,6 +15,10 @@
 //   #allow-datasets("a", "b")            permit citations from several datasets
 //   #claim("slope > 0")[it rises]        a sentence backed by a test on metrics
 //   #literal[1.5]                        a deliberate constant (exempt from the lint)
+//   #computed-by("slope", "queries/x.sql")  a Methods statement: the step that made
+//                                        the metric (or artifact) used that file
+//   #source("plots/fig1.gp")             a file named in the text, checked to lie
+//                                        upstream of something the paper cites
 //   #show: paper.with(title: ..., ...)   document template (applies the lint)
 //
 // Prose lint: inside the template, every number in the text records a
@@ -24,8 +28,10 @@
 // flagged. Number words ("three", "twice") record <prov-bare-word>: write
 // them with #metric(key, words: true). Comparisons and statistical words
 // ("fastest", "higher", "similar", "significant", "correlated") record
-// <prov-unbacked> unless they are inside a #claim() body. #literal[] exempts
-// deliberate text from all three. verify-manuscript fails on the markers
+// <prov-unbacked> unless they are inside a #claim() body. Project file paths
+// ("queries/summary_stats.sql", "fig1.gp"), in text or raw, record
+// <prov-path> unless named with #source() or #computed-by(). #literal[]
+// exempts deliberate text from all of these. verify-manuscript fails on the markers
 // (PROV_LINT=warn reports them only, PROV_LINT=off skips the lint).
 //
 // The same source compiles to PDF (paged) and HTML (--features html). In HTML
@@ -64,8 +70,23 @@
 #let _COMPARE = regex("(?i)\\b((fast|slow|high|low|larg|small|wid|narrow|great|strong|weak|steep|shallow)(er|est)|similar(ly)?|comparabl[ey]|significant(ly)?|correlat[a-z]*|outperform[a-z]*|exceed[a-z]*|doubled|halved)\\b")
 #let _claimed = state("prov-lint-claimed", 0)
 
+// A project file named in the prose: a path under a project directory, or a
+// file name with a script or data extension.
+#let _PATH = regex("\\b(?:(?:bin|queries|plots|analysis|data|kat|schema|manuscript|tests)/[\\w.-]+(?:/[\\w.-]+)*|[\\w-]+(?:/[\\w.-]+)*\\.(?:sql|gp|sh|awk|py|R|r|jl|csv|tsv|typ|mk))\\b")
+
 #let lint-numbers(body) = {
-  show raw: it => _quiet(it)
+  show raw: it => {
+    context if not it.block and _exempt.get() == 0 and it.text.match(_PATH) != none {
+      [#metadata((text: it.text, page: here().page()))<prov-path>]
+    }
+    _quiet(it)
+  }
+  show _PATH: it => context {
+    if _exempt.get() > 0 or _in-math.get() > 0 { it } else {
+      [#metadata((text: it.text, page: here().page()))<prov-path>]
+      it
+    }
+  }
   show ref: it => _quiet(it)
   show cite: it => _quiet(it)
   show math.equation: it => {
@@ -381,6 +402,69 @@
       } else { img }#_marker("figure", key, key, a)],
     caption: [#caption #_badge(a.hash, title: _artifact-tooltip(key, a))],
   )
+}
+
+// --- Checkable Methods statements ------------------------------------------
+// The Methods section names scripts as text, and nothing used to check them.
+// These helpers name a file and record a <prov-method> marker, so the claim
+// "computed by queries/summary_stats.sql" is checked against the provenance
+// graph, like a citation:
+//
+//   #computed-by("slope", "queries/summary_stats.sql")
+//   #computed-by(("slope", "intercept"), "queries/summary_stats.sql")
+//   #computed-by("fig1", "plots/fig1.gp")      a figure (or any artifact) key
+//   #source("data/sample_readings.csv")
+//
+// computed-by: at compile time, the file must exist and be one of the inputs
+// the manifest records for the step that made the metric's table (or the
+// artifact). verify-manuscript then checks in provenance.db that the step
+// ran successfully with this file as an input, and that the file has not
+// changed since it ran.
+// source: the file must exist; verify-manuscript checks that its current
+// content lies upstream of at least one thing the paper cites.
+// Both print the path in monospace; in HTML a <code class="prov-source">
+// whose tooltip says what was checked.
+#let _source-text(path, kind, tip) = _quiet(context {
+  if target() == "html" {
+    html.elem("code", attrs: ("class": "prov-source", "data-path": path, "data-check": kind, "title": tip), path)
+  } else {
+    raw(path)
+  }
+})
+
+#let _exists(path, who) = {
+  assert(type(path) == str and path != "" and not path.starts-with("/"),
+    message: "prov: " + who + " needs a project-relative path, e.g. \"queries/summary_stats.sql\"")
+  let _ = read("/" + path, encoding: none)  // fails the compile if the file does not exist
+}
+
+#let computed-by(keys, path) = {
+  let keys = if type(keys) == str { (keys,) } else { keys }
+  assert(type(keys) == array and keys.len() > 0, message: "prov: computed-by needs a metric or artifact key, or a list of them")
+  _exists(path, "computed-by")
+  let steps = ()
+  for key in keys {
+    let m = manifest.metrics.at(key, default: none)
+    let ref = if m != none { m.source } else { key }
+    let a = manifest.artifacts.at(ref, default: none)
+    assert(a != none, message: "prov: computed-by: unknown metric or artifact '" + key + "' (not in build/provenance.json)")
+    let step = a.at("step", default: "")
+    assert(step != "", message: "prov: computed-by: '" + key + "' is a registered input, not computed by a step")
+    let inputs = a.at("inputs", default: ())
+    assert(path in inputs, message: "prov: '" + key + "' was not computed by " + path + ": its step "
+      + step + " used " + (if inputs.len() == 0 { "no recorded inputs" } else { inputs.join(", ") }))
+    [#metadata((kind: "computed-by", key: key, path: path, ref: ref, step: step,
+      hash: a.hash, action_hash: a.action_hash))<prov-method>]
+    steps.push(step)
+  }
+  _source-text(path, "computed-by", "checked: input of step " + steps.dedup().join(", ")
+    + " for " + keys.join(", "))
+}
+
+#let source(path) = {
+  _exists(path, "source")
+  [#metadata((kind: "source", key: "", path: path))<prov-method>]
+  _source-text(path, "source", "checked: upstream of results cited in this document")
 }
 
 // Document template.
