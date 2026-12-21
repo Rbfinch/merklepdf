@@ -7,7 +7,8 @@
 #   make              build data -> TSV -> SVG -> manifest -> PDF + HTML
 #   make verify       consistency gate on the manuscript's <prov-ref> citations
 #   make watch        rebuild + verify on every save (needs entr)
-#   make watch-paper  fast loop for prose/layout edits only
+#   make watch-paper  the same, watching only the manuscript
+#   make preview      live draft view (typst watch; PREVIEW=html serves HTML)
 #   make crate        RO-Crate package in dist/crate/
 #   make test         end-to-end tests (determinism + drift detection)
 #   make doctor       show tool versions, fonts and the store's hash algorithm
@@ -20,6 +21,7 @@
 #   make accept       record the paper's current results in manuscript/paper.lock
 #
 # Options: CLAIM_MARKS=on (tick after each #claim in the PDF/HTML; default off)
+#          JOBS=N (parallel steps; default: the number of CPUs)
 
 SHELL := /bin/sh
 .SUFFIXES:
@@ -28,6 +30,31 @@ SHELL := /bin/sh
 # A reused CAS object keeps its old mtime; judge targets by the symlink's own
 # mtime instead (cas-put always replaces the link).
 MAKEFLAGS += -L
+
+# Independent steps run in parallel: the PDF, the HTML and verify's document
+# evaluation are three Typst runs that need nothing from each other. JOBS
+# defaults to the number of CPUs; `make JOBS=1` runs one step at a time.
+# Each step's output is printed in one piece (GNU make 4.0+). The store takes
+# concurrent writers (cas-put writes in one IMMEDIATE transaction, with a
+# timeout). GNU make 3.81 (macOS) ignores -j set here: use `make -j4` there.
+JOBS ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
+# Goals that run their own (parallel) sub-make, or remove files, stay serial
+# at the top level, so `make all verify` or `make clean all` cannot build the
+# same target twice at once or delete what another job is writing.
+# Only the top-level make sets -j (a -j on the command line wins); sub-makes
+# share its job slots. verify's own sub-make asks for -j with PROV_JOBS=1
+# when the make that runs verify is not parallel already.
+SERIAL_GOALS := verify accept watch watch-paper preview test crate clean distclean
+ifeq ($(MAKELEVEL)$(filter $(SERIAL_GOALS),$(MAKECMDGOALS)),0)
+_parallel := 1
+endif
+ifeq ($(PROV_JOBS),1)
+_parallel := 1
+endif
+unexport PROV_JOBS
+ifdef _parallel
+MAKEFLAGS += -j$(JOBS) $(if $(filter output-sync,$(.FEATURES)),-Otarget)
+endif
 
 export LC_ALL := C
 export TZ := UTC
@@ -186,8 +213,9 @@ KAT_DIRS := $(sort $(dir $(wildcard kat/*/metrics.tsv kat/*/files)))
 KAT_DEPS := $(wildcard kat/*.awk kat/*/* kat/*/files/*) $(STEP_FILES) \
             $(wildcard $(addsuffix /*,$(STEP_DIRS))) $(DATA) Makefile schema/init.sql \
             bin/kat bin/cas-put bin/prov-lib.sh
+# '+': bin/kat runs make itself, and shares this make's job slots.
 build/kat.json: $(KAT_DEPS)
-	KAT_DATA='$(DATA)' bin/kat -o $@ $(KAT_DIRS)
+	+KAT_DATA='$(DATA)' bin/kat -o $@ $(KAT_DIRS)
 
 kat: build/kat.json
 
@@ -202,17 +230,33 @@ PROV_LOCK ?= require
 # verify runs the build itself, so that a failure at any stage (a dataset
 # that breaks its contract, a wrong reference, a failing step) still ends in
 # build/verify.json, with a finding saying what to fix.
+#
+# The document evaluation the checks need (build/facts.json) is made in the
+# same parallel build as the PDF and HTML; it is removed first, so a failed
+# build never leaves an old one behind, and verify evaluates the document
+# itself when it is missing.
 verify:
-	@rm -rf build/findings build/.build-status
+	@rm -rf build/findings build/.build-status build/facts.json build/facts.json.err build/facts.json.rc
 	@mkdir -p build
-	@{ { $(MAKE) --no-print-directory all build/kat.json; echo $$? > build/.build-status; } 2>&1 | tee build/build.log; }
-	@if [ "$$(cat build/.build-status)" = 0 ]; then \
-	  echo "PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript --json=build/verify.json --findings=build/findings manuscript/paper.typ"; \
-	  PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript --json=build/verify.json --findings=build/findings manuscript/paper.typ; \
+	@case "$$MAKEFLAGS" in *jobserver*) j= ;; *) j=1 ;; esac; \
+	{ { PROV_JOBS=$$j $(MAKE) --no-print-directory all build/kat.json build/facts.json; echo $$? > build/.build-status; } 2>&1 | tee build/build.log; }
+	@facts=; [ ! -f build/facts.json.rc ] || facts=--facts=build/facts.json; \
+	if [ "$$(cat build/.build-status)" = 0 ]; then \
+	  echo "PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript --json=build/verify.json --findings=build/findings $$facts manuscript/paper.typ"; \
+	  PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript --json=build/verify.json --findings=build/findings $$facts manuscript/paper.typ; \
 	else \
 	  echo "verify: the build failed; writing its findings to build/verify.json" >&2; \
-	  bin/verify-manuscript --json=build/verify.json --findings=build/findings --build-log=build/build.log manuscript/paper.typ; \
+	  bin/verify-manuscript --json=build/verify.json --findings=build/findings --build-log=build/build.log $$facts manuscript/paper.typ; \
 	fi
+
+# The document evaluation for verify: always made afresh (FORCE), after the
+# manifest and every published output, alongside the PDF and HTML. It never
+# fails the build; verify reports what it found.
+build/facts.json: $(PAPER_SRC) build/provenance.json $(PUBLISHED) bin/verify-manuscript bin/verify-facts.jq FORCE
+	@bin/verify-manuscript --eval-only --facts=$@ manuscript/paper.typ
+
+.PHONY: FORCE
+FORCE:
 
 accept: all build/kat.json | $(DB)
 	PROV_LOCK=update bin/verify-manuscript --json=build/verify.json manuscript/paper.typ
@@ -221,25 +265,53 @@ accept: all build/kat.json | $(DB)
 WATCH_DIRS := $(sort schema manuscript bin $(STEP_DIRS) $(wildcard kat))
 ENTR_HINT := install entr: apt install entr | apk add entr | brew install entr | https://eradman.com/entrproject/
 
-.PHONY: watch watch-paper
+.PHONY: watch watch-paper preview
 
-# Full DAG incremental watch: rebuilds data, plots, manifest, PDF/HTML, and runs verify on save
+# Full DAG incremental watch: rebuilds data, plots, manifest, PDF/HTML, and
+# runs verify on save (verify runs the build itself, in parallel).
 watch:
 	@command -v entr >/dev/null 2>&1 || { echo "ERROR: 'entr' not found in PATH ($(ENTR_HINT))" >&2; exit 1; }
 	@while true; do \
-		find $(WATCH_DIRS) Makefile -type f | sort | entr -c -d $(MAKE) all verify; \
+		find $(WATCH_DIRS) Makefile -type f | sort | entr -c -d $(MAKE) verify; \
 		rc=$$?; \
 		[ $$rc -eq 2 ] || exit $$rc; \
 	done
 
-# Fast manuscript-only watch: skips compute steps when editing prose, CSS, or Typst layout
+# Manuscript-only watch: watches only the manuscript, for prose, CSS and
+# layout edits (make rebuilds only what changed, so no analysis step reruns).
 watch-paper: build/provenance.json
 	@command -v entr >/dev/null 2>&1 || { echo "ERROR: 'entr' not found in PATH ($(ENTR_HINT))" >&2; exit 1; }
 	@while true; do \
-		find manuscript build/provenance.json Makefile -type f | sort | entr -c -d $(MAKE) build/paper.pdf build/paper.html verify; \
+		find manuscript build/provenance.json Makefile -type f | sort | entr -c -d $(MAKE) verify; \
 		rc=$$?; \
 		[ $$rc -eq 2 ] || exit $$rc; \
 	done
+
+# --- Preview (typst watch) -------------------------------------------------------
+# A draft view that updates as you type: typst watch keeps the document and
+# fonts in memory and recompiles only what changed (typically well under a
+# second). Errors from prov.typ (an unknown key, a failing claim, a bare
+# number) show in the terminal as they happen. It writes build/preview/,
+# outside the provenance store: nothing is recorded or published, and every
+# page says "Preview: not verified". The verified paper is still made only by
+# make / make verify. The preview reads build/provenance.json, so a rebuild
+# (make, or make watch in another terminal) updates it too.
+#
+#   make preview                  PDF: build/preview/paper.pdf (open it in a
+#                                 viewer that reloads on change)
+#   make preview PREVIEW=html     HTML served with live reload on
+#                                 http://127.0.0.1:$(PREVIEW_PORT)
+PREVIEW ?= pdf
+PREVIEW_PORT ?= 3000
+ifeq ($(filter pdf html,$(PREVIEW)),)
+$(error PREVIEW must be pdf or html, not '$(PREVIEW)')
+endif
+PREVIEW_FLAGS := $(TYPST_FLAGS) --input preview=on \
+  $(if $(filter html,$(PREVIEW)),--features html --format html --port $(PREVIEW_PORT))
+preview: build/provenance.json
+	@mkdir -p build/preview
+	@echo "preview: watching manuscript/paper.typ -> build/preview/paper.$(PREVIEW) (Ctrl-C stops; not verified: run make verify)"
+	$(TYPST) watch $(PREVIEW_FLAGS) manuscript/paper.typ build/preview/paper.$(PREVIEW)
 
 # --- Packaging -----------------------------------------------------------------
 crate: all

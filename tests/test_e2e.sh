@@ -54,6 +54,9 @@
 #  26. unknown keys (metric, artifact, field, claim name, citation, label,
 #      dataset): the error suggests the closest known key and lists them
 #      all; the finding has actual, expected and a replacement hint.
+#  27. a faster loop: batched hashing, verify reusing the evaluation made in
+#      the parallel build (never a stale one), the typst watch preview, and
+#      serial and parallel builds giving the same bytes.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -658,6 +661,70 @@ if ! run make verify &&
 then ok "make verify reports an unknown key in the paper at its line, with the fix"; else bad "unknown key through make verify"; fi
 cp .paper.orig manuscript/paper.typ
 expect_ok "and passes again once it is fixed" make verify
+
+# 27. A faster loop: batched hashing, one document evaluation shared with
+#     the parallel build, serial and parallel builds agree, and the preview.
+hf=$(PROV_HOME=$PWD sh -c '. bin/prov-lib.sh; p_algo
+  p_hash_files bin/kat Makefile bin/kat; for f in bin/kat Makefile bin/kat; do p_hash_file "$f"; done' 2>&1)
+if [ "$(printf '%s\n' "$hf" | sed -n 1,3p)" = "$(printf '%s\n' "$hf" | sed -n 4,6p)" ] && [ "$(printf '%s\n' "$hf" | grep -c .)" -eq 6 ]
+then ok "p_hash_files gives each file's digest, in order, from one run"; else bad "p_hash_files: $hf"; fi
+if PROV_HOME=$PWD sh -c '. bin/prov-lib.sh; p_algo; p_hash_files bin/kat no-such-file' > "$log" 2>&1
+then bad "p_hash_files accepted a missing file"; else ok "p_hash_files fails on a missing file"; fi
+
+run bin/verify-manuscript --eval-only --facts=build/f1.json manuscript/paper.typ
+if [ -f build/f1.json ] && [ -f build/f1.json.err ] && [ "$(cat build/f1.json.rc)" = 0 ] &&
+   run bin/verify-manuscript --json=build/plain.json manuscript/paper.typ &&
+   run bin/verify-manuscript --json=build/reuse.json --facts=build/f1.json manuscript/paper.typ &&
+   cmp -s build/plain.json build/reuse.json
+then ok "--facts reuses an evaluation from --eval-only and reports the same"; else bad "--eval-only / --facts"; fi
+variant ffail '#metric("slope_alfa")'
+run bin/verify-manuscript --eval-only --facts=build/f2.json manuscript/v_ffail.typ
+if [ "$(cat build/f2.json.rc)" != 0 ] &&
+   ! run bin/verify-manuscript --json=build/f2r.json --facts=build/f2.json manuscript/v_ffail.typ &&
+   jq -e 'any(.findings[]; .check == "compile" and .actual == "slope_alfa")' build/f2r.json >/dev/null
+then ok "--eval-only records a failed evaluation; --facts reports it as a compile finding"; else bad "failed evaluation via --facts"; fi
+if run make verify && grep -q -- '--facts=build/facts.json' "$log" && [ -f build/facts.json ]
+then ok "make verify evaluates the paper in the parallel build and reuses it"; else bad "make verify with build/facts.json"; fi
+echo '{"refs": []}' > build/facts.json; echo 0 > build/facts.json.rc; : > build/facts.json.err
+if ! run make verify PUBLISHED="$DEFAULT_PUB build/no-such-output.tsv" && [ ! -f build/facts.json ] &&
+   jq -e 'all(.findings[]; .check != "setup")' build/verify.json >/dev/null
+then ok "a failed build never reuses an old evaluation"; else bad "stale build/facts.json after a failed build"; fi
+expect_ok "and the next build is clean" make verify
+
+# The preview: typst watch with the preview marker, outside the store.
+run make -n preview
+if grep -q 'typst watch .*--input preview=on .*manuscript/paper.typ build/preview/paper.pdf' "$log"
+then ok "make preview runs typst watch into build/preview/ with the preview marker"; else bad "make -n preview"; fi
+run make -n preview PREVIEW=html PREVIEW_PORT=3107
+if grep -q -- '--features html --format html --port 3107 .*build/preview/paper.html' "$log"
+then ok "PREVIEW=html serves HTML on PREVIEW_PORT"; else bad "make -n preview PREVIEW=html"; fi
+pcmd=$(grep 'typst watch' "$log" | sed 's/--port 3107/--no-serve/' | tail -n 1)  # no HTTP server in the test
+expect_fail "PREVIEW must be pdf or html" "PREVIEW must be pdf or html" make preview PREVIEW=svg
+rm -rf build/preview; mkdir -p build/preview  # as the make target does
+sh -c "exec $pcmd" > "$work/.preview.log" 2>&1 &
+ppid=$!
+i=0; while [ ! -s build/preview/paper.html ] && [ "$i" -lt 120 ]; do sleep 0.25; i=$((i + 1)); done
+grep -q 'class="prov-preview"' build/preview/paper.html 2>/dev/null && p1=1 || p1=''
+cp manuscript/paper.typ .paper.orig
+printf '\nA sentence added while the preview runs.\n' >> manuscript/paper.typ
+i=0; while ! grep -q 'added while the preview runs' build/preview/paper.html 2>/dev/null && [ "$i" -lt 120 ]; do sleep 0.25; i=$((i + 1)); done
+grep -q 'added while the preview runs' build/preview/paper.html 2>/dev/null && p2=1 || p2=''
+kill "$ppid" 2>/dev/null || true
+wait "$ppid" 2>/dev/null || true
+cp .paper.orig manuscript/paper.typ
+if [ -n "$p1" ] && [ -n "$p2" ]; then ok "the preview is marked unverified and recompiles on save"
+else cp "$work/.preview.log" "$log"; bad "typst watch preview (marked: ${p1:-no}, updated: ${p2:-no})"; fi
+if ! grep -q 'class="prov-preview"' build/paper.html && [ -z "$(sql "SELECT 1 FROM refs WHERE name LIKE 'build/preview/%' LIMIT 1;")" ]
+then ok "the verified paper has no preview marker; the store has no preview"; else bad "preview leaked into the build"; fi
+
+# Serial and parallel builds give the same bytes.
+run make verify
+hashes > "$work/.hpar"
+run make distclean
+expect_ok "a serial build (JOBS=1) from scratch" make JOBS=1 all
+hashes > "$work/.hser"
+if cmp -s "$work/.hpar" "$work/.hser"; then ok "serial and parallel builds are identical"
+else diff "$work/.hpar" "$work/.hser" > "$log" 2>&1; bad "serial and parallel builds differ"; fi
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]

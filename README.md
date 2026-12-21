@@ -13,8 +13,9 @@ The pipeline is POSIX `sh`, a Makefile, `sqlite3`, `jq`, `gnuplot` and
 make doctor        # check tools, fonts and the store's hash algorithm
 make               # data -> TSV -> SVG -> manifest -> build/paper.pdf + build/paper.html
 make verify        # consistency gate on the manuscript's <prov-ref> citations
+make preview       # live draft view while you write (typst watch; PREVIEW=html)
 make watch         # rebuild + verify on every save (entr)
-make watch-paper   # fast loop for prose, CSS and layout edits only
+make watch-paper   # the same, watching only the manuscript
 make crate         # RO-Crate 1.1 package in dist/crate/
 make references    # snapshot DOI metadata for manuscript/references.tsv (network)
 make references-refresh  # re-fetch every DOI (new retractions, corrections)
@@ -112,7 +113,7 @@ data/*.csv ──(cas-put -r)──▶ dataset root
 * **`schema/init.sql`** defines the store (`provenance.db`, WAL mode, `WITHOUT
   ROWID` tables keyed by 32-byte BLOB hashes): `artifacts`, `executions`,
   `edges` (`in`: artifact→execution, `out`: execution→artifact), `params`,
-  `refs`, `metrics` (schema v2, checked when the store is opened), plus the recursive views `v_lineage`, `v_roots` and
+  `refs`, `metrics` (schema v4, checked when the store is opened), plus the recursive views `v_lineage`, `v_roots` and
   `v_upstream_exec`.
 * **Hash algorithm**: chosen once per store and pinned in `meta.hash_algo`.
   The default is BLAKE3 when `b3sum` is installed and SHA-256 otherwise
@@ -692,6 +693,58 @@ The check ids are:
   `reference-retracted`, `reference-concern`, `reference-updated`,
   `reference-unused`
 * build: `data-contract`, `manifest`, `step`, `build`, `setup`
+
+## The writing loop: preview, watch and verify
+
+There are two speeds, and only the slower one counts:
+
+| | `make preview` | `make verify` (or `make watch`) |
+|---|---|---|
+| What runs | `typst watch`, kept running: the document and fonts stay in memory and only what changed is recompiled | the build (only the steps whose inputs changed), the known-answer tests and every check |
+| After an edit to the paper | about 0.2 s | about 1 s |
+| Errors you see | everything `prov.typ` raises while compiling: an unknown key (with the known keys), a failing claim, a bare number | all of that, plus the provenance, reference, lock and hygiene checks, in `build/verify.json` |
+| Output | `build/preview/paper.pdf` (or HTML served with live reload), marked "Preview: not verified" on every page | `build/paper.pdf` and `build/paper.html`, recorded in the store |
+
+The times were measured in this repository's container on the sample paper
+(4 CPUs). Use the preview while drafting and `make verify` before you trust
+or share the result:
+
+```sh
+make preview                     # build/preview/paper.pdf; open it in a viewer that reloads
+make preview PREVIEW=html        # http://127.0.0.1:3000, reloads on save (PREVIEW_PORT=...)
+make watch                       # in another terminal: rebuild and verify on every save
+```
+
+The preview runs outside the provenance store: it records nothing, publishes
+nothing, and its pages carry a banner, so it cannot be mistaken for the
+verified paper. It reads `build/provenance.json`, so when a rebuild changes
+the data (`make`, or `make watch` in another terminal), the preview updates
+too.
+
+What makes `make verify` fast:
+
+* **Parallel steps.** `make` runs independent steps at once, with `JOBS`
+  set to the number of CPUs (`make JOBS=1` runs one step at a time). The PDF,
+  the HTML and verify's evaluation of the document (`build/facts.json`) are
+  three Typst runs at the same time. `verify-manuscript --facts=FILE` then
+  reuses that evaluation instead of running Typst again. The evaluation is
+  removed at the start of every `make verify`, so a failed build cannot leave
+  an old one behind. A serial and a parallel build give identical bytes
+  (`make test` checks this). GNU make 3.81 (macOS's `/usr/bin/make`) ignores
+  the `-j` the Makefile sets: run `make -j4 verify` there, or use a newer
+  GNU make.
+* **Few processes.** Starting a process costs a few milliseconds, and the
+  shell used to start hundreds per run: one `sqlite3`, `jq` or hash per key.
+  The checks now read everything they need from the evaluation and the
+  manifest in one `jq` pass (`bin/verify-facts.jq`). One SQL query answers
+  checks 1 to 5 for all citations and one more answers the Methods
+  statements. Every cited object, figure and source file is hashed in one
+  run of the hash tool (`p_hash_files`), and `cas-put` hashes all of a step's
+  inputs the same way. A verify run went from about 350 processes to about
+  60, and from 1.1 s of shell work to 0.2 s.
+* **Memoization.** As before, a step whose action hash already succeeded is
+  relinked from the store without running. Changing the paper and changing
+  it back costs nothing.
 
 ## Determinism notes
 

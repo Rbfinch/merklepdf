@@ -334,6 +334,16 @@
   assert(v in ("on", "off"), message: "prov: claim-marks must be on or off, not '" + v + "'")
   v == "on"
 }
+// A preview (`make preview`: typst watch, outside the provenance store) is a
+// draft view, not a verified build. `--input preview=on` marks every page
+// and the HTML so a preview is never mistaken for the verified paper.
+#let _preview = {
+  let v = sys.inputs.at("preview", default: "off")
+  assert(v in ("on", "off"), message: "prov: preview must be on or off, not '" + v + "'")
+  v == "on"
+}
+#let _preview-note = [Preview: not verified (run make verify)]
+#let _preview-fill = rgb("#9E3A00")  // dark vermillion: 6:1 on white
 #let _claim-tick = rgb("#009E73")   // Okabe-Ito bluish green
 #let _claim-cross = rgb("#D55E00")  // Okabe-Ito vermillion
 
@@ -542,6 +552,7 @@
 
   context if target() == "html" {
     html.elem("style", read("style.css"))
+    if _preview { html.elem("p", attrs: ("class": "prov-preview", "role": "status"), _preview-note) }
     html.elem("header", attrs: ("class": "prov-header"), {
       html.elem("h1", title)
       html.elem("p", attrs: ("class": "byline"), byline)
@@ -560,6 +571,10 @@
     set page(
       paper: "a4",
       margin: (x: 2.3cm, top: 2.4cm, bottom: 2.6cm),
+      header: if _preview {
+        set text(size: 8pt, fill: _preview-fill, weight: "bold")
+        align(center, _preview-note)
+      },
       footer: context {
         set text(size: 7.5pt, fill: luma(90))
         [Provenance DAG root #raw(short(dag, n: 16)) · #manifest.hash_algo]

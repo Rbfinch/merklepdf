@@ -93,7 +93,7 @@ INSERT OR REPLACE INTO refs(name, key, hash, action_hash)
 COMMIT;
 SQL
   p_link "$out" "$h"
-  p_log "dataset $out -> $(printf '%s' "$h" | cut -c1-12)"
+  p_log "dataset $out -> $(p_short "$h")"
   exit 0
 fi
 
@@ -125,18 +125,28 @@ if [ "$uses_ph" -eq 0 ] && [ "$nout" -gt 1 ]; then
   p_die "a step with $nout outputs must write them through {out1}..{out$nout} placeholders"
 fi
 
-# Hash and store every declared input (each line of inmap is: path TAB hash).
+# Hash every declared input with one run of the hash tool, store the ones the
+# CAS lacks, and keep their sizes (from one wc) for the artifacts table.
+# Each line of inmap is: path TAB hash TAB size.
 inmap=''
-oldifs=$IFS; IFS=$nl
-for f in $inputs; do
-  IFS=$oldifs
-  [ -f "$f" ] || p_die "input not found: $f"
-  ih=$(p_ingest "$f" copy)
-  inmap="$inmap$f	$ih$nl"
+if [ -n "$inputs" ]; then
+  oldifs=$IFS; IFS=$nl; set -f
+  for f in $inputs; do [ -f "$f" ] || p_die "input not found: $f"; done
+  # shellcheck disable=SC2086  # split on newlines, globbing off
+  ihashes=$(p_hash_files $inputs)
+  # shellcheck disable=SC2086
+  isizes=$(wc -c $inputs | awk -v n="$(printf '%s' "$inputs" | grep -c .)" 'NR <= n { print $1 }')
+  set +f; IFS=$oldifs
+  inmap=$(printf '%s' "$inputs" | awk -v h="$ihashes" -v z="$isizes" '
+    BEGIN { split(h, H, "\n"); split(z, Z, "\n") }
+    length($0) { n++; print $0 "\t" H[n] "\t" Z[n] }' | sort -u)
   IFS=$nl
-done
-IFS=$oldifs
-inmap=$(printf '%s' "$inmap" | sort -u)
+  for line in $inmap; do
+    rest=${line#*	}; ih=${rest%%	*}; io=$(p_obj "$ih")
+    [ -f "$io" ] || { IFS=$oldifs; p_ingest "${line%%	*}" copy > /dev/null; IFS=$nl; }
+  done
+  IFS=$oldifs
+fi
 params=$(printf '%s' "$params" | sort -u)
 
 # The action hash is a function of step, argv (as written), the output
@@ -147,11 +157,11 @@ action=$(
     for a in "$@"; do printf 'arg=%s\n' "$a"; done
     i=1
     while [ "$i" -le "$nout" ]; do printf 'out%d=%s\n' "$i" "$(o_path "$i")"; i=$((i + 1)); done
-    [ -z "$inmap" ] || printf '%s\n' "$inmap" | sed 's/^/in=/'
+    [ -z "$inmap" ] || printf '%s\n' "$inmap" | cut -f1,2 | sed 's/^/in=/'
     [ -z "$params" ] || printf '%s\n' "$params" | sed 's/^/param=/'
   } | p_hash
 )
-short=$(printf '%s' "$action" | cut -c1-12)
+short=$(p_short "$action")
 outs_label=$(i=1; while [ "$i" -le "$nout" ]; do printf '%s ' "$(o_path "$i")"; i=$((i + 1)); done)
 outs_label=${outs_label% }
 
@@ -191,7 +201,7 @@ rundir=$(mktemp -d "$PROV_CAS/tmp/run.XXXXXX")
 trap 'rm -rf "$rundir"' EXIT
 i=1
 while [ "$i" -le "$nout" ]; do
-  b=$(basename "$(o_path "$i")")
+  b=$(o_path "$i"); b=${b##*/}
   # shellcheck disable=SC2034  # ext is read through eval below
   case $b in ?*.*) ext=".${b##*.}" ;; *) ext='' ;; esac
   eval "tmp_$i=\$rundir/out$i\$ext"
@@ -246,9 +256,9 @@ ord=0
 oldifs=$IFS; IFS=$nl
 for line in $inmap; do
   IFS=$oldifs
-  f=${line%	*}; ih=${line##*	}
+  f=${line%%	*}; rest=${line#*	}; ih=${rest%%	*}; isz=${rest#*	}
   sql_inputs="${sql_inputs}INSERT OR IGNORE INTO artifacts(hash, size, media_type, kind)
-  VALUES ($(p_x "$ih"), $(p_size "$(p_obj "$ih")"), 'application/octet-stream', 'source');
+  VALUES ($(p_x "$ih"), $isz, 'application/octet-stream', 'source');
 INSERT OR IGNORE INTO edges(src, dst, kind, ord, label)
   VALUES ($(p_x "$ih"), $(p_x "$action"), 'in', $ord, $(p_q "$f"));
 "
@@ -306,6 +316,6 @@ SQL
 publish_refs "$hashes"
 i=1
 for h in $hashes; do
-  p_log "$step [$short] -> $(o_path "$i") ($(printf '%s' "$h" | cut -c1-12))"
+  p_log "$step [$short] -> $(o_path "$i") ($(p_short "$h"))"
   i=$((i + 1))
 done
