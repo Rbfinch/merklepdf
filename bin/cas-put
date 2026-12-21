@@ -1,0 +1,179 @@
+#!/bin/sh
+# cas-put: run a build step as a content-addressed, provenance-logged action.
+#
+# Usage:
+#   cas-put -o OUT -s STEP [-k KEY] [-m TYPE] [-i IN]... [-I STDIN] [-p K=V]... -- CMD [ARG]...
+#   cas-put -r -o OUT [-k KEY] [-m TYPE] SRC
+#
+#   -o OUT    working path to create (a relative symlink into .cas/objects)
+#   -s STEP   step name, e.g. query:fig1_summary
+#   -k KEY    logical key to publish in build/provenance.json
+#   -m TYPE   media type of the output (default application/octet-stream)
+#   -i IN     declared input file (repeatable); its content hash enters the action hash
+#   -I FILE   file fed to CMD on stdin (implicitly also an input)
+#   -p K=V    parameter, e.g. a tool version (repeatable); enters the action hash
+#   -r        register SRC as a raw dataset (a lineage root) instead of running a command
+#
+# CMD's stdout is the output blob. CMD runs from the current directory with
+# LC_ALL=C and TZ=UTC. Nothing is published when CMD fails: the failed
+# execution is recorded with its exit code and cas-put exits with that code.
+set -eu
+# shellcheck source=bin/prov-lib.sh
+. "$(dirname "$0")/prov-lib.sh"
+
+usage() { sed -n '2,20s/^# \{0,1\}//p' "$0" >&2; exit "${1:-2}"; }
+
+out='' step='' key='' media=application/octet-stream stdin_file='' root=0
+inputs='' params=''
+nl='
+'
+while getopts o:s:k:m:i:I:p:rh opt; do
+  case $opt in
+    o) out=$OPTARG ;;
+    s) step=$OPTARG ;;
+    k) key=$OPTARG ;;
+    m) media=$OPTARG ;;
+    i) inputs="$inputs$OPTARG$nl" ;;
+    I) stdin_file=$OPTARG ;;
+    p) case $OPTARG in *=*) params="$params$OPTARG$nl" ;; *) usage ;; esac ;;
+    r) root=1 ;;
+    h) usage 0 ;;
+    *) usage ;;
+  esac
+done
+shift $((OPTIND - 1))
+[ -n "$out" ] || usage
+[ $# -gt 0 ] || usage
+
+p_init
+p_algo
+
+if [ -n "$key" ]; then keysql=$(p_q "$key"); else keysql=NULL; fi
+
+# --- Root registration ------------------------------------------------------
+if [ "$root" -eq 1 ]; then
+  [ $# -eq 1 ] || usage
+  [ -f "$1" ] || p_die "dataset not found: $1"
+  h=$(p_ingest "$1" copy)
+  p_sql <<SQL
+BEGIN IMMEDIATE;
+INSERT OR IGNORE INTO artifacts(hash, size, media_type, kind)
+  VALUES ($(p_x "$h"), $(p_size "$1"), $(p_q "$media"), 'dataset');
+INSERT OR REPLACE INTO refs(name, key, hash, action_hash)
+  VALUES ($(p_q "$out"), $keysql, $(p_x "$h"), NULL);
+COMMIT;
+SQL
+  p_link "$out" "$h"
+  p_log "dataset $out -> $(printf '%s' "$h" | cut -c1-12)"
+  exit 0
+fi
+
+# --- Action -----------------------------------------------------------------
+[ -n "$step" ] || usage
+[ -z "$stdin_file" ] || inputs="$inputs$stdin_file$nl"
+
+# Hash and store every declared input (each line of inmap is: path TAB hash).
+inmap=''
+oldifs=$IFS; IFS=$nl
+for f in $inputs; do
+  IFS=$oldifs
+  [ -f "$f" ] || p_die "input not found: $f"
+  ih=$(p_ingest "$f" copy)
+  inmap="$inmap$f	$ih$nl"
+  IFS=$nl
+done
+IFS=$oldifs
+inmap=$(printf '%s' "$inmap" | sort -u)
+params=$(printf '%s' "$params" | sort -u)
+
+# The action hash is a function of step, argv, input content and params only.
+action=$(
+  {
+    printf 'prov-action-v1\nstep=%s\n' "$step"
+    for a in "$@"; do printf 'arg=%s\n' "$a"; done
+    [ -z "$inmap" ] || printf '%s\n' "$inmap" | sed 's/^/in=/'
+    [ -z "$params" ] || printf '%s\n' "$params" | sed 's/^/param=/'
+  } | p_hash
+)
+short=$(printf '%s' "$action" | cut -c1-12)
+
+# Memoization: if this exact action already succeeded and its output is still
+# in the CAS, relink it without running the command again.
+cached=$(p_sql "SELECT lower(hex(output_hash)) FROM executions
+                WHERE action_hash = $(p_x "$action") AND exit_code = 0;")
+if [ -n "$cached" ] && [ -f "$(p_obj "$cached")" ]; then
+  p_sql "INSERT OR REPLACE INTO refs(name, key, hash, action_hash)
+         VALUES ($(p_q "$out"), $keysql, $(p_x "$cached"), $(p_x "$action"));"
+  p_link "$out" "$cached"
+  p_log "$step [$short] cached -> $out"
+  exit 0
+fi
+
+# Run the command, capturing stdout to a temporary file on the CAS filesystem.
+tmp=$(mktemp "$PROV_CAS/tmp/out.XXXXXX")
+started=$(p_now)
+set +e
+if [ -n "$stdin_file" ]; then "$@" < "$stdin_file" > "$tmp"; else "$@" < /dev/null > "$tmp"; fi
+rc=$?
+set -e
+ended=$(p_now)
+
+cmdline=''
+for a in "$@"; do cmdline="$cmdline${cmdline:+ }$a"; done
+tool=${1##*/}
+
+# Build the transaction text: artifacts and in-edges for the inputs, plus params.
+sql_inputs=''
+ord=0
+oldifs=$IFS; IFS=$nl
+for line in $inmap; do
+  IFS=$oldifs
+  f=${line%	*}; ih=${line##*	}
+  sql_inputs="${sql_inputs}INSERT OR IGNORE INTO artifacts(hash, size, media_type, kind)
+  VALUES ($(p_x "$ih"), $(p_size "$(p_obj "$ih")"), 'application/octet-stream', 'source');
+INSERT OR IGNORE INTO edges(src, dst, kind, ord, label)
+  VALUES ($(p_x "$ih"), $(p_x "$action"), 'in', $ord, $(p_q "$f"));
+"
+  ord=$((ord + 1))
+  IFS=$nl
+done
+for kv in $params; do
+  IFS=$oldifs
+  sql_inputs="${sql_inputs}INSERT OR REPLACE INTO params(action_hash, name, value)
+  VALUES ($(p_x "$action"), $(p_q "${kv%%=*}"), $(p_q "${kv#*=}"));
+"
+  IFS=$nl
+done
+IFS=$oldifs
+
+if [ "$rc" -ne 0 ]; then
+  rm -f "$tmp"
+  p_sql <<SQL
+BEGIN IMMEDIATE;
+$sql_inputs
+INSERT OR REPLACE INTO executions(action_hash, step, tool, command, exit_code, output_hash, started_at, ended_at)
+  VALUES ($(p_x "$action"), $(p_q "$step"), $(p_q "$tool"), $(p_q "$cmdline"), $rc, NULL, '$started', '$ended');
+COMMIT;
+SQL
+  p_log "$step [$short] FAILED with exit code $rc; nothing published for $out"
+  exit "$rc"
+fi
+
+oh=$(p_ingest "$tmp" move)
+p_sql <<SQL
+BEGIN IMMEDIATE;
+$sql_inputs
+INSERT OR IGNORE INTO artifacts(hash, size, media_type, kind)
+  VALUES ($(p_x "$oh"), $(p_size "$(p_obj "$oh")"), $(p_q "$media"), 'derived');
+UPDATE artifacts SET kind = 'derived', media_type = $(p_q "$media")
+  WHERE hash = $(p_x "$oh") AND kind = 'source';
+INSERT OR REPLACE INTO executions(action_hash, step, tool, command, exit_code, output_hash, started_at, ended_at)
+  VALUES ($(p_x "$action"), $(p_q "$step"), $(p_q "$tool"), $(p_q "$cmdline"), 0, $(p_x "$oh"), '$started', '$ended');
+INSERT OR IGNORE INTO edges(src, dst, kind, ord, label)
+  VALUES ($(p_x "$action"), $(p_x "$oh"), 'out', 0, $(p_q "$out"));
+INSERT OR REPLACE INTO refs(name, key, hash, action_hash)
+  VALUES ($(p_q "$out"), $keysql, $(p_x "$oh"), $(p_x "$action"));
+COMMIT;
+SQL
+p_link "$out" "$oh"
+p_log "$step [$short] -> $out ($(printf '%s' "$oh" | cut -c1-12))"
