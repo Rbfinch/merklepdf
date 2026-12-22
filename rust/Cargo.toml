@@ -1,11 +1,16 @@
 [package]
 name = "merklepdf"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.92"
 description = "merklepdf: builds papers from data, and checks that every number and figure can be traced"
 license = "MIT OR Apache-2.0"
-publish = false
+repository = "https://github.com/Rbfinch/merklepdf"
+readme = "README.md"
+keywords = ["typst", "pdf", "provenance", "reproducibility", "science"]
+categories = ["command-line-utilities", "science", "text-processing"]
+# The tests need the sample paper of the repository, so they are not in the package.
+include = ["/src/**", "/template/**", "/schema.sql", "/README.md", "/LICENSE-*"]
 
 [[bin]]
 name = "mpdf"
