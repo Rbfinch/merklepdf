@@ -6,7 +6,7 @@ mod trial;
 use std::process::ExitCode;
 
 use prov_pdf::put::place;
-use prov_pdf::{gate, manifest, put, runner};
+use prov_pdf::{contract, gate, known, manifest, put, references, runner};
 
 const MORE: &str = "
 One part at a time, with the options of the script it replaces:
@@ -14,6 +14,10 @@ One part at a time, with the options of the script it replaces:
        prov-pdf put ...                       bin/cas-put (see prov-pdf put -h)
        prov-pdf manifest ...                  bin/emit-manifest
        prov-pdf gate ...                      bin/verify-manuscript
+       prov-pdf check-data SCHEMA CSV         bin/check-data
+       prov-pdf kat ...                       bin/kat
+       prov-pdf references [-f] [TSV] [JSON]  bin/fetch-references
+       prov-pdf crate --no-build [FOLDER]     bin/build-crate
        prov-pdf trial ...                     the trial's commands (see rust/TRIAL.md)
 ";
 
@@ -39,11 +43,14 @@ fn main() -> ExitCode {
     let code = match command {
         "put" => put::main(rest),
         "gate" => gate::main(rest),
+        "check-data" => contract::main(rest),
+        "kat" => known::main(rest),
+        "references" => references::main(rest),
         "manifest" => {
             let (db, cas) = (place("PROV_DB", "provenance.db"), place("PROV_CAS", ".cas"));
             manifest::main(rest, &db, &cas)
         }
-        "build" | "verify" | "accept" | "list" => runner::main(command, rest),
+        "build" | "verify" | "accept" | "list" | "crate" => runner::main(command, rest),
         #[cfg(feature = "paper")]
         "trial" => match trial::run(rest.to_vec()) {
             Ok(good) => u8::from(!good),

@@ -6,7 +6,7 @@
 | 1. The store and `cas-put` | Done, opt-in |
 | 2. A step runner configured by `prov.toml` | Done, opt-in |
 | 3a. The manifest and the gate | Done, opt-in |
-| 3b. Known-answer tests, data contracts, references and RO-Crate | Not started |
+| 3b. Known-answer tests, data contracts, references and RO-Crate | Done, opt-in |
 | 4. Preview and checking in one open process | Not started |
 | 5. A small, independent shell verifier | Not started |
 | 6. Retire the scripts | Not started |
@@ -101,8 +101,8 @@ prov-pdf list steps                 # or: published, metrics
 ```
 
 Options: `-j N`, `--data [KEY=]FILE`, `--claim-marks`. Exit code 1 means the
-build or the gate failed, and 2 that the command was wrong. Watch, preview,
-crate and references stay with `make`.
+build or the gate failed, and 2 that the command was wrong. Watch and preview
+stay with `make`.
 
 ### `prov.toml`
 
@@ -152,8 +152,8 @@ up to date.
 ### How it differs from Make
 
 - **Content decides, not file times.** Touching a file or editing a comment in
-  `prov.toml` runs no step again. The data contract and known-answer
-  scripts are skipped when nothing they read has changed.
+  `prov.toml` runs no step again. The data contracts and known-answer
+  tests are skipped when nothing they read has changed.
 - **Independent steps finish after a failure,** so one run reports every
   failing step. The paper is not made.
 - **Output appears step by step, when each step ends.** It is also in
@@ -207,8 +207,6 @@ difference. The shell version's report is in `build/verify.shell.json`.
 and `bin/verify-manuscript`. All settings (`PROV_LINT`, `PROV_KAT` and so on)
 work as before. The gate still calls `typst` to evaluate the document and
 `pdffonts` to list its fonts, but needs no `jq`, `sqlite3` or hash tool.
-`prov-pdf verify` as a whole still needs them, for the known-answer tests and
-data contracts, until stage 3b.
 
 ### How it was checked
 
@@ -250,6 +248,91 @@ Most of what remains is Typst evaluating the document.
   program's own, not one from `jq` or `sqlite3`.
 - If `typst` is missing, that is a finding in the report. The shell version
   stops without one.
+
+## Stage 3b: contracts, known answers, references and RO-Crate
+
+`prov-pdf build` and `prov-pdf verify` now check data contracts and run the
+known-answer tests themselves. Two commands are new:
+
+```sh
+prov-pdf references             # ask the DOI registry about new references
+prov-pdf references --refresh   # about all of them: new retractions, corrections
+prov-pdf crate                  # build, then write the RO-Crate to dist/crate
+```
+
+`make ENGINE=rust` uses all four parts as well. `prov-pdf check-data`, `kat`,
+`references` and `crate --no-build` take the arguments of the scripts they
+replace.
+
+What `prov-pdf` still needs, besides the tools of your own steps:
+
+| Tool | For |
+|---|---|
+| `typst`, `pdffonts` | The paper, and its fonts |
+| `awk` | `kat/oracle.awk`, which must stay independent of this program |
+| `curl` | `prov-pdf references` only |
+| `jq` | The bibliography, when it is first built or its list changes |
+
+The bibliography is a recorded step that runs `bin/make-bibliography`. Making it
+in Rust would change its action hash, so `make` and `prov-pdf` would no longer
+share results. That waits for stage 6.
+
+### How it was checked
+
+Each part is compared with its script: files, messages, findings and exit code.
+
+- **Contracts.** Every rule and every mistake in a schema, up to 130 problems
+  in one file, odd line endings and quotes, and 600 generated CSV files.
+- **Known answers.** Right and wrong answers of each kind, a pipeline that
+  fails, and copies built by `make` and by `prov-pdf`.
+- **References.** 32 kinds of answer from the registry, good and bad. The
+  answers are local files, so no test uses the network.
+- **RO-Crate.** Every file, with BLAKE3 and SHA-256 stores. The copy of the
+  database is compared by its content.
+- **Without the tools.** `prov-pdf verify` passes, with contracts and
+  known-answer tests run again, when `jq` and the hash tools cannot be used.
+- **Whole project.** All 174 end-to-end tests pass with the shell version, with
+  `ENGINE=rust GATE=rust`, and with BusyBox.
+
+### Speed
+
+Medians of 5 runs on 4 cores, on the sample project:
+
+| | Shell | Rust |
+|---|---|---|
+| The data contract | 89 ms | 7 ms |
+| Known-answer tests, built by `prov-pdf` | 356 ms | 55 ms |
+| Known-answer tests, built by `make` (with `ENGINE=rust` for Rust) | 781 ms | 210 ms |
+| References, nothing new | 55 ms | 5 ms |
+| RO-Crate | 125 ms | 15 ms |
+
+A whole verify changes little: 0.75 s with `prov-pdf`, 0.80 s with
+`make ENGINE=rust GATE=rust` and 1.03 s with `make`. Typst takes most of it, and
+the known-answer tests run beside it.
+
+### Differences from the shell version
+
+- **The RO-Crate does not delete other files.** It replaces its folder only if
+  that is empty or holds an earlier crate. A failure leaves the earlier crate as
+  it was. The script deletes the folder first, whatever is in it.
+- **An expected answer such as `1/0` fails.** It is infinite, and with some
+  versions of `awk` the script lets it match any number.
+- An expected text with a backslash is compared as it is written. The script
+  lets `awk` interpret it.
+- Several known-answer tests run at once when `prov-pdf` builds them.
+- A new build of the program repeats the contracts and known-answer tests once.
+- Messages that come from `sqlite3` or `jq` themselves are worded differently.
+
+### Gaps that both versions have
+
+- **A quote that is never closed in a CSV file hides the rows after it.** They
+  become part of one value, and the contract can pass with a warning. `rows N`
+  in the contract catches it.
+- **An oracle that crashes checks nothing.** `awk`'s error is shown, but the
+  known-answer tests pass on their other checks. The gate still fails if that
+  leaves a cited metric untested.
+- After a value that contains a line break, the line numbers of most contract
+  problems are too low.
 
 ## Tests
 

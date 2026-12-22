@@ -10,5 +10,5 @@ DATA_SCHEMA ?= $(wildcard $(basename $(DATA)).schema)
 
 PUBLISHED += build/data.csv
 build/data.csv: $(DATA) $(DATA_SCHEMA) bin/check-data $(THIS) $(TOOLS) | $(DB)
-	$(if $(DATA_SCHEMA),bin/check-data $(DATA_SCHEMA) $(DATA))
+	$(if $(DATA_SCHEMA),$(CHECK_DATA) $(DATA_SCHEMA) $(DATA))
 	$(CASPUT) -r -o $@ -k dataset -m text/csv $(DATA)

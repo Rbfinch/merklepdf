@@ -59,6 +59,7 @@ The last column shows the roadmap phase that addresses each one.
 | Undeclared inputs are not detected | If a step reads a file it does not declare, a change to that file is ignored and the old result is reused | 1 |
 | Steps are trusted to be deterministic | A step that varies between runs is noticed only after a clean rebuild | 1 |
 | The same records in another order count as different data | Multi-threaded tools cause false changes | 1, 5 |
+| A known-answer oracle that crashes is not a failure | The independent check disappears with only a message. The gate still fails if a cited metric is left untested | 1 |
 | The gate evaluates the paper without the compile's font and option flags | Page numbers or warnings could differ from the published PDF | 0 |
 | Nothing in the store is signed | Someone who controls the repository can rebuild the whole history | 3, 7 |
 
@@ -67,6 +68,7 @@ The last column shows the roadmap phase that addresses each one.
 | Limitation | Consequence | Phase |
 |---|---|---|
 | Built-in reading, data contracts and test fixtures are CSV only | Other formats can be tracked, but not checked, and need a hand-written step | 4–6 |
+| A quote that is never closed in a CSV hides the rows after it | A contract without a row count can pass with rows missing | 1 |
 | Contracts reject every empty value | Data with legitimate gaps cannot have a contract | 4 |
 | A dataset is a single file | Paired reads, indexed files and Zarr directories do not fit | 5, 6 |
 | Every dataset is copied whole into `.cas/` | Very large data doubles its disk use | 6 |

@@ -73,6 +73,7 @@ readable, it leaves out three details:
 | `manuscript/prov.typ` | Provides the citation helpers and the prose lint, and leaves a marker for each citation. |
 | `bin/verify-manuscript` | The gate: compares the document's markers with the store. |
 | `rust/src/manifest.rs`, `rust/src/gate/` | The same manifest and gate in Rust, used by `prov-pdf`; `make` uses them with `ENGINE=rust` and `GATE=rust`. |
+| `rust/src/contract.rs`, `known.rs`, `references.rs`, `crate_.rs` | Data contracts, known-answer tests, DOI snapshots and the RO-Crate in Rust, used by `prov-pdf` and by `make ENGINE=rust`. |
 | `bin/verify-facts.jq` | Turns the evaluated document and the manifest into the values the gate needs. |
 | `bin/kat` | Runs the real pipeline on fixtures and compares it with answers worked out separately. |
 | `bin/fetch-references`, `bin/make-bibliography` | Snapshot DOI metadata (needs the network), then build the bibliography from it (offline). |

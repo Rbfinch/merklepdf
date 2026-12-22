@@ -1,9 +1,9 @@
 //! Builds and verifies a project described by `prov.toml`.
 //!
 //! What runs is decided by content, never by file times: each step's action
-//! hash is computed every time, and a stored result is reused. Parts that are
-//! still shell scripts (data contracts, known-answer tests) are called from
-//! here; a stamp records what each one last succeeded on.
+//! hash is computed every time, and a stored result is reused. Data contracts
+//! and known-answer tests make no result to reuse, so a stamp records what each
+//! last succeeded on.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, TryLockError};
@@ -15,13 +15,17 @@ use std::time::Instant;
 
 use crate::action::Output;
 use crate::config::{BIBLIOGRAPHY, Config, FILE, MANIFEST, Problem, Step};
+use crate::contract;
+use crate::crate_;
 use crate::findings::{self, Finding};
 use crate::gate::evaluation::Evaluation;
 use crate::gate::{self, Facts, Settings};
 use crate::json;
+use crate::known::{self, Builder};
 use crate::manifest::{self, save};
 use crate::project::{CAS, DB, FINDINGS, Surroundings, report};
 use crate::put::{self, Context, Failure, Outcome, Request};
+use crate::references::snapshot_of;
 use crate::store::Store;
 
 const LOG: &str = "build/build.log";
@@ -30,13 +34,18 @@ const FACTS: &str = "build/facts.json";
 const KAT: &str = "build/kat.json";
 const REPORT: &str = "build/verify.json";
 const SHELL_REPORT: &str = "build/verify.shell.json";
-const SCRIPT_LIB: &str = "bin/prov-lib.sh";
+/// Folders of a project, besides those that prov.toml names.
+const FOLDERS: [&str; 5] = ["bin", "data", "queries", "plots", "analysis"];
 
 pub const USAGE: &str = "\
 usage: prov-pdf build [OPTION]... [PATH]...   make everything, or only PATH and what it needs
        prov-pdf verify [OPTION]...            build, run the known-answer tests and the full gate
        prov-pdf accept [OPTION]...            verify, then record what the paper now shows as its lock
        prov-pdf list steps|published|metrics  show what prov.toml describes
+       prov-pdf references [--refresh]        ask the DOI registry about new references, or
+                                              with --refresh about all (needs network access)
+       prov-pdf crate [OPTION]... [FOLDER]    build, then package the paper with its lineage
+                                              as an RO-Crate (default: dist/crate)
 
 Run from the project's root, where prov.toml is.
 
@@ -45,6 +54,7 @@ Run from the project's root, where prov.toml is.
   --claim-marks      put a tick after each claim in the paper
   --both             verify: also run the shell version of the gate, and fail
                      unless both give the same report
+  --no-build         crate: package what is there
 ";
 
 #[derive(Debug, Default)]
@@ -53,6 +63,7 @@ struct Options {
     data: Vec<String>,
     claim_marks: bool,
     both: bool,
+    no_build: bool,
     words: Vec<String>,
 }
 
@@ -69,6 +80,7 @@ impl Options {
             match arg.as_str() {
                 "--claim-marks" => options.claim_marks = true,
                 "--both" => options.both = true,
+                "--no-build" => options.no_build = true,
                 a if a == "--data" || a.starts_with("--data=") => {
                     options.data.push(value("--data")?);
                 }
@@ -84,7 +96,7 @@ impl Options {
     }
 }
 
-/// Run `build`, `verify`, `accept` or `list`. Returns the exit code.
+/// Run `build`, `verify`, `accept`, `list` or `crate`. Returns the exit code.
 pub fn main(command: &str, args: &[String]) -> u8 {
     if args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{USAGE}");
@@ -93,6 +105,8 @@ pub fn main(command: &str, args: &[String]) -> u8 {
     let result = Options::parse(args).and_then(|options| match command {
         "list" => list(&options),
         _ if options.both && command != "verify" => Err("--both is for verify".into()),
+        _ if options.no_build && command != "crate" => Err("--no-build is for crate".into()),
+        "crate" => package(&options),
         "verify" | "accept" if !options.words.is_empty() => Err(format!("{command} takes no PATH")),
         "verify" => start(Goal::Verify, &options),
         "accept" => start(Goal::Accept, &options),
@@ -134,6 +148,59 @@ fn list(options: &Options) -> Result<u8, String> {
         _ => return Err("list steps, published or metrics".into()),
     }
     Ok(0)
+}
+
+/// Build, then write the RO-Crate.
+fn package(options: &Options) -> Result<u8, String> {
+    let destination = match options.words.as_slice() {
+        [] => "dist/crate",
+        [destination] => destination,
+        _ => return Err("crate takes one FOLDER".into()),
+    };
+    let (mut db, mut cas) = (PathBuf::from(DB), PathBuf::from(CAS));
+    if options.no_build {
+        (db, cas) = (put::place("PROV_DB", DB), put::place("PROV_CAS", CAS));
+    } else {
+        let build = Options {
+            jobs: options.jobs,
+            data: options.data.clone(),
+            claim_marks: options.claim_marks,
+            ..Options::default()
+        };
+        let code = start(Goal::Build, &build)?;
+        if code != 0 {
+            return Ok(code);
+        }
+    }
+    // The folders with the project's sources. The Makefile lists its own.
+    let folders: Vec<String> = match std::env::var("CRATE_DIRS") {
+        Ok(listed) if !listed.trim().is_empty() => {
+            listed.split_whitespace().map(String::from).collect()
+        }
+        _ => {
+            let mut folders: BTreeSet<String> = FOLDERS.map(String::from).into();
+            folders.extend(["kat", "manuscript", "schema"].map(String::from));
+            if let Ok(config) = Config::load() {
+                folders.extend(named(&config));
+            }
+            folders.into_iter().collect()
+        }
+    };
+    Ok(crate_::main(destination, &folders, &db, &cas))
+}
+
+/// The first part of every path that prov.toml names, other than results.
+fn named(config: &Config) -> BTreeSet<String> {
+    let paper = &config.paper;
+    let steps = config.steps.iter().flat_map(Step::reads);
+    steps
+        .filter(|path| !path.starts_with("build/"))
+        .chain([&paper.source])
+        .chain(&paper.inputs)
+        .chain(&paper.references)
+        .filter_map(|path| path.split('/').next())
+        .map(String::from)
+        .collect()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -583,27 +650,19 @@ impl<'a> Build<'a> {
             .collect()
     }
 
-    /// Run one of the project's scripts, which leaves its own findings.
-    fn script(&self, args: &[&str], extra: &[(&str, &Path)], out: &mut Vec<u8>) -> Done {
-        let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
-        let mut environment = self.environment();
-        environment.extend(extra);
-        match put::execute(&args, None, None, &environment, out)? {
-            (0, _) => Ok(Outcome::Ran),
-            (126 | 127, _) => Err(Failure::Error(format!("could not run {}", args[0]))),
-            (code, _) => Err(Failure::Step(code)),
-        }
-    }
-
     fn dataset(&self, i: usize, store: &mut Store, out: &mut Vec<u8>) -> Done {
         let dataset = &self.config.datasets[i];
         let mut checked = Outcome::Cached;
         if let Some(schema) = &dataset.schema {
-            let files = [schema, &dataset.file, "bin/check-data", SCRIPT_LIB];
-            let stamp = Stamp::new(store).files(files)?.finish();
+            let mut stamp = Stamp::new(store).files([schema.as_str(), &dataset.file])?;
+            stamp.words(&[this_program()?]);
+            let stamp = stamp.finish();
             let name = format!("contract {}", dataset.out.path);
             if !self.stamped(&name, &stamp) {
-                self.script(&["bin/check-data", schema, &dataset.file], &[], out)?;
+                let findings = Some(Path::new(FINDINGS));
+                // It has said what is wrong, and left findings.
+                contract::check(schema, &dataset.file, findings, out)
+                    .map_err(|contract::Reported| Failure::Step(1))?;
                 self.stamp(&name, stamp);
                 checked = Outcome::Ran;
             }
@@ -647,13 +706,10 @@ impl<'a> Build<'a> {
     }
 
     fn bibliography(&self, list: &str, store: &mut Store, out: &mut Vec<u8>) -> Done {
-        let snapshot = Path::new(list)
-            .with_extension("json")
-            .to_string_lossy()
-            .into_owned();
+        let snapshot = snapshot_of(list);
         if !Path::new(&snapshot).is_file() {
             return Err(Failure::Error(format!(
-                "{snapshot} is missing; run 'make references' (needs access to doi.org)"
+                "{snapshot} is missing; run 'prov-pdf references' (needs access to doi.org)"
             )));
         }
         let script = "bin/make-bibliography".to_string();
@@ -748,7 +804,6 @@ impl<'a> Build<'a> {
     }
 
     fn known_answers(&self, store: &mut Store, out: &mut Vec<u8>) -> Done {
-        const FOLDERS: [&str; 5] = ["bin", "data", "queries", "plots", "analysis"];
         let config = self.config;
         // The tests build in a copy of the project, which holds these folders
         // and whatever else prov.toml names.
@@ -759,17 +814,8 @@ impl<'a> Build<'a> {
             .filter(|path| !path.starts_with("build/"))
             .cloned()
             .collect();
-        let paper = &config.paper;
-        let named = reads
-            .iter()
-            .chain([&paper.source])
-            .chain(&paper.inputs)
-            .chain(&paper.references);
-        let extra: BTreeSet<&str> = named
-            .filter_map(|path| path.split('/').next())
-            .filter(|top| !FOLDERS.contains(top))
-            .collect();
-        let extra = PathBuf::from(extra.into_iter().collect::<Vec<_>>().join("\n"));
+        let mut extra = named(config);
+        extra.retain(|top| !FOLDERS.contains(&top.as_str()));
         for dataset in &config.datasets {
             reads.extend([dataset.file.clone()]);
             reads.extend(dataset.schema.clone());
@@ -781,7 +827,7 @@ impl<'a> Build<'a> {
         let stamp = |store: &Store| -> Result<String, Failure> {
             let mut stamp = Stamp::new(store).files(reads.iter().map(String::as_str))?;
             stamp.words(&self.surroundings.tools);
-            stamp.words(&[env!("CARGO_PKG_VERSION")]);
+            stamp.words(&[this_program()?]);
             if Path::new(KAT).is_file() {
                 stamp = stamp.files([KAT])?;
             }
@@ -792,19 +838,25 @@ impl<'a> Build<'a> {
         }
         let program = std::env::current_exe()
             .map_err(|e| Failure::Error(format!("could not find this program: {e}")))?;
-        let jobs = PathBuf::from(self.workers.to_string());
-        let mut environment: Vec<(&str, &Path)> = vec![
-            ("KAT_RUNNER", &program),
-            ("KAT_JOBS", &jobs),
-            ("KAT_COPY", &extra),
-        ];
-        if let Some(dataset) = config.datasets.first() {
-            environment.push(("KAT_DATA", Path::new(&dataset.file)));
-        }
-        let tests = known_answers();
-        let mut args = vec!["bin/kat", "-o", KAT];
-        args.extend(tests.iter().map(String::as_str));
-        self.script(&args, &environment, out)?;
+        let environment = self.environment().into_iter();
+        let settings = known::Settings {
+            report: KAT.into(),
+            tests: known_answers(),
+            builder: Builder::Runner {
+                program,
+                jobs: self.workers,
+            },
+            data: config
+                .datasets
+                .first()
+                .map_or(String::new(), |d| d.file.clone()),
+            copy: extra.into_iter().collect(),
+            environment: environment
+                .map(|(name, value)| (name.to_string(), value.as_os_str().to_owned()))
+                .collect(),
+        };
+        known::run(&settings, Some(Path::new(FINDINGS)), out)
+            .map_err(|known::Reported| Failure::Step(1))?;
         self.stamp("known-answer tests", stamp(store)?);
         Ok(Outcome::Ran)
     }
@@ -814,8 +866,8 @@ impl<'a> Build<'a> {
         stamps.get(name).is_some_and(|s| s == stamp)
     }
 
-    /// Remember what a script succeeded on. Failing to save it only means the
-    /// script runs again next time.
+    /// Remember what a check succeeded on. Failing to save it only means the
+    /// check runs again next time.
     fn stamp(&self, name: &str, stamp: String) {
         let mut stamps = self.stamps.lock().unwrap_or_else(|e| e.into_inner());
         stamps.insert(name.into(), stamp);
@@ -986,7 +1038,17 @@ fn copy(output: &Output) -> Output {
     }
 }
 
-/// A hash over everything a script depends on.
+/// What tells this program from another build of it: a check that passed with
+/// one is repeated with the next.
+fn this_program() -> Result<String, Failure> {
+    let program = std::env::current_exe().and_then(fs::metadata);
+    let (size, time) = program
+        .and_then(|file| Ok((file.len(), file.modified()?)))
+        .map_err(|e| Failure::Error(format!("could not find this program: {e}")))?;
+    Ok(format!("{size} {time:?}"))
+}
+
+/// A hash over everything a check depends on.
 struct Stamp<'s> {
     store: &'s Store,
     text: String,

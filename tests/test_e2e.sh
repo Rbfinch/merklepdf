@@ -77,8 +77,8 @@ ENGINE=${ENGINE:-sh}
 PROV_RS=${PROV_RS:-$src/rust/target/release/prov-pdf}
 export ENGINE PROV_RS
 case $ENGINE in
-  sh) CASPUT=bin/cas-put ;;
-  rust) CASPUT="$PROV_RS put"; [ -x "$PROV_RS" ] || { echo "no Rust program at $PROV_RS" >&2; exit 1; } ;;
+  sh) CASPUT=bin/cas-put CHECK_DATA=bin/check-data ;;
+  rust) CASPUT="$PROV_RS put" CHECK_DATA="$PROV_RS check-data"; [ -x "$PROV_RS" ] || { echo "no Rust program at $PROV_RS" >&2; exit 1; } ;;
   *) echo "ENGINE must be sh or rust" >&2; exit 1 ;;
 esac
 # GATE=rust checks every paper with the Rust gate instead of the script.
@@ -571,19 +571,19 @@ cp data/sample_readings.schema hdr_readings.schema
 expect_fail "a header that differs from the schema fails" "the header is sensor,day,reading; hdr_readings.schema expects sensor,day,value" \
   make all DATA=hdr_readings.csv
 { sed 's/^rows .*/rows    100..200/' data/sample_readings.schema; } > range.schema
-expect_ok "a row-count range passes" bin/check-data range.schema data/sample_readings.csv
+expect_ok "a row-count range passes" $CHECK_DATA range.schema data/sample_readings.csv
 { cat data/sample_readings.schema; printf 'unique sensor day\n'; } > uniq.schema
 expect_fail "a unique key with duplicates fails" "lines 2, 3, 4: duplicate (sensor, day) = ('alpha', '1')" \
-  bin/check-data uniq.schema data/sample_readings.csv
+  $CHECK_DATA uniq.schema data/sample_readings.csv
 # SQLite's import drops extra fields: "3,14" with a decimal comma would be read as 3.
 sed '3s/\.[0-9]*$/,14/' data/sample_readings.csv > uneven.csv
 expect_fail "a row with an extra field fails" "uneven.csv: line 3: has 4 fields; the header has 3" \
-  bin/check-data data/sample_readings.schema uneven.csv
+  $CHECK_DATA data/sample_readings.schema uneven.csv
 sed '3s/,[^,]*$//' data/sample_readings.csv > uneven.csv
 expect_fail "a row with a missing field fails" "uneven.csv: line 3: has 2 fields; the header has 3" \
-  bin/check-data data/sample_readings.schema uneven.csv
+  $CHECK_DATA data/sample_readings.schema uneven.csv
 sed 's/^day .*/day integer 1..x/' data/sample_readings.schema > badrange.schema
-expect_fail "a malformed schema is rejected" "malformed range '1..x'" bin/check-data badrange.schema data/sample_readings.csv
+expect_fail "a malformed schema is rejected" "malformed range '1..x'" $CHECK_DATA badrange.schema data/sample_readings.csv
 run make all
 DEFAULT_PUB="build/data.csv build/fig1.svg build/fig1.tsv build/fig2.svg build/summary_stats.tsv build/sensor_stats.tsv build/references.yml"
 printf 'extra_r\t1.4\t-\tA ratio that must lie in [0, 1]\t[0,1]\n' > lim_metrics.tsv

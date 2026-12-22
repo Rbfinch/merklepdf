@@ -59,3 +59,30 @@ pub fn report(dir: Option<&Path>, file: &str, finding: &Finding) {
         let _ = file.write_all((row.join("\t") + "\n").as_bytes());
     }
 }
+
+/// Show why a script's work stopped, as its shell version does, and leave a
+/// finding of `check`.
+pub fn fail(script: &str, check: &str, message: &str, dir: Option<&Path>, out: &mut dyn Write) {
+    let _ = writeln!(out, "{script}: error: {message}");
+    let message = format!("{script}: {message}");
+    let finding = Finding {
+        check,
+        message: &message,
+        ..Default::default()
+    };
+    report(dir, script, &finding);
+}
+
+/// Split a line as the shell's `read` does with a tab in `IFS`: several tabs
+/// count as one, and the last field takes the rest of the line.
+pub(crate) fn read_fields<const N: usize>(line: &str) -> [&str; N] {
+    let mut rest = line.trim_matches('\t');
+    std::array::from_fn(|i| {
+        let (field, after) = match rest.split_once('\t') {
+            Some((field, after)) if i + 1 < N => (field, after.trim_start_matches('\t')),
+            _ => (rest, ""),
+        };
+        rest = after;
+        field
+    })
+}

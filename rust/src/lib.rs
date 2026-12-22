@@ -11,14 +11,18 @@
 
 pub mod action;
 pub mod config;
+pub mod contract;
+pub mod crate_;
 pub mod findings;
 pub mod gate;
 pub mod json;
+pub mod known;
 pub mod limits;
 pub mod manifest;
 pub mod nearest;
 pub mod project;
 pub mod put;
+pub mod references;
 pub mod runner;
 pub mod store;
 

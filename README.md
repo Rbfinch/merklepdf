@@ -230,6 +230,8 @@ out = { path = "build/fig2.svg", key = "fig2", type = "image/svg+xml" }
 rust/target/release/prov-pdf build      # as make
 rust/target/release/prov-pdf verify     # as make verify; --both also runs the shell gate
 rust/target/release/prov-pdf accept     # as make accept
+rust/target/release/prov-pdf references # as make references
+rust/target/release/prov-pdf crate      # as make crate
 ```
 
 Results are identical and share one store with `make`. Mistakes in the file are
@@ -490,8 +492,9 @@ value   real     0..100
   `LO..HI` is inclusive and either side may be empty (`0..`). A text column
   may list the only values allowed.
 * `unique COL [COL...]`: no two rows share these values.
-* The header must list exactly these columns in this order, and no value
-  may be empty.
+* The header must list exactly these columns in this order, every row must
+  have as many fields as the header, and no value may be empty. A value typed
+  with a decimal comma (`14,72`) is therefore an error, not 14.
 
 Every problem is reported with its CSV line:
 
@@ -757,6 +760,7 @@ What makes `make verify` fast:
 * **Rust engine (optional).** `make ENGINE=rust` runs the steps with the Rust
   version of `cas-put`, which takes about 4 ms per cached step instead of 45.
   It shares the store with the shell version, so switching rebuilds nothing.
+  Data contracts, known-answer tests, references and the RO-Crate use it too.
   `GATE=rust` does the same for the gate (20 ms instead of 218 ms), with an
   identical report.
   Build it first with `cd rust && cargo build --release`; see

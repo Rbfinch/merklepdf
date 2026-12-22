@@ -76,12 +76,20 @@ export ENGINE PROV_RS
 ifeq ($(ENGINE),sh)
 CASPUT := bin/cas-put
 EMIT   := bin/emit-manifest
+CHECK_DATA := bin/check-data
+KAT        := bin/kat
+FETCH_REFS := bin/fetch-references
+CRATE      := bin/build-crate
 else ifeq ($(ENGINE),rust)
 ifeq ($(wildcard $(PROV_RS)),)
 $(error ENGINE=rust needs $(PROV_RS): run 'cd rust && cargo build --release', or set PROV_RS)
 endif
 CASPUT := $(PROV_RS) put
 EMIT   := $(PROV_RS) manifest
+CHECK_DATA := $(PROV_RS) check-data
+KAT        := $(PROV_RS) kat
+FETCH_REFS := $(PROV_RS) references
+CRATE      := $(PROV_RS) crate --no-build
 else
 $(error ENGINE must be sh or rust, not '$(ENGINE)')
 endif
@@ -200,11 +208,11 @@ build/references.yml: $(REFS_TSV) $(wildcard $(REFS_SNAP)) bin/make-bibliography
 endif
 
 references:
-	bin/fetch-references $(REFS_TSV) $(REFS_SNAP)
+	$(FETCH_REFS) $(REFS_TSV) $(REFS_SNAP)
 
 # Re-fetch every DOI: picks up retractions and corrections published since.
 references-refresh:
-	bin/fetch-references -f $(REFS_TSV) $(REFS_SNAP)
+	$(FETCH_REFS) -f $(REFS_TSV) $(REFS_SNAP)
 
 # build/.published records the PUBLISHED and METRICS lists. It is rewritten
 # (at parse time, so `make -q` stays accurate) only when a list changes, for
@@ -250,7 +258,7 @@ KAT_DEPS := $(wildcard kat/*.awk kat/*/* kat/*/files/*) $(STEP_FILES) \
             bin/kat bin/cas-put bin/prov-lib.sh
 # '+': bin/kat runs make itself, and shares this make's job slots.
 build/kat.json: $(KAT_DEPS)
-	+KAT_DATA='$(DATA)' bin/kat -o $@ $(KAT_DIRS)
+	+KAT_DATA='$(DATA)' $(KAT) -o $@ $(KAT_DIRS)
 
 kat: build/kat.json
 
@@ -350,7 +358,7 @@ preview: build/provenance.json
 
 # --- Packaging -----------------------------------------------------------------
 crate: all
-	CRATE_DIRS='$(WATCH_DIRS)' bin/build-crate dist/crate
+	CRATE_DIRS='$(WATCH_DIRS)' $(CRATE) dist/crate
 
 # --- Housekeeping --------------------------------------------------------------
 test:

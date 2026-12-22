@@ -401,8 +401,7 @@ fn skipped_scripts_notice_every_change() {
         &comment("data/sample_readings.schema"),
         &["contract", "kat"],
     );
-    check(&comment("bin/check-data"), &["contract", "kat"]);
-    check(&comment("bin/prov-lib.sh"), &["contract", "kat"]);
+    check(&comment("bin/prov-lib.sh"), &["kat"]);
     // The manifest.
     let manifest = project.bytes(&["build/provenance.json"]);
     check(
@@ -428,8 +427,10 @@ fn skipped_scripts_notice_every_change() {
         project.ran(),
         ["kat", "manifest", "plot:fig1", "typst:html", "typst:pdf"]
     );
-    // The data itself: a row that breaks the contract.
-    project.append("data/sample_readings.csv", "bad,row,here\n");
+    // The data itself: a row that breaks the contract. A field too many counts.
+    project.append("data/sample_readings.csv", "alpha,3,14,72\n");
+    let done = project.prov(&["verify"]);
+    done.says("line 128: has 4 fields; the header has 3");
     assert_eq!(project.prov(&["verify"]).code, 1);
     assert!(
         project
@@ -649,6 +650,8 @@ fn wrong_commands() {
         (&["verify", "build/fig1.svg"], "verify takes no PATH"),
         (&["accept", "build/fig1.svg"], "accept takes no PATH"),
         (&["build", "--both"], "--both is for verify"),
+        (&["build", "--no-build"], "--no-build is for crate"),
+        (&["crate", "a", "b"], "crate takes one FOLDER"),
         (&["list", "all"], "list steps, published or metrics"),
         (&["bulid"], "usage: prov-pdf build"),
     ] {
@@ -773,16 +776,67 @@ fn manifest_and_gate_need_no_jq_sqlite_or_hash_tool() {
     std::fs::remove_file(project.0.join("build/provenance.json")).unwrap();
     let path = std::env::var("PATH").unwrap();
     let path = format!("{}:{path}", project.0.join("traps").display());
-    // The runner puts .toolchain first when there is one; copies have none.
-    let output = project
-        .command(PROGRAM, &["verify"])
-        .env("PATH", path)
-        .output()
-        .unwrap();
-    let text = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{text}");
+    let verify = || {
+        // The runner puts .toolchain first when there is one; copies have none.
+        let output = project
+            .command(PROGRAM, &["verify"])
+            .env("PATH", &path)
+            .output()
+            .unwrap();
+        let text = String::from_utf8(output.stderr).unwrap();
+        assert!(output.status.success(), "{text}");
+        assert!(!text.contains("was used"), "{text}");
+        text
+    };
+    assert!(verify().contains("emit-manifest: wrote"));
+    // The contract and the known-answer tests too. The sample's own steps use
+    // sqlite3, and its oracle is an awk program.
+    for used in ["sqlite3", "awk"] {
+        std::fs::remove_file(project.0.join("traps").join(used)).unwrap();
+    }
+    std::fs::remove_file(project.0.join("build/.runner")).unwrap();
+    let text = verify();
     assert!(
-        text.contains("emit-manifest: wrote") && !text.contains("was used"),
+        text.contains("check-data: ") && text.contains("known-answer checks passed"),
         "{text}"
+    );
+}
+
+#[test]
+#[ignore = "needs the shell version's tools"]
+fn references_and_crate() {
+    let project = Project::new("crate");
+    let done = project.prov(&["references"]).good();
+    done.says("manuscript/references.json unchanged");
+    // It builds first, and describes the same crate as `make crate`.
+    project
+        .prov(&["crate"])
+        .good()
+        .says("build-crate: wrote dist/crate");
+    let metadata = "dist/crate/ro-crate-metadata.json";
+    let made = std::fs::read_to_string(project.0.join(metadata)).unwrap();
+    project.call("make", &["crate"]).good();
+    let shell = std::fs::read_to_string(project.0.join(metadata)).unwrap();
+    // The database holds the times of the builds, and make adds to it.
+    let same = |text: &str| -> Vec<String> {
+        let mut text: serde_json::Value = serde_json::from_str(text).unwrap();
+        for entity in text["@graph"].as_array_mut().unwrap() {
+            if entity["@id"] == "provenance.db" {
+                entity["contentSize"].take();
+            }
+        }
+        serde_json::to_string_pretty(&text)
+            .unwrap()
+            .lines()
+            .map(String::from)
+            .collect()
+    };
+    assert_eq!(same(&made), same(&shell));
+    // A failed build leaves the crate as it was.
+    project.append("data/sample_readings.csv", "alpha,3,14,72\n");
+    assert_eq!(project.prov(&["crate"]).code, 1);
+    assert_eq!(
+        std::fs::read_to_string(project.0.join(metadata)).unwrap(),
+        shell
     );
 }
