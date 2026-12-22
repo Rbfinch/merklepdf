@@ -1,7 +1,7 @@
 //! The provenance store: `provenance.db` and the objects in `.cas/`.
 //!
-//! The shell scripts use the same store, so the schema, the object layout and
-//! the locking rules are shared with `bin/prov-lib.sh`.
+//! `bin/audit` reads the same store without this program, so the schema and the
+//! layout of the objects must not change without a new schema version.
 
 use std::fs::{self, File};
 use std::io::{Read, Write};
@@ -15,10 +15,9 @@ use rusqlite::{
 };
 use sha2::Digest;
 
-/// A copy of `schema/init.sql` (see the tests).
 pub const SCHEMA: &str = include_str!("../schema.sql");
 const VERSION: &str = "5";
-/// How long to wait for another writer, as the shell version does.
+/// How long to wait for another writer.
 const WAIT: Duration = Duration::from_secs(15);
 
 pub struct Store {
@@ -123,7 +122,7 @@ impl Store {
             let found = if found.is_empty() { "?" } else { &found };
             return Err(format!(
                 "{name} uses schema v{found}, this version needs v{VERSION}; \
-                 rebuild it with 'make distclean all'"
+                 remove it and .cas, and run 'prov-pdf build'"
             ));
         }
         let algorithm = choose_algorithm(&conn, &name.to_string())?;

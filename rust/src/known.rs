@@ -35,12 +35,10 @@ use crate::runner;
 const NAME: &str = "kat";
 const ORACLE: &str = "kat/oracle.awk";
 /// What every copy holds, when the project has it.
-const COPIED: [&str; 9] = [
-    "Makefile",
+const COPIED: [&str; 7] = [
     "prov.toml",
     "toolchain.lock",
     "bin",
-    "schema",
     "data",
     "queries",
     "plots",

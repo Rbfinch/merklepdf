@@ -197,7 +197,7 @@
       },
       "schema": "prov-pdf/manifest-v1"
     },
-    "messages": "emit-manifest: wrote build/case.json (dag_root 4248fcffd813, 8 artifacts, 8 metrics)\n",
+    "messages": "manifest: wrote build/case.json (dag_root 4248fcffd813, 8 artifacts, 8 metrics)\n",
     "metrics": [
       "[\"all.of_it\",\"4\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"m/s\",\"it's \\\"quoted\\\" \\\\ back\\\\n é € 😀 %s $HOME `x`\",\"int >=0 [0,5]\"]",
       "[\"control\",\"6\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"\u007f\\b\",\"form\\ffeed\",null]",
@@ -326,7 +326,7 @@
       },
       "schema": "prov-pdf/manifest-v1"
     },
-    "messages": "emit-manifest: wrote build/case.json (dag_root 14427ed007bc, 2 artifacts, 8 metrics)\n",
+    "messages": "manifest: wrote build/case.json (dag_root 14427ed007bc, 2 artifacts, 8 metrics)\n",
     "metrics": [
       "[\"all.of_it\",\"4\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"m/s\",\"it's \\\"quoted\\\" \\\\ back\\\\n é € 😀 %s $HOME `x`\",\"int >=0 [0,5]\"]",
       "[\"control\",\"6\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"\u007f\\b\",\"form\\ffeed\",null]",

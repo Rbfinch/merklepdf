@@ -1,7 +1,9 @@
-//! `cas-put`: run a build step as a content-addressed, recorded action.
+//! Runs a build step as a content-addressed, recorded action.
 //!
-//! The same options, records, messages and exit codes as `bin/cas-put`, whose
-//! results it can reuse and which can reuse its own.
+//! The command runs from the current directory with `LC_ALL=C` and `TZ=UTC`.
+//! The action hash uses the arguments as written, with placeholders and not
+//! temporary paths. When the command fails, or leaves an output unwritten,
+//! nothing is published: the failed execution is recorded with its exit code.
 
 use std::fs::File;
 use std::io::{Read, Write};
@@ -16,7 +18,7 @@ use crate::findings::{self, Finding};
 use crate::store::Store;
 
 pub const USAGE: &str = "\
-cas-put: run a build step as a content-addressed, provenance-logged action.
+put: run a build step as a content-addressed, provenance-logged action.
 
 Usage:
   put -o OUT [-k KEY] [-m TYPE] [-o OUT [-k KEY] [-m TYPE]]... -s STEP
@@ -172,18 +174,18 @@ pub fn main(args: &[String]) -> u8 {
                 eprint!("{USAGE}");
                 return 0;
             }
-            eprint!("cas-put: {message}\n{USAGE}");
+            eprint!("put: {message}\n{USAGE}");
             2
         }
         Err(Failure::Error(message)) => {
-            eprintln!("cas-put: error: {message}");
-            let message = format!("cas-put: {message}");
+            eprintln!("put: error: {message}");
+            let message = format!("put: {message}");
             let finding = Finding {
                 check: "build",
                 message: &message,
                 ..Default::default()
             };
-            findings::report(findings::directory().as_deref(), "cas-put", &finding);
+            findings::report(findings::directory().as_deref(), "put", &finding);
             1
         }
         Err(Failure::Step(code)) => u8::try_from(code).unwrap_or(1),
@@ -249,7 +251,7 @@ fn register(
     set_ref(&tx, output, &hash, None).map_err(sql)?;
     tx.commit().map_err(sql)?;
     link(store, output, &hash)?;
-    let _ = writeln!(out, "cas-put: dataset {} -> {}", output.path, short(&hash));
+    let _ = writeln!(out, "put: dataset {} -> {}", output.path, short(&hash));
     Ok(if before == Some(hash) {
         Outcome::Cached
     } else {
@@ -283,7 +285,7 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
         for (output, hash) in outputs.iter().zip(&cached) {
             link(store, output, hash)?;
         }
-        let _ = writeln!(context.out, "cas-put: {label} cached -> {paths}");
+        let _ = writeln!(context.out, "put: {label} cached -> {paths}");
         return Ok(Outcome::Cached);
     }
 
@@ -363,7 +365,7 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
         let failed = format!("failed ({why}); nothing published for {paths}");
         let _ = writeln!(
             context.out,
-            "cas-put: {label} FAILED ({why}); nothing published for {paths}"
+            "put: {label} FAILED ({why}); nothing published for {paths}"
         );
         let finding = Finding {
             check: "step",
@@ -374,7 +376,7 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
             detail: &last_lines(&errors, 20),
             hint: "",
         };
-        findings::report(context.findings.as_deref(), "cas-put", &finding);
+        findings::report(context.findings.as_deref(), "put", &finding);
         return Err(Failure::Step(code));
     }
     for (output, (hash, _)) in outputs.iter().zip(&stored) {
@@ -383,7 +385,7 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
     for (output, (hash, _)) in outputs.iter().zip(&stored) {
         let _ = writeln!(
             context.out,
-            "cas-put: {label} -> {} ({})",
+            "put: {label} -> {} ({})",
             output.path,
             short(hash)
         );
@@ -513,7 +515,7 @@ pub(crate) fn execute(
         Err(e) if e.raw_os_error() == Some(NOT_A_PROGRAM) => (126, e.to_string()),
         Err(e) => return Err(doing(&what)(e)),
     };
-    let message = format!("cas-put: {}: {reason}\n", args[0]);
+    let message = format!("put: {}: {reason}\n", args[0]);
     let _ = out.write_all(message.as_bytes());
     Ok((code, message.into_bytes()))
 }

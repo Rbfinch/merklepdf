@@ -1,7 +1,7 @@
 //! `prov-pdf put`: everything it leaves behind.
 //!
 //! Each case must give the saved answers (see `common::Answers`), which
-//! `bin/cas-put` gave: the messages, the exit codes and everything in the
+//! `bin/put` gave: the messages, the exit codes and everything in the
 //! store except times. Then the same steps must all be found in the store.
 
 mod common;
@@ -105,7 +105,7 @@ impl Dir {
             })
             .collect();
         all.insert("links".into(), links);
-        let findings = std::fs::read_to_string(self.0.join("findings/cas-put.tsv"));
+        let findings = std::fs::read_to_string(self.0.join("findings/put.tsv"));
         all.insert(
             "findings".into(),
             findings

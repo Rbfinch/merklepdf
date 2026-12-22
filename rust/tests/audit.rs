@@ -776,15 +776,7 @@ fn few_tools_and_a_read_only_crate() {
 #[test]
 fn it_is_independent() {
     let text = std::fs::read_to_string(project().join("bin/audit")).unwrap();
-    for word in [
-        "prov-lib",
-        "v_lineage",
-        "v_roots",
-        "v_upstream",
-        "prov-pdf",
-        "bin/cas-put",
-        "jq ",
-    ] {
+    for word in ["v_lineage", "v_roots", "v_upstream", "prov-pdf", "jq "] {
         assert!(!text.contains(word), "bin/audit uses {word}");
     }
     assert!(text.lines().count() <= 320);

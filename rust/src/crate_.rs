@@ -1,5 +1,7 @@
-//! Packages the paper with its full lineage as an RO-Crate 1.1. The same files
-//! as `bin/build-crate` writes, whose header describes them.
+//! Packages the paper with its full lineage as an RO-Crate 1.1: the paper, the
+//! manifest, the store's database, the pipeline's sources, each object in the
+//! lineage and the text behind each action hash, as `cas/HASH`. Its metadata
+//! lists each step as a `CreateAction` of schema.org.
 //!
 //! The crate is made in a folder beside its destination, and takes its place
 //! when it is complete.
@@ -18,7 +20,7 @@ use crate::json;
 use crate::known::copy_all;
 use crate::store::Store;
 
-const NAME: &str = "build-crate";
+const NAME: &str = "crate";
 const METADATA: &str = "ro-crate-metadata.json";
 const PDF: &str = "build/paper.pdf";
 const HTML: &str = "build/paper.html";
@@ -77,11 +79,11 @@ pub fn build(
     out: &mut dyn Write,
 ) -> Result<(), String> {
     if !db.is_file() {
-        return Err("no provenance store; run 'make' first".into());
+        return Err("no provenance store; run 'prov-pdf build' first".into());
     }
     for file in [PDF, HTML, MANIFEST] {
         if !Path::new(file).exists() {
-            return Err(format!("missing {file}; run 'make' first"));
+            return Err(format!("missing {file}; run 'prov-pdf build' first"));
         }
     }
     let store = Store::open_at(db, cas)?;
@@ -150,7 +152,7 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
     }
     let mut sources = Vec::new();
     for (file, name) in [
-        ("Makefile", "Build orchestration"),
+        ("Makefile", "Short names for the commands of prov-pdf"),
         (
             "toolchain.lock",
             "Pinned typst/gnuplot/font versions and checksums",
@@ -310,8 +312,7 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
 
 fn describe(folder: &str) -> String {
     match folder {
-        "bin" => "Pipeline scripts (POSIX sh)",
-        "schema" => "SQLite schema",
+        "bin" => "Scripts to check this crate and to install the tools (POSIX sh)",
         "data" => "Raw input data",
         "queries" => "SQL extraction queries",
         "plots" => "Plot scripts",

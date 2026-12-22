@@ -15,7 +15,7 @@
   ],
   "messages": [
     [
-      "cas-put: t:a [7c6b1ea6760d] -> a (a69a9cf853b3)"
+      "put: t:a [7c6b1ea6760d] -> a (a69a9cf853b3)"
     ]
   ],
   "meta": [

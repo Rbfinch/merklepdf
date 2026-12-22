@@ -1,6 +1,6 @@
 //! `prov-pdf bibliography`: the result, the messages, the findings and the
 //! exit code are the saved answers (see `common::Answers`), which
-//! `bin/make-bibliography` gave.
+//! `bin/bibliography` gave.
 
 mod common;
 
@@ -22,7 +22,7 @@ impl Folder {
     }
 
     fn run(&self) -> Outcome {
-        let found = self.0.join("found/make-bibliography.tsv");
+        let found = self.0.join("found/bibliography.tsv");
         let _ = std::fs::remove_file(&found);
         let output = Command::new(PROGRAM)
             .args(["bibliography", "r.tsv", "r.json"])

@@ -1,4 +1,4 @@
-# Contract for data/sample_readings.csv, checked by bin/check-data before the
+# Contract for data/sample_readings.csv, checked by prov-pdf before the
 # dataset is registered. Change it deliberately, in review, when the data
 # legitimately changes shape.
 rows    126

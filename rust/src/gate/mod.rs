@@ -1,9 +1,39 @@
 //! The gate: decides whether a paper is verified.
 //!
-//! The same checks, messages, report and exit code as `bin/verify-manuscript`,
-//! whose header describes each check and setting. The checks work on plain
-//! data (the document's facts, the manifest and the store), so they need no
-//! Typst library.
+//! The checks work on plain data (the document's facts, the manifest and the
+//! store), so they need no Typst library. A paper is verified when:
+//!
+//! 1. every cited hash is a known artifact in the store;
+//! 2. every cited artifact that is not a dataset was made by a step that
+//!    succeeded, and no step upstream of it failed;
+//! 3. every citation is the current one for its key, and the dataset root it
+//!    claims is the recorded one;
+//! 4. every cited object still has the hash it is named after;
+//! 5. all citations come from one dataset, or from those the paper names with
+//!    `#allow-datasets`. The same bytes can come from several datasets, so a
+//!    citation may have several roots;
+//! 6. every image figure is a cited artifact;
+//! 7. every `#claim()` is true;
+//! 8. no number, number word, comparison or file path in the text goes around
+//!    the helpers (`PROV_LINT`);
+//! 9. the bibliography is the generated one, no cited work is retracted
+//!    (`PROV_RETRACTED`), and works without a DOI are counted
+//!    (`PROV_UNVERIFIED_REFS`). `PROV_REFS_SNAP` names the snapshot;
+//! 10. the known-answer tests passed and cover every cited metric (`PROV_KAT`;
+//!     `KAT_REPORT` names their report);
+//! 11. what the paper shows is what its results lock says (`PROV_LOCK`;
+//!     `PROV_LOCK_FILE` names the lock). `require` also fails without a lock,
+//!     and `update` writes it when every other check passes;
+//! 12. the scripts named in the Methods text are the ones that ran, and have not
+//!     changed since;
+//! 13. every metric is within its declared limits;
+//! 14. Typst gave no warnings, images have alt text, figures and tables are
+//!     referred to, and the PDF (`PROV_PDF`) has its fonts embedded
+//!     (`PROV_HYGIENE`).
+//!
+//! A setting is `error`, `warn` or `off`. Findings of the steps that ran before
+//! the gate (`--findings`, `--build-log`) join the report. When the build
+//! failed they are all it holds, since the paper cannot be checked then.
 
 pub mod evaluation;
 pub mod report;
@@ -54,7 +84,7 @@ pub struct Settings {
 }
 
 impl Settings {
-    /// The settings in the environment, as the shell version reads them.
+    /// The settings in the environment.
     pub fn from_environment(document: &str) -> Result<Self, String> {
         let policy = |name: &str, default: &str, allowed: &[&str], listed: &str| {
             let value = place(name, default).to_string_lossy().into_owned();
@@ -141,7 +171,7 @@ pub fn main(args: &[String]) -> u8 {
     match command(args) {
         Ok(ok) => u8::from(!ok),
         Err(message) => {
-            eprintln!("verify-manuscript: error: {message}");
+            eprintln!("gate: error: {message}");
             1
         }
     }
@@ -262,7 +292,10 @@ fn check(settings: &Settings, facts: Facts, report: &mut Report) -> Result<Optio
     ] {
         if !path.is_file() {
             let path = path.display();
-            return report.stop("setup", format!("no {what} at {path}; run 'make' first"));
+            return report.stop(
+                "setup",
+                format!("no {what} at {path}; run 'prov-pdf build' first"),
+            );
         }
     }
     let store = match Store::open_at(&settings.db, &settings.cas) {
@@ -351,7 +384,7 @@ impl Gate<'_, '_> {
             .map_or(String::new(), u64::to_string)
     }
 
-    /// Run every check, in the order the shell version reports them. Returns
+    /// Run every check, in the order they are reported. Returns
     /// the line for a verified paper.
     fn checks(&mut self, evaluation: &Evaluation) -> Result<String, Stop> {
         let facts = self.facts;

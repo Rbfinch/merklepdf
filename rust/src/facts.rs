@@ -1,7 +1,7 @@
 //! What the checks need to know about the document.
 //!
-//! `gate/facts.typ` is the same Typst expression that `bin/verify-manuscript`
-//! passes to `typst eval`. Here it runs against the document that was already
+//! `gate/facts.typ` is the Typst expression that the gate passes to
+//! `typst eval`. Here it runs against the document that was already
 //! laid out for the PDF, so no second layout is needed.
 
 use typst::World;

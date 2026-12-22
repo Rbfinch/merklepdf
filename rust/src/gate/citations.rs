@@ -44,7 +44,7 @@ pub fn check(gate: &mut Gate) -> Result<Datasets, Stop> {
     // kind, its successful producing executions, failed executions upstream,
     // the current hash of the path its ref names, and its dataset roots.
     let quoted = |text: &str| {
-        // An empty field is shown as '-', as the shell version does.
+        // An empty field is shown as '-'.
         let text = if text.is_empty() { "-" } else { text };
         format!("'{}'", text.replace('\'', "''"))
     };
@@ -277,7 +277,7 @@ fn unknown(key: &str, known: &[String]) -> Finding {
     let guess = near.map_or(String::new(), |n| format!("; did you mean '{n}'?"));
     let hint = match near {
         Some(near) => format!("replace '{key}' with '{near}'"),
-        None => "use a dataset key registered with cas-put -r -k".into(),
+        None => "use a dataset key registered in prov.toml".into(),
     };
     let message =
         format!("#allow-datasets: '{key}' is not a registered dataset{guess}; known: {names}");

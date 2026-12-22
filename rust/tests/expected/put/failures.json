@@ -14,12 +14,12 @@
   "findings": [
     "error\tstep\tt:three\t\tstep t:three failed (exit code 3); nothing published for a\texit code 0\texit code 3\tline 10 tab\u001eline 11 tab\u001eline 12 tab\u001eline 13 tab\u001eline 14 tab\u001eline 15 tab\u001eline 16 tab\u001eline 17 tab\u001eline 18 tab\u001eline 19 tab\u001eline 20 tab\u001eline 21 tab\u001eline 22 tab\u001eline 23 tab\u001eline 24 tab\u001eline 25 tab\u001eline 26 tab\u001eline 27 tab\u001eline 28 tab\u001eline 29 tab\t",
     "error\tstep\tt:three\t\tstep t:three failed (exit code 4); nothing published for a.x\texit code 0\texit code 4\tout\t",
-    "error\tstep\tt:unknown\t\tstep t:unknown failed (exit code 127); nothing published for a\texit code 0\texit code 127\tcas-put: no-such-command: not found\t",
+    "error\tstep\tt:unknown\t\tstep t:unknown failed (exit code 127); nothing published for a\texit code 0\texit code 127\tput: no-such-command: not found\t",
     "error\tstep\tt:signal\t\tstep t:signal failed (exit code 137); nothing published for a\texit code 0\texit code 137\t\t",
-    "error\tbuild\t\t\tcas-put: input not found: missing\t\t\t\t",
-    "error\tbuild\t\t\tcas-put: dataset not found: missing\t\t\t\t",
-    "error\tbuild\t\t\tcas-put: -k must follow the -o it names\t\t\t\t",
-    "error\tbuild\t\t\tcas-put: -m must follow the -o it describes\t\t\t\t"
+    "error\tbuild\t\t\tput: input not found: missing\t\t\t\t",
+    "error\tbuild\t\t\tput: dataset not found: missing\t\t\t\t",
+    "error\tbuild\t\t\tput: -k must follow the -o it names\t\t\t\t",
+    "error\tbuild\t\t\tput: -m must follow the -o it describes\t\t\t\t"
   ],
   "links": [],
   "messages": [
@@ -54,30 +54,30 @@
       "line 27\ttab",
       "line 28\ttab",
       "line 29\ttab",
-      "cas-put: t:three [700f8db4a307] FAILED (exit code 3); nothing published for a"
+      "put: t:three [700f8db4a307] FAILED (exit code 3); nothing published for a"
     ],
     [
       "out",
-      "cas-put: t:three [60f1b31a86a6] FAILED (exit code 4); nothing published for a.x"
+      "put: t:three [60f1b31a86a6] FAILED (exit code 4); nothing published for a.x"
     ],
     [
-      "cas-put: no-such-command: not found",
-      "cas-put: t:unknown [45a235ce3c15] FAILED (exit code 127); nothing published for a"
+      "put: no-such-command: not found",
+      "put: t:unknown [45a235ce3c15] FAILED (exit code 127); nothing published for a"
     ],
     [
-      "cas-put: t:signal [8536d09bce8a] FAILED (exit code 137); nothing published for a"
+      "put: t:signal [8536d09bce8a] FAILED (exit code 137); nothing published for a"
     ],
     [
-      "cas-put: error: input not found: missing"
+      "put: error: input not found: missing"
     ],
     [
-      "cas-put: error: dataset not found: missing"
+      "put: error: dataset not found: missing"
     ],
     [
-      "cas-put: error: -k must follow the -o it names"
+      "put: error: -k must follow the -o it names"
     ],
     [
-      "cas-put: error: -m must follow the -o it describes"
+      "put: error: -m must follow the -o it describes"
     ]
   ],
   "meta": [

@@ -17,13 +17,13 @@
   ],
   "messages": [
     [
-      "cas-put: t:a [25b6b528bd17] -> a (50fbbcd46eb5)"
+      "put: t:a [25b6b528bd17] -> a (50fbbcd46eb5)"
     ],
     [
-      "cas-put: dataset d.csv -> a69a9cf853b3"
+      "put: dataset d.csv -> a69a9cf853b3"
     ],
     [
-      "cas-put: t:a [25b6b528bd17] cached -> a"
+      "put: t:a [25b6b528bd17] cached -> a"
     ]
   ],
   "meta": [

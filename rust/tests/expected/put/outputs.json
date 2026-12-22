@@ -23,8 +23,8 @@
   ],
   "findings": [
     "error\tstep\tt:unwritten\t\tstep t:unwritten failed (command succeeded but did not write {out2} (u2)); nothing published for u1 u2\texit code 0\tcommand succeeded but did not write {out2} (u2)\t\t",
-    "error\tbuild\t\t\tcas-put: placeholder {out2} has no matching -o (1 declared)\t\t\t\t",
-    "error\tbuild\t\t\tcas-put: a step with 2 outputs must write them through {out1}..{out2} placeholders\t\t\t\t"
+    "error\tbuild\t\t\tput: placeholder {out2} has no matching -o (1 declared)\t\t\t\t",
+    "error\tbuild\t\t\tput: a step with 2 outputs must write them through {out1}..{out2} placeholders\t\t\t\t"
   ],
   "links": [
     "a.svg -> .cas/objects/d3/d33fb48ab5adff269ae172b29a6913ff04f6f266207a7a8e976f2ecd571d4492",
@@ -36,28 +36,28 @@
   ],
   "messages": [
     [
-      "cas-put: t:p [cb72199a483b] -> p.svg (a69a9cf853b3)"
+      "put: t:p [cb72199a483b] -> p.svg (a69a9cf853b3)"
     ],
     [
       "to-stderr",
-      "cas-put: t:two [c2b023808661] -> a.svg (d33fb48ab5ad)",
-      "cas-put: t:two [c2b023808661] -> b (dc770fff53f5)"
+      "put: t:two [c2b023808661] -> a.svg (d33fb48ab5ad)",
+      "put: t:two [c2b023808661] -> b (dc770fff53f5)"
     ],
     [
-      "cas-put: t:equal [9a75f2c5760b] -> e1 (44c77418e275)",
-      "cas-put: t:equal [9a75f2c5760b] -> e2 (44c77418e275)"
+      "put: t:equal [9a75f2c5760b] -> e1 (44c77418e275)",
+      "put: t:equal [9a75f2c5760b] -> e2 (44c77418e275)"
     ],
     [
-      "cas-put: t:text [02a27c225a7d] -> text (ce28fe3982a3)"
+      "put: t:text [02a27c225a7d] -> text (ce28fe3982a3)"
     ],
     [
-      "cas-put: t:unwritten [2a7ed1488e0a] FAILED (command succeeded but did not write {out2} (u2)); nothing published for u1 u2"
+      "put: t:unwritten [2a7ed1488e0a] FAILED (command succeeded but did not write {out2} (u2)); nothing published for u1 u2"
     ],
     [
-      "cas-put: error: placeholder {out2} has no matching -o (1 declared)"
+      "put: error: placeholder {out2} has no matching -o (1 declared)"
     ],
     [
-      "cas-put: error: a step with 2 outputs must write them through {out1}..{out2} placeholders"
+      "put: error: a step with 2 outputs must write them through {out1}..{out2} placeholders"
     ]
   ],
   "meta": [

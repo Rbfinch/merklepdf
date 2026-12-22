@@ -35,7 +35,7 @@
     "C9A809F256487C143DAFA9AB128D30899FDCC48CBCF2D9879B23B95A790E7613|t:glob|cat|cat ./*|0|658325B1F32C8396999AE42CB87C35F3ED342E89C125CC5D2FA194E772DA0EB8"
   ],
   "findings": [
-    "error\tbuild\t\t\tcas-put: -k must follow the -o it names\t\t\t\t"
+    "error\tbuild\t\t\tput: -k must follow the -o it names\t\t\t\t"
   ],
   "links": [
     "1 -> .cas/objects/d6/d63bd9a826af91c1fea371965a64e11ee20f13e46b5f52c59901136605b3a487",
@@ -48,28 +48,28 @@
   ],
   "messages": [
     [
-      "cas-put: t:order [ac304e19f6d9] -> 1 (d63bd9a826af)"
+      "put: t:order [ac304e19f6d9] -> 1 (d63bd9a826af)"
     ],
     [
-      "cas-put: t'quote [aff334d922bf] -> o'1.txt (e67a9c453625)"
+      "put: t'quote [aff334d922bf] -> o'1.txt (e67a9c453625)"
     ],
     [
-      "cas-put: t:space [b5bde3d68b20] -> sp ace/x y.txt (f250a9fd462f)"
+      "put: t:space [b5bde3d68b20] -> sp ace/x y.txt (f250a9fd462f)"
     ],
     [
-      "cas-put: t:glob [c9a809f25648] -> 2 (658325b1f32c)"
+      "put: t:glob [c9a809f25648] -> 2 (658325b1f32c)"
     ],
     [
-      "cas-put: t:params [869461eccb1c] -> 3 (d63bd9a826af)"
+      "put: t:params [869461eccb1c] -> 3 (d63bd9a826af)"
     ],
     [
-      "cas-put: t:lines [62df6f87c864] -> 4 (e1220d74c517)"
+      "put: t:lines [62df6f87c864] -> 4 (e1220d74c517)"
     ],
     [
-      "cas-put: error: -k must follow the -o it names"
+      "put: error: -k must follow the -o it names"
     ],
     [
-      "cas-put: dataset 5 -> d63bd9a826af"
+      "put: dataset 5 -> d63bd9a826af"
     ]
   ],
   "meta": [

@@ -1,5 +1,5 @@
-# Results lock for manuscript/paper.typ: what the paper shows. Written by "make accept";
-# "make verify" fails when the paper no longer matches it.
+# Results lock for manuscript/paper.typ: what the paper shows. Written by "prov-pdf accept";
+# "prov-pdf verify" fails when the paper no longer matches it.
 # kind	key	value
 claim	range_gamma > range_alpha and range_gamma > range_beta	holds
 claim	slope_alpha > 0 and slope_beta > 0 and slope_gamma > 0	holds

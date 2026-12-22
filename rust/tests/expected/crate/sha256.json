@@ -3,29 +3,19 @@
     "files": [
       "100644 Makefile a copy",
       "100755 bin/audit a copy",
-      "100755 bin/build-crate a copy",
-      "100755 bin/cas-put a copy",
-      "100755 bin/check-data a copy",
-      "100755 bin/emit-manifest a copy",
-      "100755 bin/fetch-references a copy",
-      "100755 bin/kat a copy",
-      "100755 bin/make-bibliography a copy",
-      "100644 bin/prov-lib.sh a copy",
       "100755 bin/toolchain a copy",
-      "100644 bin/verify-facts.jq a copy",
-      "100755 bin/verify-manuscript a copy",
       "100644 cas/0742031e6826f97c030f3977efa2a309f70be1fd7111da94fc1d9b699f79b0c9 a copy",
+      "100644 cas/<action of build/paper.pdf> a copy",
       "100644 cas/<action of build/references.yml> a copy",
       "100644 cas/37f012112c85d69e19a8c255b2647cdade1ca645ee8cf62c21def10b7e954d37 a copy",
       "100644 cas/<build/fig1.svg> a copy",
       "100644 cas/49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca a copy",
+      "100644 cas/52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5 a copy",
       "100644 cas/<build/fig1.tsv> a copy",
-      "100644 cas/612145dac2484604bb96f7d5cbbb3e0497b637b3f649d3c6abab59f629bf7ab7 a copy",
       "100644 cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8 a copy",
-      "100644 cas/<action of build/paper.html> a copy",
       "100644 cas/<action of build/fig2.svg> a copy",
       "100644 cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863 a copy",
-      "100644 cas/895a537a1739f427176d4eb18fd057fe11711c948889b01714e0d0f7a1f48707 a copy",
+      "100644 cas/<action of build/paper.html> a copy",
       "100644 cas/<build/sensor_stats.tsv> a copy",
       "100644 cas/<action of build/summary_stats.tsv> a copy",
       "100644 cas/a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016 a copy",
@@ -33,9 +23,9 @@
       "100644 cas/b4acb8f9953e8e8e44797c4dda49d86426d2db6805f08978ab60b0b49dd50765 a copy",
       "100644 cas/b4b76a7e56499314f1c8a286b96c639a5f9dea6795b118c1e2a41910f93ac708 a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
-      "100644 cas/<action of build/paper.pdf> a copy",
       "100644 cas/<build/references.yml> a copy",
       "100644 cas/e3e8ddf0a36616c0c5fe30301c42b7602d33a3362cfbf2f9eabe2d764cc403de a copy",
+      "100644 cas/e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71 a copy",
       "100644 cas/<action of build/sensor_stats.tsv> a copy",
       "100644 cas/<build/fig2.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
@@ -64,10 +54,9 @@
       "100644 queries/sensor_stats.sql a copy",
       "100644 queries/summary_stats.sql a copy",
       "100644 ro-crate-metadata.json the metadata",
-      "100644 schema/init.sql a copy",
       "100644 toolchain.lock a copy"
     ],
-    "messages": "build-crate: wrote TO (8 actions, 20 artifacts)\n",
+    "messages": "crate: wrote TO (8 actions, 20 artifacts)\n",
     "metadata": {
       "@context": "https://w3id.org/ro/crate/1.1/context",
       "@graph": [
@@ -127,9 +116,6 @@
               "@id": "queries/"
             },
             {
-              "@id": "schema/"
-            },
-            {
               "@id": "cas/0742031e6826f97c030f3977efa2a309f70be1fd7111da94fc1d9b699f79b0c9"
             },
             {
@@ -142,19 +128,16 @@
               "@id": "cas/49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca"
             },
             {
-              "@id": "cas/<build/fig1.tsv>"
+              "@id": "cas/52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5"
             },
             {
-              "@id": "cas/612145dac2484604bb96f7d5cbbb3e0497b637b3f649d3c6abab59f629bf7ab7"
+              "@id": "cas/<build/fig1.tsv>"
             },
             {
               "@id": "cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8"
             },
             {
               "@id": "cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863"
-            },
-            {
-              "@id": "cas/895a537a1739f427176d4eb18fd057fe11711c948889b01714e0d0f7a1f48707"
             },
             {
               "@id": "cas/<build/sensor_stats.tsv>"
@@ -176,6 +159,9 @@
             },
             {
               "@id": "cas/e3e8ddf0a36616c0c5fe30301c42b7602d33a3362cfbf2f9eabe2d764cc403de"
+            },
+            {
+              "@id": "cas/e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71"
             },
             {
               "@id": "cas/<build/fig2.svg>"
@@ -269,7 +255,7 @@
         {
           "@id": "Makefile",
           "@type": "File",
-          "name": "Build orchestration"
+          "name": "Short names for the commands of prov-pdf"
         },
         {
           "@id": "toolchain.lock",
@@ -284,7 +270,7 @@
         {
           "@id": "bin/",
           "@type": "Dataset",
-          "name": "Pipeline scripts (POSIX sh)"
+          "name": "Scripts to check this crate and to install the tools (POSIX sh)"
         },
         {
           "@id": "data/",
@@ -310,11 +296,6 @@
           "@id": "queries/",
           "@type": "Dataset",
           "name": "SQL extraction queries"
-        },
-        {
-          "@id": "schema/",
-          "@type": "Dataset",
-          "name": "SQLite schema"
         },
         {
           "@id": "cas/0742031e6826f97c030f3977efa2a309f70be1fd7111da94fc1d9b699f79b0c9",
@@ -353,6 +334,15 @@
           "name": "plots/fig2.gp"
         },
         {
+          "@id": "cas/52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "27299",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5",
+          "name": "manuscript/prov.typ"
+        },
+        {
           "@id": "cas/<build/fig1.tsv>",
           "@type": "File",
           "additionalType": "derived",
@@ -360,15 +350,6 @@
           "encodingFormat": "text/tab-separated-values",
           "identifier": "sha256:<build/fig1.tsv>",
           "name": "build/fig1.tsv"
-        },
-        {
-          "@id": "cas/612145dac2484604bb96f7d5cbbb3e0497b637b3f649d3c6abab59f629bf7ab7",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "5268",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:612145dac2484604bb96f7d5cbbb3e0497b637b3f649d3c6abab59f629bf7ab7",
-          "name": "manuscript/paper.typ"
         },
         {
           "@id": "cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8",
@@ -387,15 +368,6 @@
           "encodingFormat": "text/csv",
           "identifier": "sha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863",
           "name": "build/data.csv"
-        },
-        {
-          "@id": "cas/895a537a1739f427176d4eb18fd057fe11711c948889b01714e0d0f7a1f48707",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "27394",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:895a537a1739f427176d4eb18fd057fe11711c948889b01714e0d0f7a1f48707",
-          "name": "manuscript/prov.typ"
         },
         {
           "@id": "cas/<build/sensor_stats.tsv>",
@@ -459,6 +431,15 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "sha256:e3e8ddf0a36616c0c5fe30301c42b7602d33a3362cfbf2f9eabe2d764cc403de",
           "name": "manuscript/style.css"
+        },
+        {
+          "@id": "cas/e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "5259",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71",
+          "name": "manuscript/paper.typ"
         },
         {
           "@id": "cas/<build/fig2.svg>",
@@ -836,10 +817,10 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/612145dac2484604bb96f7d5cbbb3e0497b637b3f649d3c6abab59f629bf7ab7"
+              "@id": "cas/e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71"
             },
             {
-              "@id": "cas/895a537a1739f427176d4eb18fd057fe11711c948889b01714e0d0f7a1f48707"
+              "@id": "cas/52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5"
             },
             {
               "@id": "cas/e3e8ddf0a36616c0c5fe30301c42b7602d33a3362cfbf2f9eabe2d764cc403de"
@@ -904,10 +885,10 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/612145dac2484604bb96f7d5cbbb3e0497b637b3f649d3c6abab59f629bf7ab7"
+              "@id": "cas/e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71"
             },
             {
-              "@id": "cas/895a537a1739f427176d4eb18fd057fe11711c948889b01714e0d0f7a1f48707"
+              "@id": "cas/52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5"
             },
             {
               "@id": "cas/e3e8ddf0a36616c0c5fe30301c42b7602d33a3362cfbf2f9eabe2d764cc403de"

@@ -1,9 +1,23 @@
 //! Checks a CSV dataset against its contract, before it enters the pipeline.
-//! The same work as `bin/check-data`, whose header describes the contract.
+//! Data that breaks its contract never reaches a step, so no figure or value
+//! can come from it.
 //!
-//! The dataset is loaded into SQLite, in memory, and checked with the same
-//! queries as the shell version. [`Csv`] follows the reader behind the
-//! `sqlite3` program's `.import --csv`, so both see the same values.
+//! A contract has these lines, with fields separated by spaces or tabs. Blank
+//! lines and those that start with '#' are skipped:
+//!
+//! ```text
+//! rows N | rows MIN..MAX          number of data rows (without the header)
+//! unique COL [COL...]             no two rows share these values
+//! COL TYPE [RANGE | VALUE...]     one line per column, in the header's order
+//! ```
+//!
+//! TYPE is `integer`, `real`, `text` or `date` (YYYY-MM-DD). RANGE is `LO..HI`,
+//! with both ends included, and either may be left out. For text, the values
+//! listed are the only ones allowed. The header must have exactly these
+//! columns, every row as many fields as the header, and no value may be empty.
+//!
+//! The dataset is loaded into SQLite, in memory. [`Csv`] follows the reader behind the
+//! `sqlite3` program's `.import --csv`, so the steps see the same values.
 
 use std::io::Write;
 use std::path::Path;
@@ -101,7 +115,7 @@ fn examine(schema: &str, csv: &str) -> Result<Examined, String> {
     if !Path::new(csv).is_file() {
         return Err(format!("no dataset at {csv}"));
     }
-    // The shell version cannot pass such a name on.
+    // A limit of the first version, kept so that a project works in every version.
     if csv.contains('"') {
         return Err(format!(
             "the dataset path may not contain a double quote: {csv}"

@@ -3,17 +3,7 @@
     "files": [
       "100644 Makefile a copy",
       "100755 bin/audit a copy",
-      "100755 bin/build-crate a copy",
-      "100755 bin/cas-put a copy",
-      "100755 bin/check-data a copy",
-      "100755 bin/emit-manifest a copy",
-      "100755 bin/fetch-references a copy",
-      "100755 bin/kat a copy",
-      "100755 bin/make-bibliography a copy",
-      "100644 bin/prov-lib.sh a copy",
       "100755 bin/toolchain a copy",
-      "100644 bin/verify-facts.jq a copy",
-      "100755 bin/verify-manuscript a copy",
       "100644 cas/<build/fig1.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
       "100644 cas/<build/fig2.svg> a copy",
@@ -26,9 +16,10 @@
       "100644 cas/<build/summary_stats.tsv> a copy",
       "100644 cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4 a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
+      "100644 cas/7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815 a copy",
       "100644 cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027 a copy",
-      "100644 cas/a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b a copy",
-      "100644 cas/ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d a copy",
+      "100644 cas/<action of build/paper.html> a copy",
+      "100644 cas/bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423 a copy",
       "100644 cas/bfe9a9f031c410ed8d9995845dc250b4f4885be95f3f2a556077267a266424b2 a copy",
       "100644 cas/<build/fig1.tsv> a copy",
       "100644 cas/c8796c46bc70159b9a3dc17004fceb081c0b7ab3f1ce15070c4a91c7aea03e11 a copy",
@@ -39,7 +30,6 @@
       "100644 cas/<action of build/summary_stats.tsv> a copy",
       "100644 cas/ef68cbcab58b824586654871a1f75e88c29ddcf6cc53a4259ade6a4df5546cdb a copy",
       "100644 cas/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66 a copy",
-      "100644 cas/<action of build/paper.html> a copy",
       "100644 data/sample_readings.csv a copy",
       "100644 data/sample_readings.schema a copy",
       "100644 kat/line/data.csv a copy",
@@ -64,10 +54,9 @@
       "100644 queries/sensor_stats.sql a copy",
       "100644 queries/summary_stats.sql a copy",
       "100644 ro-crate-metadata.json the metadata",
-      "100644 schema/init.sql a copy",
       "100644 toolchain.lock a copy"
     ],
-    "messages": "build-crate: wrote TO (8 actions, 20 artifacts)\n",
+    "messages": "crate: wrote TO (8 actions, 20 artifacts)\n",
     "metadata": {
       "@context": "https://w3id.org/ro/crate/1.1/context",
       "@graph": [
@@ -127,9 +116,6 @@
               "@id": "queries/"
             },
             {
-              "@id": "schema/"
-            },
-            {
               "@id": "cas/<build/fig1.svg>"
             },
             {
@@ -154,13 +140,13 @@
               "@id": "cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4"
             },
             {
+              "@id": "cas/7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815"
+            },
+            {
               "@id": "cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027"
             },
             {
-              "@id": "cas/a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b"
-            },
-            {
-              "@id": "cas/ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d"
+              "@id": "cas/bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423"
             },
             {
               "@id": "cas/bfe9a9f031c410ed8d9995845dc250b4f4885be95f3f2a556077267a266424b2"
@@ -269,7 +255,7 @@
         {
           "@id": "Makefile",
           "@type": "File",
-          "name": "Build orchestration"
+          "name": "Short names for the commands of prov-pdf"
         },
         {
           "@id": "toolchain.lock",
@@ -284,7 +270,7 @@
         {
           "@id": "bin/",
           "@type": "Dataset",
-          "name": "Pipeline scripts (POSIX sh)"
+          "name": "Scripts to check this crate and to install the tools (POSIX sh)"
         },
         {
           "@id": "data/",
@@ -310,11 +296,6 @@
           "@id": "queries/",
           "@type": "Dataset",
           "name": "SQL extraction queries"
-        },
-        {
-          "@id": "schema/",
-          "@type": "Dataset",
-          "name": "SQLite schema"
         },
         {
           "@id": "cas/<build/fig1.svg>",
@@ -389,6 +370,15 @@
           "name": "manuscript/references.tsv"
         },
         {
+          "@id": "cas/7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "5259",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "blake3:7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815",
+          "name": "manuscript/paper.typ"
+        },
+        {
           "@id": "cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027",
           "@type": "File",
           "additionalType": "source",
@@ -398,21 +388,12 @@
           "name": "manuscript/references.json"
         },
         {
-          "@id": "cas/a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b",
+          "@id": "cas/bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "5268",
+          "contentSize": "27299",
           "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b",
-          "name": "manuscript/paper.typ"
-        },
-        {
-          "@id": "cas/ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "27394",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d",
+          "identifier": "blake3:bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423",
           "name": "manuscript/prov.typ"
         },
         {
@@ -836,10 +817,10 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b"
+              "@id": "cas/7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815"
             },
             {
-              "@id": "cas/ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d"
+              "@id": "cas/bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423"
             },
             {
               "@id": "cas/c8796c46bc70159b9a3dc17004fceb081c0b7ab3f1ce15070c4a91c7aea03e11"
@@ -904,10 +885,10 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b"
+              "@id": "cas/7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815"
             },
             {
-              "@id": "cas/ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d"
+              "@id": "cas/bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423"
             },
             {
               "@id": "cas/c8796c46bc70159b9a3dc17004fceb081c0b7ab3f1ce15070c4a91c7aea03e11"
@@ -929,17 +910,7 @@
     "files": [
       "100644 Makefile a copy",
       "100755 bin/audit a copy",
-      "100755 bin/build-crate a copy",
-      "100755 bin/cas-put a copy",
-      "100755 bin/check-data a copy",
-      "100755 bin/emit-manifest a copy",
-      "100755 bin/fetch-references a copy",
-      "100755 bin/kat a copy",
-      "100755 bin/make-bibliography a copy",
-      "100644 bin/prov-lib.sh a copy",
       "100755 bin/toolchain a copy",
-      "100644 bin/verify-facts.jq a copy",
-      "100755 bin/verify-manuscript a copy",
       "100644 cas/<build/fig1.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
       "100644 cas/<build/fig2.svg> a copy",
@@ -952,9 +923,10 @@
       "100644 cas/<build/summary_stats.tsv> a copy",
       "100644 cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4 a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
+      "100644 cas/7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815 a copy",
       "100644 cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027 a copy",
-      "100644 cas/a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b a copy",
-      "100644 cas/ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d a copy",
+      "100644 cas/<action of build/paper.html> a copy",
+      "100644 cas/bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423 a copy",
       "100644 cas/bfe9a9f031c410ed8d9995845dc250b4f4885be95f3f2a556077267a266424b2 a copy",
       "100644 cas/<build/fig1.tsv> a copy",
       "100644 cas/c8796c46bc70159b9a3dc17004fceb081c0b7ab3f1ce15070c4a91c7aea03e11 a copy",
@@ -965,7 +937,6 @@
       "100644 cas/<action of build/summary_stats.tsv> a copy",
       "100644 cas/ef68cbcab58b824586654871a1f75e88c29ddcf6cc53a4259ade6a4df5546cdb a copy",
       "100644 cas/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66 a copy",
-      "100644 cas/<action of build/paper.html> a copy",
       "100644 data/sample_readings.csv a copy",
       "100644 data/sample_readings.schema a copy",
       "100644 kat/line/data.csv a copy",
@@ -988,10 +959,9 @@
       "100644 queries/fig1_summary.sql a copy",
       "100644 queries/sensor_stats.sql a copy",
       "100644 queries/summary_stats.sql a copy",
-      "100644 ro-crate-metadata.json the metadata",
-      "100644 schema/init.sql a copy"
+      "100644 ro-crate-metadata.json the metadata"
     ],
-    "messages": "build-crate: wrote TO (8 actions, 20 artifacts)\n",
+    "messages": "crate: wrote TO (8 actions, 20 artifacts)\n",
     "metadata": {
       "@context": "https://w3id.org/ro/crate/1.1/context",
       "@graph": [
@@ -1045,9 +1015,6 @@
               "@id": "queries/"
             },
             {
-              "@id": "schema/"
-            },
-            {
               "@id": "cas/<build/fig1.svg>"
             },
             {
@@ -1072,13 +1039,13 @@
               "@id": "cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4"
             },
             {
+              "@id": "cas/7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815"
+            },
+            {
               "@id": "cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027"
             },
             {
-              "@id": "cas/a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b"
-            },
-            {
-              "@id": "cas/ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d"
+              "@id": "cas/bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423"
             },
             {
               "@id": "cas/bfe9a9f031c410ed8d9995845dc250b4f4885be95f3f2a556077267a266424b2"
@@ -1187,12 +1154,12 @@
         {
           "@id": "Makefile",
           "@type": "File",
-          "name": "Build orchestration"
+          "name": "Short names for the commands of prov-pdf"
         },
         {
           "@id": "bin/",
           "@type": "Dataset",
-          "name": "Pipeline scripts (POSIX sh)"
+          "name": "Scripts to check this crate and to install the tools (POSIX sh)"
         },
         {
           "@id": "data/",
@@ -1218,11 +1185,6 @@
           "@id": "queries/",
           "@type": "Dataset",
           "name": "SQL extraction queries"
-        },
-        {
-          "@id": "schema/",
-          "@type": "Dataset",
-          "name": "SQLite schema"
         },
         {
           "@id": "cas/<build/fig1.svg>",
@@ -1297,6 +1259,15 @@
           "name": "manuscript/references.tsv"
         },
         {
+          "@id": "cas/7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "5259",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "blake3:7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815",
+          "name": "manuscript/paper.typ"
+        },
+        {
           "@id": "cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027",
           "@type": "File",
           "additionalType": "source",
@@ -1306,21 +1277,12 @@
           "name": "manuscript/references.json"
         },
         {
-          "@id": "cas/a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b",
+          "@id": "cas/bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "5268",
+          "contentSize": "27299",
           "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b",
-          "name": "manuscript/paper.typ"
-        },
-        {
-          "@id": "cas/ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "27394",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d",
+          "identifier": "blake3:bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423",
           "name": "manuscript/prov.typ"
         },
         {
@@ -1744,10 +1706,10 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b"
+              "@id": "cas/7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815"
             },
             {
-              "@id": "cas/ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d"
+              "@id": "cas/bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423"
             },
             {
               "@id": "cas/c8796c46bc70159b9a3dc17004fceb081c0b7ab3f1ce15070c4a91c7aea03e11"
@@ -1812,10 +1774,10 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/a631d2f8ac0518756512b05ea4f0002f82e39926f4eddb00dde4b47de0efba3b"
+              "@id": "cas/7989c08b3ab03ec58504e48144d0602b9c7c7480b75e8b2fa074101bb106c815"
             },
             {
-              "@id": "cas/ab95e6ccbc66d711073b4a043bee07bc0029f0541084d3f69bf4e35eeaecad2d"
+              "@id": "cas/bef33059dadc53d70602b414309923adea35fcacf71f12eb878b69c2314d4423"
             },
             {
               "@id": "cas/c8796c46bc70159b9a3dc17004fceb081c0b7ab3f1ce15070c4a91c7aea03e11"

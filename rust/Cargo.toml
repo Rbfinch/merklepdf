@@ -3,7 +3,7 @@ name = "prov-pdf"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.92"
-description = "Provenance PDF in Rust (in progress): the provenance store and cas-put, and a trial of the checks"
+description = "Provenance PDF: builds papers from data, and checks that every number and figure can be traced"
 publish = false
 
 [features]

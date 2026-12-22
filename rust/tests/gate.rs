@@ -2,7 +2,7 @@
 //!
 //! Each case breaks a copy of the project in one way. The report, the
 //! messages, the lock file and the exit code must then be the saved answers
-//! (see `common::Answers`), which `bin/verify-manuscript` gave. Together the
+//! (see `common::Answers`), which `bin/gate` gave. Together the
 //! cases must trigger every check there is. They need a built project
 //! (`prov-pdf verify`), so they are ignored by default:
 //!
@@ -284,17 +284,17 @@ const CASES: &[Case] = cases! {
         left(c, "b", ["warning", "reference-list", "references.tsv:2", "odd title"]);
         left(c, "c", ["note", "manifest", "", "a remark"]);
     };
-    "failed build with findings" ["step"] "BUILD_LOG" |c| left(c, "cas-put", ["error", "step", "query:x", "step 'query:x' failed"]);
+    "failed build with findings" ["step"] "BUILD_LOG" |c| left(c, "put", ["error", "step", "query:x", "step 'query:x' failed"]);
     "failed build without findings" ["build"] "BUILD_LOG" |c| {
         let lines: Vec<String> = (1..=60).map(|n| format!("line {n} of the build")).collect();
         c.write("build/build.log", &(lines.join("\n") + "\n"));
     };
-    "failed paper step, compile error" ["compile"] "BUILD_LOG" |c| { TYPO(c); left(c, "cas-put", ["error", "step", "typst:paper", "failed"]) };
+    "failed paper step, compile error" ["compile"] "BUILD_LOG" |c| { TYPO(c); left(c, "put", ["error", "step", "typst:paper", "failed"]) };
     "failed paper step and another" ["step data-contract"] "BUILD_LOG" |c| {
-        left(c, "cas-put", ["error", "step", "typst:paper", "paper failed"]);
+        left(c, "put", ["error", "step", "typst:paper", "paper failed"]);
         left(c, "check-data", ["error", "data-contract", "data.csv:3", "bad value"]);
     };
-    "failed paper step, paper evaluates" ["step"] "BUILD_LOG" |c| left(c, "cas-put", ["error", "step", "typst:html", "export failed"]);
+    "failed paper step, paper evaluates" ["step"] "BUILD_LOG" |c| left(c, "put", ["error", "step", "typst:html", "export failed"]);
     "many problems" ["claim lint-number lint-number-word lint-comparison lint-path lock kat kat-coverage figure-alt figure-unreferenced typst-warning execution method metric-limit reference-retracted"] "" |c| {
         FALSE_CLAIM(c); LINT(c); HYGIENE(c); KAT_FAILED(c); COVERAGE(c); LOCK_CHANGED(c);
         notice(c, "retraction", json!([2020]));

@@ -1,7 +1,8 @@
 //! What identifies a step: the action hash, and output placeholders.
 //!
 //! The action hash decides whether a cached result can be reused, so its text
-//! must match `bin/cas-put` byte for byte.
+//! must never change: every result in every existing store would be made again.
+//! `bin/audit` works it out on its own, from the same text.
 
 /// One output of a step.
 #[derive(Debug, Clone, PartialEq)]
@@ -27,7 +28,7 @@ pub fn sort_inputs(inputs: &mut Vec<Input>) {
 }
 
 /// Parameter lines, sorted and without repeats. A value with newlines counts
-/// as several lines, as it does in the shell version.
+/// as several lines.
 pub fn param_lines(params: &[String]) -> Vec<&str> {
     let mut lines: Vec<&str> = params.iter().flat_map(|p| p.split('\n')).collect();
     lines.sort_unstable();

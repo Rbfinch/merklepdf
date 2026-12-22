@@ -11,7 +11,6 @@ use super::report::Finding;
 use crate::nearest::nearest;
 
 /// The Typst expression that collects everything in one layout pass. The same
-/// as in `bin/verify-manuscript` (see the tests).
 pub const QUERY: &str = include_str!("facts.typ");
 
 /// The document's facts, or Typst's reasons for not giving any.

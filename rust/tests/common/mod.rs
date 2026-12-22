@@ -150,7 +150,7 @@ impl Copy {
         let name = name.replace([' ', '/'], "-");
         let copy = std::env::temp_dir().join(format!("prov-copy-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&copy).unwrap();
-        let items = "bin manuscript build data queries plots schema kat Makefile toolchain.lock \
+        let items = "bin manuscript build data queries plots kat Makefile toolchain.lock \
                      prov.toml .cas provenance.db";
         let mut command = Command::new("cp");
         command.arg("-a").args(

@@ -1,6 +1,6 @@
 //! The Typst [`World`]: project files, pinned fonts and `sys.inputs`.
 //!
-//! It mirrors the flags the Makefile gives the `typst` command: a root, no
+//! It mirrors the options that the paper's steps give the `typst` command: a root, no
 //! system fonts, one font directory, a fixed creation time and the
 //! `claim-marks` input. Typst packages are read from where the `typst` command
 //! keeps them, but nothing is downloaded.
@@ -29,9 +29,9 @@ pub struct Options {
     pub document: String,
     /// A directory of extra fonts (`typst --font-path`).
     pub font_dir: Option<PathBuf>,
-    /// Show a tick after each claim (`make CLAIM_MARKS=on`).
+    /// Show a tick after each claim (`--claim-marks`).
     pub claim_marks: bool,
-    /// Mark every page as an unverified preview (`make preview`).
+    /// Mark every page as an unverified preview (`prov-pdf watch`).
     pub preview: bool,
 }
 

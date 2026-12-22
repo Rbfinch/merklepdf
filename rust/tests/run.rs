@@ -60,7 +60,6 @@ impl Project {
             "prov.toml",
             "toolchain.lock",
             "bin",
-            "schema",
             "data",
             "queries",
             "plots",
@@ -163,11 +162,11 @@ impl Project {
     fn ran(&self) -> Vec<String> {
         let log = self.read("build/build.log");
         let steps = log.lines().filter_map(|line| {
-            let (step, rest) = line.strip_prefix("cas-put: ")?.split_once(" [")?;
+            let (step, rest) = line.strip_prefix("put: ")?.split_once(" [")?;
             (rest.contains("] -> ")).then(|| step.to_string())
         });
         let mut steps: Vec<String> = steps.collect();
-        if log.contains("emit-manifest: wrote") {
+        if log.contains("manifest: wrote") {
             steps.push("manifest".into());
         }
         if log.contains("check-data: ") {
@@ -704,7 +703,7 @@ fn manifest_and_gate_need_no_jq_sqlite_or_hash_tool() {
         assert!(!text.contains("was used"), "{text}");
         text
     };
-    assert!(verify().contains("emit-manifest: wrote"));
+    assert!(verify().contains("manifest: wrote"));
     // The contract and the known-answer tests too. The sample's own steps use
     // sqlite3, and its oracle is an awk program.
     for used in ["sqlite3", "awk"] {
@@ -728,7 +727,7 @@ fn references_and_crate() {
     project
         .prov(&["crate"])
         .good()
-        .says("build-crate: wrote dist/crate");
+        .says("crate: wrote dist/crate");
     let metadata = "dist/crate/ro-crate-metadata.json";
     let made = std::fs::read_to_string(project.0.join(metadata)).unwrap();
     // A failed build leaves the crate as it was.

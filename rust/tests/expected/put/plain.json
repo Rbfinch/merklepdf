@@ -34,25 +34,25 @@
   ],
   "messages": [
     [
-      "cas-put: dataset build/data.csv -> a69a9cf853b3"
+      "put: dataset build/data.csv -> a69a9cf853b3"
     ],
     [
-      "cas-put: dataset again.csv -> a69a9cf853b3"
+      "put: dataset again.csv -> a69a9cf853b3"
     ],
     [
-      "cas-put: t:a [494e96bc7a33] -> build/a.txt (a69a9cf853b3)"
+      "put: t:a [494e96bc7a33] -> build/a.txt (a69a9cf853b3)"
     ],
     [
-      "cas-put: t:b [954230c15482] -> deep/er/b.txt (b9a1a3183dd3)"
+      "put: t:b [954230c15482] -> deep/er/b.txt (b9a1a3183dd3)"
     ],
     [
-      "cas-put: t:c [71004cab9ed1] -> copy.txt (c0d6c8281a38)"
+      "put: t:c [71004cab9ed1] -> copy.txt (c0d6c8281a38)"
     ],
     [
-      "cas-put: t:d [1e72e26435fd] -> ./dot/d.txt (af1349b9f5f9)"
+      "put: t:d [1e72e26435fd] -> ./dot/d.txt (af1349b9f5f9)"
     ],
     [
-      "cas-put: t:a2 [b2ae7cd074b5] -> build/a.txt (c0d6c8281a38)"
+      "put: t:a2 [b2ae7cd074b5] -> build/a.txt (c0d6c8281a38)"
     ]
   ],
   "meta": [

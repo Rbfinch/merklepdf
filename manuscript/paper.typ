@@ -1,7 +1,7 @@
 // paper.typ: a sample reproducible manuscript.
 //
 // Every number and figure below is read from build/provenance.json, which
-// bin/emit-manifest generates from provenance.db. Nothing is typed in by
+// prov-pdf generates from provenance.db. Nothing is typed in by
 // hand, so the text cannot drift from the data. `make verify` checks this.
 
 #import "prov.typ": metric, cited-values, verified-bibliography, verified-fig, allow-datasets, claim, literal, computed-by, source, paper, manifest, short

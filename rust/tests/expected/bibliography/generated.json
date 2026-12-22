@@ -2,19 +2,19 @@
   "000": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nmake-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'spaces here'\nmake-bibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\nmake-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nbibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'spaces here'\nbibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\nbibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'spaces here'\tA <b>bold</b> claim\tspaces here\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "001": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry lists 'Smith-Jones' as first author of 10.1000/w1, not 'Other'\n",
+    "bibliography: r.tsv: line 2: k1: the registry lists 'Smith-Jones' as first author of 10.1000/w1, not 'Other'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry lists 'Smith-Jones' as first author of 10.1000/w1, not 'Other'\tSmith-Jones\tOther\t\t\n"
   ],
   "002": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain '日本'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'bold claim'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain '日本'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'bold claim'\t  Spaces here \tbold claim\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain '日本'\tA <b>bold</b> claim\t日本\t\t\n"
   ],
   "003": [
@@ -26,55 +26,55 @@
   "004": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\nmake-bibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\nbibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\t日本 text\tx y\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'absent'\tx < y & y > z\tabsent\t\t\n"
   ],
   "005": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'absent'\tx < y & y > z\tabsent\t\t\n"
   ],
   "006": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 3: k0: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'x y'\nmake-bibliography: r.tsv: line 3: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 3: k0: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'x y'\nbibliography: r.tsv: line 3: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'cells 2nd'\tx < y & y > z\tcells 2nd\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k0: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'x y'\tx < y & y > z\tx y\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "007": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry lists 'Ångström' as first author of 10.1000/w0, not 'Other'\n",
+    "bibliography: r.tsv: line 1: k0: the registry lists 'Ångström' as first author of 10.1000/w0, not 'Other'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry lists 'Ångström' as first author of 10.1000/w0, not 'Other'\tÅngström\tOther\t\t\n"
   ],
   "008": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\tNaïve β-cells, 2nd ed.\tspaces here\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'absent'\t日本 text\tabsent\t\t\n"
   ],
   "009": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain '日本'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain '日本'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain '日本'\tA <b>bold</b> claim\t日本\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'absent'\tx < y & y > z\tabsent\t\t\n"
   ],
   "010": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain '日本'\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is '日本 text', which does not contain 'cells 2nd'\n",
+    "bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain '日本'\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is '日本 text', which does not contain 'cells 2nd'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain '日本'\t  Spaces here \t日本\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is '日本 text', which does not contain 'cells 2nd'\t日本 text\tcells 2nd\t\t\n"
   ],
   "011": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'NAïVE'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'NAïVE'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'NAïVE'\t  Spaces here \tNAïVE\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\tNaïve β-cells, 2nd ed.\tabsent\t\t\n"
   ],
   "012": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'NAïVE'\nmake-bibliography: r.tsv: line 4: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'NAïVE'\nbibliography: r.tsv: line 4: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'NAïVE'\t  Spaces here \tNAïVE\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "013": [
@@ -92,13 +92,13 @@
   "015": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'spaces here'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'spaces here'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'spaces here'\t日本 text\tspaces here\t\t\n"
   ],
   "016": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\tA <b>bold</b> claim\tcells 2nd\t\t\n"
   ],
   "017": [
@@ -110,19 +110,19 @@
   "018": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\n",
+    "bibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\t2001\t2002\t\t\n"
   ],
   "019": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\nbibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\tNaïve β-cells, 2nd ed.\tbold claim\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\t日本 text\tx y\t\t\n"
   ],
   "020": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\n",
+    "bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\t2001\t2002\t\t\n"
   ],
   "021": [
@@ -134,19 +134,19 @@
   "022": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry lists 'Ångström' as first author of 10.1000/w0, not 'Other'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\n",
+    "bibliography: r.tsv: line 1: k0: the registry lists 'Ångström' as first author of 10.1000/w0, not 'Other'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry lists 'Ångström' as first author of 10.1000/w0, not 'Other'\tÅngström\tOther\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\tx < y & y > z\tspaces here\t\t\n"
   ],
   "023": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "024": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry lists '王' as first author of 10.1000/w0, not 'Other'\nmake-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'x y'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 1: k0: the registry lists '王' as first author of 10.1000/w0, not 'Other'\nbibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'x y'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry lists '王' as first author of 10.1000/w0, not 'Other'\t王\tOther\t\t\nerror\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'x y'\tx < y & y > z\tx y\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'absent'\t日本 text\tabsent\t\t\n"
   ],
   "025": [
@@ -158,43 +158,43 @@
   "026": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'cells 2nd'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'cells 2nd'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\tNaïve β-cells, 2nd ed.\tbold claim\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'cells 2nd'\t日本 text\tcells 2nd\t\t\n"
   ],
   "027": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'NAïVE'\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'NAïVE'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'NAïVE'\t日本 text\tNAïVE\t\t\n"
   ],
   "028": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'spaces here'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'spaces here'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\t日本 text\tx y\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'spaces here'\tA <b>bold</b> claim\tspaces here\t\t\n"
   ],
   "029": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\nmake-bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\nmake-bibliography: r.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\nbibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\nbibliography: r.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\tNaïve β-cells, 2nd ed.\t日本\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\t日本 text\tx y\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\t2001\t2002\t\t\n"
   ],
   "030": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\t日本 text\tx y\t\t\n"
   ],
   "031": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry lists 'O'Hara' as first author of 10.1000/w0, not 'Other'\n",
+    "bibliography: r.tsv: line 1: k0: the registry lists 'O'Hara' as first author of 10.1000/w0, not 'Other'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry lists 'O'Hara' as first author of 10.1000/w0, not 'Other'\tO'Hara\tOther\t\t\n"
   ],
   "032": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'absent'\t日本 text\tabsent\t\t\n"
   ],
   "033": [
@@ -212,19 +212,19 @@
   "035": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'NAïVE'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'NAïVE'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'NAïVE'\t日本 text\tNAïVE\t\t\n"
   ],
   "036": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'absent'\tA <b>bold</b> claim\tabsent\t\t\n"
   ],
   "037": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'cells 2nd'\n",
+    "bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'cells 2nd'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'cells 2nd'\t日本 text\tcells 2nd\t\t\n"
   ],
   "038": [
@@ -242,13 +242,13 @@
   "040": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'NAïVE'\nmake-bibliography: r.tsv: line 2: k1: the registry lists 'O'Hara' as first author of 10.1000/w1, not 'Other'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is '  Spaces here ', which does not contain 'bold claim'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'NAïVE'\nbibliography: r.tsv: line 2: k1: the registry lists 'O'Hara' as first author of 10.1000/w1, not 'Other'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'bold claim'\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is '  Spaces here ', which does not contain 'bold claim'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'NAïVE'\tx < y & y > z\tNAïVE\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry lists 'O'Hara' as first author of 10.1000/w1, not 'Other'\tO'Hara\tOther\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'bold claim'\t  Spaces here \tbold claim\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is '  Spaces here ', which does not contain 'bold claim'\t  Spaces here \tbold claim\t\t\n"
   ],
   "041": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'bold claim'\nbibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'bold claim'\t日本 text\tbold claim\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "042": [
@@ -260,37 +260,37 @@
   "043": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'spaces here'\n",
+    "bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'spaces here'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'spaces here'\tx < y & y > z\tspaces here\t\t\n"
   ],
   "044": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\n",
+    "bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\n"
   ],
   "045": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\nmake-bibliography: r.tsv: line 2: k1: the registry lists '王' as first author of 10.1000/w1, not 'Other'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\nbibliography: r.tsv: line 2: k1: the registry lists '王' as first author of 10.1000/w1, not 'Other'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\t日本 text\tx y\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry lists '王' as first author of 10.1000/w1, not 'Other'\t王\tOther\t\t\n"
   ],
   "046": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\n",
+    "bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\t2001\t2002\t\t\n"
   ],
   "047": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'absent'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'spaces here'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'absent'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'spaces here'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'absent'\t  Spaces here \tabsent\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'spaces here'\t日本 text\tspaces here\t\t\n"
   ],
   "048": [
     1,
     "",
-    "make-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'absent'\tx < y & y > z\tabsent\t\t\n"
   ],
   "049": [
@@ -302,43 +302,43 @@
   "050": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'cells 2nd'\tx < y & y > z\tcells 2nd\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "051": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'bold claim'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'bold claim'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'bold claim'\t日本 text\tbold claim\t\t\n"
   ],
   "052": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\n",
+    "bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\n"
   ],
   "053": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k0: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\nmake-bibliography: r.tsv: line 4: k3: the registry lists 'Ångström' as first author of 10.1000/w3, not 'Other'\nmake-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 2: k0: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\nbibliography: r.tsv: line 4: k3: the registry lists 'Ångström' as first author of 10.1000/w3, not 'Other'\nbibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\tNaïve β-cells, 2nd ed.\tspaces here\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry lists 'Ångström' as first author of 10.1000/w3, not 'Other'\tÅngström\tOther\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "054": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\nmake-bibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\n",
+    "bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\nbibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\tNaïve β-cells, 2nd ed.\t日本\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\t2001\t2002\t\t\n"
   ],
   "055": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\tNaïve β-cells, 2nd ed.\tx y\t\t\n"
   ],
   "056": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\nmake-bibliography: r.tsv: line 3: k2: the registry lists 'de la Cruz' as first author of 10.1000/w2, not 'Other'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\nbibliography: r.tsv: line 3: k2: the registry lists 'de la Cruz' as first author of 10.1000/w2, not 'Other'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\tNaïve β-cells, 2nd ed.\t日本\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\tNaïve β-cells, 2nd ed.\tabsent\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry lists 'de la Cruz' as first author of 10.1000/w2, not 'Other'\tde la Cruz\tOther\t\t\n"
   ],
   "057": [
@@ -350,13 +350,13 @@
   "058": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'spaces here'\nmake-bibliography: r.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'spaces here'\nbibliography: r.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'spaces here'\t日本 text\tspaces here\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\t2001\t2002\t\t\n"
   ],
   "059": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain '日本'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain '日本'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain '日本'\tA <b>bold</b> claim\t日本\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\tNaïve β-cells, 2nd ed.\tabsent\t\t\n"
   ],
   "060": [
@@ -368,79 +368,79 @@
   "061": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\tNaïve β-cells, 2nd ed.\tspaces here\t\t\n"
   ],
   "062": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'bold claim'\n",
+    "bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'bold claim'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'bold claim'\tx < y & y > z\tbold claim\t\t\n"
   ],
   "063": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nmake-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'NAïVE'\n",
+    "bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nbibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'NAïVE'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'cells 2nd'\t日本 text\tcells 2nd\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'NAïVE'\t日本 text\tNAïVE\t\t\n"
   ],
   "064": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry lists 'St. John' as first author of 10.1000/w1, not 'Other'\n",
+    "bibliography: r.tsv: line 2: k1: the registry lists 'St. John' as first author of 10.1000/w1, not 'Other'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry lists 'St. John' as first author of 10.1000/w1, not 'Other'\tSt. John\tOther\t\t\n"
   ],
   "065": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'absent'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'absent'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'absent'\tx < y & y > z\tabsent\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\tNaïve β-cells, 2nd ed.\tx y\t\t\n"
   ],
   "066": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'x y'\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'bold claim'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'x y'\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'bold claim'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\tA <b>bold</b> claim\tcells 2nd\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'x y'\t  Spaces here \tx y\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'bold claim'\tx < y & y > z\tbold claim\t\t\n"
   ],
   "067": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'absent'\t日本 text\tabsent\t\t\n"
   ],
   "068": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\nmake-bibliography: r.tsv: line 2: k1: the registry lists 'Smith-Jones' as first author of 10.1000/w1, not 'Other'\nmake-bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\nbibliography: r.tsv: line 2: k1: the registry lists 'Smith-Jones' as first author of 10.1000/w1, not 'Other'\nbibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\tNaïve β-cells, 2nd ed.\tabsent\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry lists 'Smith-Jones' as first author of 10.1000/w1, not 'Other'\tSmith-Jones\tOther\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\t2001\t2002\t\t\n"
   ],
   "069": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\tA <b>bold</b> claim\tNAïVE\t\t\n"
   ],
   "070": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\n",
+    "bibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\t2001\t2002\t\t\n"
   ],
   "071": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\tx < y & y > z\tspaces here\t\t\n"
   ],
   "072": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry lists 'Lee' as first author of 10.1000/w0, not 'Other'\nmake-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\nmake-bibliography: r.tsv: line 3: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 1: k0: the registry lists 'Lee' as first author of 10.1000/w0, not 'Other'\nbibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\nbibliography: r.tsv: line 3: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry lists 'Lee' as first author of 10.1000/w0, not 'Other'\tLee\tOther\t\t\nerror\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\tNaïve β-cells, 2nd ed.\t日本\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "073": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'NAïVE'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'NAïVE'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'NAïVE'\t日本 text\tNAïVE\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'absent'\tx < y & y > z\tabsent\t\t\n"
   ],
   "074": [
@@ -452,31 +452,31 @@
   "075": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\n",
+    "bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\t2001\t2002\t\t\n"
   ],
   "076": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 2: k0: the registry lists 'de la Cruz' as first author of 10.1000/w1, not 'Other'\nmake-bibliography: r.tsv: line 2: k0: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'absent'\nmake-bibliography: r.tsv: line 3: k2: the registry lists 'Smith-Jones' as first author of 10.1000/w2, not 'Other'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'NAïVE'\nmake-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 2: k0: the registry lists 'de la Cruz' as first author of 10.1000/w1, not 'Other'\nbibliography: r.tsv: line 2: k0: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'absent'\nbibliography: r.tsv: line 3: k2: the registry lists 'Smith-Jones' as first author of 10.1000/w2, not 'Other'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'NAïVE'\nbibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\tA <b>bold</b> claim\tcells 2nd\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: the registry lists 'de la Cruz' as first author of 10.1000/w1, not 'Other'\tde la Cruz\tOther\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'absent'\tA <b>bold</b> claim\tabsent\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry lists 'Smith-Jones' as first author of 10.1000/w2, not 'Other'\tSmith-Jones\tOther\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'NAïVE'\t  Spaces here \tNAïVE\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "077": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\tA <b>bold</b> claim\tNAïVE\t\t\n"
   ],
   "078": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'x y'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain '日本'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'x y'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain '日本'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'x y'\tA <b>bold</b> claim\tx y\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\tx < y & y > z\tcells 2nd\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain '日本'\tA <b>bold</b> claim\t日本\t\t\n"
   ],
   "079": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain '日本'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain '日本'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain '日本'\tA <b>bold</b> claim\t日本\t\t\n"
   ],
   "080": [
@@ -488,19 +488,19 @@
   "081": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'absent'\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'absent'\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'absent'\tx < y & y > z\tabsent\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain 'absent'\tA <b>bold</b> claim\tabsent\t\t\n"
   ],
   "082": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'NAïVE'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'bold claim'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'NAïVE'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'bold claim'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'NAïVE'\t日本 text\tNAïVE\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\tx < y & y > z\tcells 2nd\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'bold claim'\t日本 text\tbold claim\t\t\n"
   ],
   "083": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry lists 'Smith-Jones' as first author of 10.1000/w1, not 'Other'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 2: k1: the registry lists 'Smith-Jones' as first author of 10.1000/w1, not 'Other'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry lists 'Smith-Jones' as first author of 10.1000/w1, not 'Other'\tSmith-Jones\tOther\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'cells 2nd'\t日本 text\tcells 2nd\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\tNaïve β-cells, 2nd ed.\tabsent\t\t\n"
   ],
   "084": [
@@ -512,79 +512,79 @@
   "085": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\tNaïve β-cells, 2nd ed.\tx y\t\t\n"
   ],
   "086": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain '日本'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain '日本'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\tNaïve β-cells, 2nd ed.\t日本\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain '日本'\tx < y & y > z\t日本\t\t\n"
   ],
   "087": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 3: k2: the registry lists 'Ångström' as first author of 10.1000/w2, not 'Other'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'bold claim'\nbibliography: r.tsv: line 3: k2: the registry lists 'Ångström' as first author of 10.1000/w2, not 'Other'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'bold claim'\t日本 text\tbold claim\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry lists 'Ångström' as first author of 10.1000/w2, not 'Other'\tÅngström\tOther\t\t\n"
   ],
   "088": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\n",
+    "bibliography: r.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry gives 2001 for 10.1000/w1, not 2002\t2001\t2002\t\t\n"
   ],
   "089": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\tx < y & y > z\tspaces here\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain 'absent'\tA <b>bold</b> claim\tabsent\t\t\n"
   ],
   "090": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry lists 'O'Hara' as first author of 10.1000/w2, not 'Other'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 3: k2: the registry lists 'O'Hara' as first author of 10.1000/w2, not 'Other'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'bold claim'\nbibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry lists 'O'Hara' as first author of 10.1000/w2, not 'Other'\tO'Hara\tOther\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'bold claim'\t日本 text\tbold claim\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "091": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'cells 2nd'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'cells 2nd'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'cells 2nd'\t日本 text\tcells 2nd\t\t\n"
   ],
   "092": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k0: the registry title of 10.1000/w2 is '日本 text', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain '日本'\nmake-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 3: k0: the registry title of 10.1000/w2 is '日本 text', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain '日本'\nbibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k0: the registry title of 10.1000/w2 is '日本 text', which does not contain 'cells 2nd'\t日本 text\tcells 2nd\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain '日本'\tA <b>bold</b> claim\t日本\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "093": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry lists 'Lee' as first author of 10.1000/w0, not 'Other'\nmake-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nmake-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\n",
+    "bibliography: r.tsv: line 1: k0: the registry lists 'Lee' as first author of 10.1000/w0, not 'Other'\nbibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nbibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'bold claim'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry lists 'Lee' as first author of 10.1000/w0, not 'Other'\tLee\tOther\t\t\nerror\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'bold claim'\t日本 text\tbold claim\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'Naïve β-cells, 2nd ed.', which does not contain 'x y'\tNaïve β-cells, 2nd ed.\tx y\t\t\n"
   ],
   "094": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'bold claim'\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'bold claim'\t日本 text\tbold claim\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\tNaïve β-cells, 2nd ed.\t日本\t\t\n"
   ],
   "095": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'NAïVE'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '  Spaces here ', which does not contain '日本'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'NAïVE'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '  Spaces here ', which does not contain '日本'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'NAïVE'\t  Spaces here \tNAïVE\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '  Spaces here ', which does not contain '日本'\t  Spaces here \t日本\t\t\n"
   ],
   "096": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'NAïVE'\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'NAïVE'\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'NAïVE'\t日本 text\tNAïVE\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is 'Naïve β-cells, 2nd ed.', which does not contain '日本'\tNaïve β-cells, 2nd ed.\t日本\t\t\n"
   ],
   "097": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\tA <b>bold</b> claim\tNAïVE\t\t\n"
   ],
   "098": [
@@ -596,31 +596,31 @@
   "099": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\nmake-bibliography: r.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is '日本 text', which does not contain 'NAïVE'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\nbibliography: r.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is '日本 text', which does not contain 'NAïVE'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'absent'\tNaïve β-cells, 2nd ed.\tabsent\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is '日本 text', which does not contain 'NAïVE'\t日本 text\tNAïVE\t\t\n"
   ],
   "100": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain '日本'\nmake-bibliography: r.tsv: line 2: k0: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain '日本'\nbibliography: r.tsv: line 2: k0: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain '日本'\tx < y & y > z\t日本\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\tx < y & y > z\tcells 2nd\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "101": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain '日本'\nmake-bibliography: r.tsv: line 2: k1: the registry lists 'Lee' as first author of 10.1000/w1, not 'Other'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'bold claim'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain '日本'\nbibliography: r.tsv: line 2: k1: the registry lists 'Lee' as first author of 10.1000/w1, not 'Other'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'bold claim'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain '日本'\tx < y & y > z\t日本\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry lists 'Lee' as first author of 10.1000/w1, not 'Other'\tLee\tOther\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'bold claim'\tx < y & y > z\tbold claim\t\t\n"
   ],
   "102": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry lists '王' as first author of 10.1000/w1, not 'Other'\nmake-bibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\n",
+    "bibliography: r.tsv: line 2: k1: the registry lists '王' as first author of 10.1000/w1, not 'Other'\nbibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry lists '王' as first author of 10.1000/w1, not 'Other'\t王\tOther\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\t2001\t2002\t\t\n"
   ],
   "103": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'spaces here'\n",
+    "bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'spaces here'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'spaces here'\tx < y & y > z\tspaces here\t\t\n"
   ],
   "104": [
@@ -632,37 +632,37 @@
   "105": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "106": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "107": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain '日本'\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is '  Spaces here ', which does not contain '日本'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain '日本'\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is '  Spaces here ', which does not contain '日本'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain '日本'\tx < y & y > z\t日本\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is '  Spaces here ', which does not contain '日本'\t  Spaces here \t日本\t\t\n"
   ],
   "108": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\tNaïve β-cells, 2nd ed.\tbold claim\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '日本 text', which does not contain 'x y'\t日本 text\tx y\t\t\n"
   ],
   "109": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry lists 'Lee' as first author of 10.1000/w1, not 'Other'\n",
+    "bibliography: r.tsv: line 2: k1: the registry lists 'Lee' as first author of 10.1000/w1, not 'Other'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry lists 'Lee' as first author of 10.1000/w1, not 'Other'\tLee\tOther\t\t\n"
   ],
   "110": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'absent'\tA <b>bold</b> claim\tabsent\t\t\n"
   ],
   "111": [
@@ -674,19 +674,19 @@
   "112": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'NAïVE'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'NAïVE'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain 'NAïVE'\t  Spaces here \tNAïVE\t\t\n"
   ],
   "113": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'spaces here'\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'spaces here'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'spaces here'\tA <b>bold</b> claim\tspaces here\t\t\n"
   ],
   "114": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain '日本'\nmake-bibliography: r.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'cells 2nd'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain '日本'\nbibliography: r.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'cells 2nd'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain '日本'\tx < y & y > z\t日本\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry gives 2001 for 10.1000/w3, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is 'x < y & y > z', which does not contain 'cells 2nd'\tx < y & y > z\tcells 2nd\t\t\n"
   ],
   "115": [
@@ -704,7 +704,7 @@
   "117": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry lists 'Smith-Jones' as first author of 10.1000/w0, not 'Other'\n",
+    "bibliography: r.tsv: line 1: k0: the registry lists 'Smith-Jones' as first author of 10.1000/w0, not 'Other'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry lists 'Smith-Jones' as first author of 10.1000/w0, not 'Other'\tSmith-Jones\tOther\t\t\n"
   ],
   "118": [
@@ -716,13 +716,13 @@
   "119": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k0: the registry lists 'de la Cruz' as first author of 10.1000/w1, not 'Other'\nmake-bibliography: r.tsv: line 2: k0: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 2: k0: the registry lists 'de la Cruz' as first author of 10.1000/w1, not 'Other'\nbibliography: r.tsv: line 2: k0: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: the registry lists 'de la Cruz' as first author of 10.1000/w1, not 'Other'\tde la Cruz\tOther\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: the registry title of 10.1000/w1 is 'x < y & y > z', which does not contain 'cells 2nd'\tx < y & y > z\tcells 2nd\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "120": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry lists '王' as first author of 10.1000/w0, not 'Other'\nmake-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'NAïVE'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 1: k0: the registry lists '王' as first author of 10.1000/w0, not 'Other'\nbibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'NAïVE'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry lists '王' as first author of 10.1000/w0, not 'Other'\t王\tOther\t\t\nerror\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'NAïVE'\tx < y & y > z\tNAïVE\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'absent'\tA <b>bold</b> claim\tabsent\t\t\n"
   ],
   "121": [
@@ -734,13 +734,13 @@
   "122": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'x y'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'x y'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'x y'\tx < y & y > z\tx y\t\t\n"
   ],
   "123": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nmake-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'bold claim'\n",
+    "bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nbibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'bold claim'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'bold claim'\tx < y & y > z\tbold claim\t\t\n"
   ],
   "124": [
@@ -758,49 +758,49 @@
   "126": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'absent'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'NAïVE'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'absent'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'NAïVE'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'NAïVE'\tA <b>bold</b> claim\tNAïVE\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'absent'\tA <b>bold</b> claim\tabsent\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'NAïVE'\t  Spaces here \tNAïVE\t\t\n"
   ],
   "127": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'absent'\tA <b>bold</b> claim\tabsent\t\t\n"
   ],
   "128": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'absent'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'A <b>bold</b> claim', which does not contain 'absent'\tA <b>bold</b> claim\tabsent\t\t\n"
   ],
   "129": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'absent'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'spaces here'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'absent'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'spaces here'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'absent'\t日本 text\tabsent\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'spaces here'\t日本 text\tspaces here\t\t\n"
   ],
   "130": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\nmake-bibliography: r.tsv: line 4: k0: the registry title of 10.1000/w3 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 4: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\nbibliography: r.tsv: line 4: k0: the registry title of 10.1000/w3 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\nbibliography: r.tsv: line 4: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'spaces here'\tx < y & y > z\tspaces here\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k0: the registry title of 10.1000/w3 is 'Naïve β-cells, 2nd ed.', which does not contain 'bold claim'\tNaïve β-cells, 2nd ed.\tbold claim\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "131": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry lists 'O'Hara' as first author of 10.1000/w2, not 'Other'\n",
+    "bibliography: r.tsv: line 3: k2: the registry lists 'O'Hara' as first author of 10.1000/w2, not 'Other'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry lists 'O'Hara' as first author of 10.1000/w2, not 'Other'\tO'Hara\tOther\t\t\n"
   ],
   "132": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry lists '王' as first author of 10.1000/w1, not 'Other'\nmake-bibliography: r.tsv: line 3: k2: the registry lists '王' as first author of 10.1000/w2, not 'Other'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'absent'\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is '  Spaces here ', which does not contain 'NAïVE'\n",
+    "bibliography: r.tsv: line 2: k1: the registry lists '王' as first author of 10.1000/w1, not 'Other'\nbibliography: r.tsv: line 3: k2: the registry lists '王' as first author of 10.1000/w2, not 'Other'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'absent'\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is '  Spaces here ', which does not contain 'NAïVE'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry lists '王' as first author of 10.1000/w1, not 'Other'\t王\tOther\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry lists '王' as first author of 10.1000/w2, not 'Other'\t王\tOther\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'absent'\tA <b>bold</b> claim\tabsent\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is '  Spaces here ', which does not contain 'NAïVE'\t  Spaces here \tNAïVE\t\t\n"
   ],
   "133": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry lists 'de la Cruz' as first author of 10.1000/w0, not 'Other'\nmake-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\nmake-bibliography: r.tsv: line 2: k1: the registry lists 'O'Hara' as first author of 10.1000/w1, not 'Other'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\n",
+    "bibliography: r.tsv: line 1: k0: the registry lists 'de la Cruz' as first author of 10.1000/w0, not 'Other'\nbibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\nbibliography: r.tsv: line 2: k1: the registry lists 'O'Hara' as first author of 10.1000/w1, not 'Other'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry lists 'de la Cruz' as first author of 10.1000/w0, not 'Other'\tde la Cruz\tOther\t\t\nerror\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'Naïve β-cells, 2nd ed.', which does not contain 'spaces here'\tNaïve β-cells, 2nd ed.\tspaces here\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry lists 'O'Hara' as first author of 10.1000/w1, not 'Other'\tO'Hara\tOther\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\tA <b>bold</b> claim\tcells 2nd\t\t\n"
   ],
   "134": [
@@ -818,7 +818,7 @@
   "136": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry lists 'Lee' as first author of 10.1000/w2, not 'Other'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'x y'\n",
+    "bibliography: r.tsv: line 3: k2: the registry lists 'Lee' as first author of 10.1000/w2, not 'Other'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'x y'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry lists 'Lee' as first author of 10.1000/w2, not 'Other'\tLee\tOther\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'x < y & y > z', which does not contain 'x y'\tx < y & y > z\tx y\t\t\n"
   ],
   "137": [
@@ -830,7 +830,7 @@
   "138": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry lists 'O'Hara' as first author of 10.1000/w0, not 'Other'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '  Spaces here ', which does not contain 'bold claim'\n",
+    "bibliography: r.tsv: line 1: k0: the registry lists 'O'Hara' as first author of 10.1000/w0, not 'Other'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '  Spaces here ', which does not contain 'bold claim'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry lists 'O'Hara' as first author of 10.1000/w0, not 'Other'\tO'Hara\tOther\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '  Spaces here ', which does not contain 'bold claim'\t  Spaces here \tbold claim\t\t\n"
   ],
   "139": [
@@ -842,61 +842,61 @@
   "140": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'cells 2nd'\nmake-bibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'cells 2nd'\nbibliography: r.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'cells 2nd'\t日本 text\tcells 2nd\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry gives 2001 for 10.1000/w2, not 2002\t2001\t2002\t\t\n"
   ],
   "141": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '日本 text', which does not contain 'x y'\t日本 text\tx y\t\t\n"
   ],
   "142": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nmake-bibliography: r.tsv: line 4: k3: the registry lists 'O'Hara' as first author of 10.1000/w3, not 'Other'\nmake-bibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\n",
+    "bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\nbibliography: r.tsv: line 4: k3: the registry lists 'O'Hara' as first author of 10.1000/w3, not 'Other'\nbibliography: r.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry lists 'O'Hara' as first author of 10.1000/w3, not 'Other'\tO'Hara\tOther\t\t\nerror\treference-list\tr.tsv:4\t\tr.tsv: line 4: k3: the registry title of 10.1000/w3 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\tA <b>bold</b> claim\tcells 2nd\t\t\n"
   ],
   "143": [
     1,
     "",
-    "make-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'bold claim'\n",
+    "bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'bold claim'\n",
     "error\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is '  Spaces here ', which does not contain 'bold claim'\t  Spaces here \tbold claim\t\t\n"
   ],
   "144": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'spaces here'\nmake-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'spaces here'\nbibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'spaces here'\tx < y & y > z\tspaces here\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "145": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\n",
+    "bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is 'A <b>bold</b> claim', which does not contain 'cells 2nd'\tA <b>bold</b> claim\tcells 2nd\t\t\n"
   ],
   "146": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain '日本'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain '日本'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is '  Spaces here ', which does not contain '日本'\t  Spaces here \t日本\t\t\n"
   ],
   "147": [
     1,
     "",
-    "make-bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
+    "bibliography: r.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\n",
     "error\treference-list\tr.tsv:2\t\tr.tsv: line 2: k0: duplicate key 'k0' (also on line 1)\ta unique key\tk0\t\t\n"
   ],
   "148": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'x y'\nmake-bibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'bold claim'\nmake-bibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'x y'\n",
+    "bibliography: r.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'x y'\nbibliography: r.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'bold claim'\nbibliography: r.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'x y'\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry title of 10.1000/w0 is 'x < y & y > z', which does not contain 'x y'\tx < y & y > z\tx y\t\t\nerror\treference-list\tr.tsv:2\t\tr.tsv: line 2: k1: the registry title of 10.1000/w1 is '日本 text', which does not contain 'bold claim'\t日本 text\tbold claim\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: k2: the registry title of 10.1000/w2 is 'A <b>bold</b> claim', which does not contain 'x y'\tA <b>bold</b> claim\tx y\t\t\n"
   ],
   "149": [
     1,
     "",
-    "make-bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\n",
+    "bibliography: r.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\n",
     "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: k0: the registry gives 2001 for 10.1000/w0, not 2002\t2001\t2002\t\t\n"
   ]
 }

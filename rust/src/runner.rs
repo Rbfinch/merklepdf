@@ -175,7 +175,7 @@ fn package(options: &Options) -> Result<u8, String> {
         }
         _ => {
             let mut folders: BTreeSet<String> = FOLDERS.map(String::from).into();
-            folders.extend(["kat", "manuscript", "schema"].map(String::from));
+            folders.extend(["kat", "manuscript"].map(String::from));
             if let Ok(config) = Config::load() {
                 folders.extend(named(&config));
             }

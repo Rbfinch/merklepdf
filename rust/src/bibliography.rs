@@ -25,7 +25,7 @@ use crate::findings::{self, Finding};
 use crate::json;
 use crate::references::snapshot_of;
 
-const NAME: &str = "make-bibliography";
+const NAME: &str = "bibliography";
 const CHECK: &str = "reference-list";
 /// Recorded with the step. Change it when the output's format changes, so that
 /// bibliographies are made again.
@@ -109,7 +109,7 @@ pub fn make(list: &str, snapshot: &str) -> Result<String, Refusal> {
     }
     if !Path::new(snapshot).is_file() {
         return stop(format!(
-            "no registry snapshot at {snapshot}; run 'make references' (needs access to doi.org)"
+            "no registry snapshot at {snapshot}; run 'prov-pdf references' (needs access to doi.org)"
         ));
     }
     let known = std::fs::read(snapshot).ok();
@@ -181,7 +181,8 @@ fn check(row: &Row, known: &Value) -> Vec<Problem> {
         return vec![row.problem(message.into(), "author and year", &actual)];
     }
     let Some(entry) = known.get(doi).filter(|entry| !entry.is_null()) else {
-        let message = format!("DOI {doi} is not in the registry snapshot; run 'make references'");
+        let message =
+            format!("DOI {doi} is not in the registry snapshot; run 'prov-pdf references'");
         return vec![row.problem(message, "in the snapshot", "missing")];
     };
     let mut problems = Vec::new();

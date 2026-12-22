@@ -1,6 +1,6 @@
 //! `prov-pdf manifest`: the file, the table of metrics in the store, the
 //! messages, the findings and the exit code are the saved answers (see
-//! `common::Answers`), which `bin/emit-manifest` gave. Needs a built project
+//! `common::Answers`), which `bin/manifest` gave. Needs a built project
 //! (`prov-pdf verify`):
 //!
 //!     cargo test --release --test manifest -- --include-ignored
@@ -24,7 +24,7 @@ struct Outcome {
 }
 
 fn run(copy: &Copy, args: &[&str]) -> Outcome {
-    for old in ["build/case.json", "found/emit-manifest.tsv"] {
+    for old in ["build/case.json", "found/manifest.tsv"] {
         let _ = std::fs::remove_file(copy.path(old));
     }
     let mut command = copy.command(PROGRAM);
@@ -48,7 +48,7 @@ fn run(copy: &Copy, args: &[&str]) -> Outcome {
         messages: String::from_utf8(output.stderr).unwrap(),
         manifest: text("build/case.json"),
         metrics,
-        findings: text("found/emit-manifest.tsv"),
+        findings: text("found/manifest.tsv"),
     }
 }
 
@@ -195,7 +195,7 @@ fn mistakes() {
         &["-M", "build/nothing.tsv"],
         "metrics table 'build/nothing.tsv' has no keyed ref",
     );
-    fails(&["-x"], "usage: emit-manifest");
+    fails(&["-x"], "usage: manifest");
     table(&copy, "build/second.tsv", "table", "b\t2\n");
     fails(
         &["-M", TABLE, "build/second.tsv"],

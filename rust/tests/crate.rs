@@ -15,7 +15,7 @@ use common::{Answers, Copy, PROGRAM};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
-const FOLDERS: &str = "bin data kat manuscript none plots queries schema";
+const FOLDERS: &str = "bin data kat manuscript none plots queries";
 
 fn run(copy: &Copy, to: &str, set: &[(&str, &str)]) -> Output {
     copy.command(PROGRAM)
@@ -187,11 +187,11 @@ fn refusals() {
     std::fs::remove_file(copy.path("build/paper.html")).unwrap();
     fails(
         "out",
-        "build-crate: error: missing build/paper.html; run 'make' first",
+        "crate: error: missing build/paper.html; run 'prov-pdf build' first",
     );
     copy.remove("provenance.db");
     fails(
         "out",
-        "build-crate: error: no provenance store; run 'make' first",
+        "crate: error: no provenance store; run 'prov-pdf build' first",
     );
 }

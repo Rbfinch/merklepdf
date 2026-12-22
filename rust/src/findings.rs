@@ -1,4 +1,4 @@
-//! Findings of build-time checks, for `verify-manuscript`'s JSON report.
+//! Findings of build-time checks, for the gate's JSON report.
 //!
 //! Build steps run before the gate, so they leave their findings in the
 //! directory `PROV_FINDINGS` names. Nothing is written when there is none.
@@ -60,17 +60,17 @@ pub fn report(dir: Option<&Path>, file: &str, finding: &Finding) {
     }
 }
 
-/// Show why a script's work stopped, as its shell version does, and leave a
+/// Show why the work of one part of the program stopped, and leave a
 /// finding of `check`.
-pub fn fail(script: &str, check: &str, message: &str, dir: Option<&Path>, out: &mut dyn Write) {
-    let _ = writeln!(out, "{script}: error: {message}");
-    let message = format!("{script}: {message}");
+pub fn fail(part: &str, check: &str, message: &str, dir: Option<&Path>, out: &mut dyn Write) {
+    let _ = writeln!(out, "{part}: error: {message}");
+    let message = format!("{part}: {message}");
     let finding = Finding {
         check,
         message: &message,
         ..Default::default()
     };
-    report(dir, script, &finding);
+    report(dir, part, &finding);
 }
 
 /// Split a line as the shell's `read` does with a tab in `IFS`: several tabs

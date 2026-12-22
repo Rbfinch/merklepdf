@@ -1,6 +1,6 @@
 //! `prov-pdf references`: the snapshot, the messages, the findings and the
 //! exit code are the saved answers (see `common::Answers`), which
-//! `bin/fetch-references` gave. `curl` reads a folder of answers, so nothing
+//! `bin/references` gave. `curl` reads a folder of answers, so nothing
 //! uses the network.
 
 mod common;
@@ -33,7 +33,7 @@ impl Folder {
         if let Some(old) = old {
             std::fs::write(&snapshot, old).unwrap();
         }
-        let found = self.0.join("found/fetch-references.tsv");
+        let found = self.0.join("found/references.tsv");
         let _ = std::fs::remove_file(&found);
         let output = Command::new(PROGRAM)
             .arg("references")
@@ -136,7 +136,7 @@ fn fixtures() {
     fails("a\t10.1\n", &[], "a: '10.1' is not a DOI");
     fails("a b\n", &[], "a b: '' is not a DOI");
     fails("\t10.1/x\n", &[], "10.1/x: '' is not a DOI");
-    fails("", &["-x"], "error: usage: fetch-references [-f]");
+    fails("", &["-x"], "error: usage: references [-f]");
     let missing = folder.run(&["none.tsv"], None);
     assert!(missing.1.contains("no reference list at none.tsv"));
 }

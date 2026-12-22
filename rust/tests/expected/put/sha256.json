@@ -16,10 +16,10 @@
   ],
   "messages": [
     [
-      "cas-put: dataset d.csv -> 81bf9fa83c6f"
+      "put: dataset d.csv -> 81bf9fa83c6f"
     ],
     [
-      "cas-put: t:a [55e4888fdba9] -> a (81bf9fa83c6f)"
+      "put: t:a [55e4888fdba9] -> a (81bf9fa83c6f)"
     ]
   ],
   "meta": [
