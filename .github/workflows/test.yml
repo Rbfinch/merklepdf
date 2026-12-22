@@ -1,0 +1,95 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    name: Format and lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: lint-${{ hashFiles('rust/Cargo.lock', 'rust/rust-toolchain.toml') }}
+      # Installs the version in rust-toolchain.toml.
+      - run: rustup toolchain install
+        working-directory: rust
+      - run: cargo fmt --check
+        working-directory: rust
+      - run: cargo clippy --locked --all-targets -- -D warnings
+        working-directory: rust
+      - run: cargo clippy --locked --all-targets --no-default-features -- -D warnings
+        working-directory: rust
+      - run: shellcheck -S warning bin/audit bin/toolchain tests/*.sh rust/third-party.sh
+
+  test:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux Intel, os: ubuntu-24.04 }
+          - { name: Linux ARM, os: ubuntu-24.04-arm }
+          - { name: macOS Apple Silicon, os: macos-15 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/tools
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: test-${{ matrix.os }}-${{ hashFiles('rust/Cargo.lock', 'rust/rust-toolchain.toml') }}
+      - run: rustup toolchain install
+        working-directory: rust
+      - name: Compile
+        run: cargo test --locked --release --no-run
+        working-directory: rust
+      - name: Verify the sample paper
+        run: rust/target/release/mpdf verify
+      - name: Rust tests
+        if: ${{ !cancelled() }}
+        run: cargo test --locked --release --no-fail-fast -- --include-ignored
+        working-directory: rust
+      - name: End-to-end tests
+        if: ${{ !cancelled() }}
+        run: sh tests/test_e2e.sh
+      - name: End-to-end tests with BusyBox
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-24.04' }}
+        run: |
+          mkdir "$RUNNER_TEMP/busybox"
+          for tool in awk basename cat chmod cmp cp cut date diff dirname env find grep head \
+            ln ls mkdir mktemp mv readlink rm rmdir sed sh sha256sum sort tail touch tr uname uniq wc
+          do ln -s "$(command -v busybox)" "$RUNNER_TEMP/busybox/$tool"; done
+          PATH="$RUNNER_TEMP/busybox:$PATH" sh tests/test_e2e.sh
+      # Whether every system makes the same bytes. It is shown, not tested.
+      - name: Hashes of the results
+        if: ${{ !cancelled() }}
+        run: |
+          rust/target/release/mpdf verify > /dev/null 2>&1 || true
+          for f in build/fig1.svg build/fig2.svg build/*.tsv build/references.yml build/paper.html build/paper.pdf
+          do printf '%s  %s\n' "$(shasum -a 256 < "$f" | cut -c1-16)" "$f"; done | tee -a "$GITHUB_STEP_SUMMARY"

@@ -627,7 +627,7 @@ fn wrong_commands() {
         (&["build", "--no-build"], "--no-build is for crate"),
         (&["crate", "a", "b"], "crate takes one FOLDER"),
         (&["list", "all"], "list steps, published or metrics"),
-        (&["bulid"], "usage: mpdf build"),
+        (&["bulid"], "usage: mpdf init"),
     ] {
         let done = project.mpdf(args);
         assert_eq!(done.code, 2, "{args:?}: {}", done.text);

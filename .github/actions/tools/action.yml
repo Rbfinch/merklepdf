@@ -1,0 +1,30 @@
+name: Pinned tools
+description: Installs the tools of toolchain.lock in .toolchain, and the system packages the tests need
+runs:
+  using: composite
+  steps:
+    - name: System packages
+      shell: bash
+      run: |
+        if [ "$RUNNER_OS" = macOS ]; then
+          brew install --quiet b3sum jq poppler
+        else
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends \
+            sqlite3 jq xz-utils bzip2 b3sum poppler-utils busybox-static musl-tools
+        fi
+    - name: Look for installed tools
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .toolchain
+        key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('toolchain.lock', 'bin/toolchain') }}
+    - name: Install the pinned tools
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        bin/toolchain install-commands --no-packages > "$RUNNER_TEMP/install.sh"
+        sh "$RUNNER_TEMP/install.sh"
+    - name: Check the tools
+      shell: bash
+      run: bin/toolchain check
