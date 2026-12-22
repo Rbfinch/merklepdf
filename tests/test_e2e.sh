@@ -477,6 +477,11 @@ run make accept
 expect_fail "accept refuses a paper that fails verify" "not updated: fix the problems above first" \
   env PROV_LOCK=update $GATE_CMD manuscript/v_false.typ
 if [ ! -f manuscript/v_false.lock ]; then ok "and writes no lock"; else bad "and writes no lock"; fi
+# Typst writes long text with formatting or an apostrophe over several lines.
+variant longlit "At most #literal[the maker's stated limit of 5 units, _not_ measured here]."
+if run env PROV_LOCK=update $GATE_CMD manuscript/v_longlit.typ &&
+   run env PROV_LOCK=require $GATE_CMD manuscript/v_longlit.typ
+then ok "a long formatted #literal[] matches its lock"; else bad "a long formatted #literal[] matches its lock"; fi
 
 # 20. Wider prose lint
 variant numword 'Readings came from twelve sites.'

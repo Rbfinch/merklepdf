@@ -3,6 +3,9 @@
 def dash: if . == null or . == "" then "-" else tostring end;
 def sq: "\u0027" + (dash | gsub("\u0027"; "\u0027\u0027")) + "\u0027";
 def lines: join("\n");
+# Text on one line: the rows below and the results lock have one line per item,
+# and Typst writes long formatted text over several.
+def flat: tostring | gsub("[\t\n]"; " ");
 def var($n; $v): "\($n)=\($v | tostring | @sh)";
 def okhash: type == "string" and test("^[0-9a-f]{64}$");
 def firstpage: group_by(.key) | map("\(.[0].key)\t\(map(.page) | min)") | lines;
@@ -24,7 +27,7 @@ def firstpage: group_by(.key) | map("\(.[0].key)\t\(map(.page) | min)") | lines;
     + ", " + (.value.hash | if okhash then "X\u0027" + . + "\u0027" else "NULL" end) + ")") | join(",\n")),
   var("cited_hashes"; [$cites[].hash | select(okhash)] | unique | lines),
   var("nclaims"; $f.claims | length),
-  var("failed_claims"; $f.claims | map(select(.holds | not) | "\(.expr)\t\(.values)\t\(.page)") | lines),
+  var("failed_claims"; $f.claims | map(select(.holds | not) | "\(.expr | flat)\t\(.values | flat)\t\(.page)") | lines),
   var("nbare"; $f.bare | length),
   var("nwords"; $f.words | length),
   var("nunb"; $f.unbacked | length),
@@ -32,7 +35,7 @@ def firstpage: group_by(.key) | map("\(.[0].key)\t\(map(.page) | min)") | lines;
   var("npaths"; $f.paths | length),
   var("lint_active"; $f.lint),
   (("bare", "words", "unbacked", "paths") as $k
-    | var("lint_\($k)"; $f[$k] | group_by([.page, .text]) | map("\(.[0].page)\t\(.[0].text)\t\(length)") | lines)),
+    | var("lint_\($k)"; $f[$k] | group_by([.page, .text]) | map("\(.[0].page)\t\(.[0].text | flat)\t\(length)") | lines)),
   var("methods"; $f.methods | group_by([.kind, .key, .path]) | map(.[0] + {page: (map(.page) | min)})
     | map([.kind, .key, .path, (.step // ""), (.action_hash // ""), (.page | tostring)] | map(dash) | @tsv) | lines),
   var("ncomp"; [$f.methods[] | select(.kind == "computed-by")] | length),
@@ -59,6 +62,6 @@ def firstpage: group_by(.key) | map("\(.[0].key)\t\(map(.page) | min)") | lines;
   var("lock_metrics"; [$cm[] as $k | $man.metrics[$k]
     | "metric\t\($k)\t\(.value)\(if (.unit // "") != "" then " " + .unit else "" end)"] | lines),
   var("lock_figs"; [$refs[] | select(.kind == "figure")] | unique_by(.key) | map("\(.key)\t\(.hash)") | lines),
-  var("lock_claims"; $f.claims | map("claim\t\(.expr)\t\(if .holds then "holds" else "fails" end)") | lines),
-  var("lock_literals"; $f.literals | group_by(.) | map("literal\t\(.[0])\t\(length)") | lines),
+  var("lock_claims"; $f.claims | map("claim\t\(.expr | flat)\t\(if .holds then "holds" else "fails" end)") | lines),
+  var("lock_literals"; $f.literals | group_by(.) | map("literal\t\(.[0] | flat)\t\(length)") | lines),
   var("mpaths"; [$f.methods[].path] | unique | lines)

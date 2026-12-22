@@ -212,7 +212,7 @@ data contracts, until stage 3b.
 
 ### How it was checked
 
-- **Every check, seen failing.** Each of 113 cases breaks a copy of the project
+- **Every check, seen failing.** Each of 114 cases breaks a copy of the project
   in one way, or changes a setting. Both gates must then give the same report,
   messages, lock file and exit code, byte for byte. The test fails if any check
   id in the shell gate's list was never triggered.
@@ -221,10 +221,12 @@ data contracts, until stage 3b.
   of mistake.
 - **`--both`.** Agreement on good papers, bad papers and failed builds. A shell
   gate altered to miss a problem, or to invent one, is noticed.
-- **Whole project.** All 171 end-to-end tests pass with the shell version, with
+- **Whole project.** All 172 end-to-end tests pass with the shell version, with
   `ENGINE=rust GATE=rust`, and with BusyBox.
 
-These comparisons cannot find a fault that both gates share.
+These comparisons cannot find a fault that both gates share. They did find one
+in the shell gate, now fixed: a long `#literal[...]` with formatting or an
+apostrophe never matched its results lock, even straight after `make accept`.
 
 ### Speed
 
@@ -242,11 +244,6 @@ Most of what remains is Typst evaluating the document.
 
 ### Differences from the shell version
 
-- **Long formatted `#literal[...]` text works.** Typst writes long text that
-  holds formatting or an apostrophe over several lines. The shell gate makes
-  several lock lines of it, which never match again, so such a paper fails
-  `make verify` even straight after `make accept`. The Rust gate keeps it as
-  one line. Until the script is fixed, shorten such a literal, or split it.
 - The control character U+0001 in a metric's description or unit is kept. The
   shell version writes the text `u0001`.
 - When the store, the manifest or a report is damaged, the message is this

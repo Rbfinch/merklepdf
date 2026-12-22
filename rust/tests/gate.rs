@@ -312,6 +312,13 @@ insert(c, "#literal[5 é 100% (x)] and #literal[  3  ] and é14.79–15 and it's
             {"test": "tiny", "kind": "metric", "key": "mean", "expected": "1.5", "actual": "", "ok": false},
             {"test": "tiny", "kind": "metric", "key": "it's é", "expected": "%s \"x\"", "actual": "- ", "ok": false}]);
     });
+    "text over several lines" ["lint-number claim lock"] "" |c| c.change("build/facts.json", |f| {
+        f["bare"] = json!([{"page": 2, "text": "one\ntwo 3"}, {"page": 1, "text": "tab\t4"}, {"page": 2, "text": "one\ntwo 3"}]);
+        f["literals"] = json!(["a\nb", "c\td", "a\nb"]);
+        f["claims"][0]["expr"] = json!("mean >\n  20");
+        f["claims"][0]["values"] = json!("mean =\n\t14.79");
+        f["claims"][0]["holds"] = json!(false);
+    });
     "backslash in a limit" ["metric-limit"] "" |c| metric(c, "mean", "limits", "a\\b");
 
     // Settings that are refused
@@ -564,40 +571,39 @@ fn evaluation_and_output_options() {
     assert_eq!((rust.0, &rust.2), (Some(1), &shell.2));
 }
 
-/// Typst writes long formatted text over several lines. The shell version
-/// makes several lock lines of it, which then never match (see PORT.md).
+/// Typst writes long formatted text over several lines. It is still one item,
+/// and the lock that either gate writes is good for both.
 #[test]
 #[ignore = "needs a built project"]
 fn a_long_literal_is_one_item_in_the_lock() {
     let copy = Copy::new("long literal");
+    let original = copy.read(LOCK);
     insert(
         &copy,
         "At most #literal[the maker's stated limit of 5 units, _not_ measured here].",
     );
-    let gate = |policy: &str| {
-        let mut command = copy.command(PROGRAM);
-        let output = command
-            .arg("gate")
-            .env("PROV_LOCK", policy)
-            .output()
-            .unwrap();
+    let gate = |program: &str, policy: &str| {
+        let mut command = copy.command(program);
+        if program == PROGRAM {
+            command.arg("gate");
+        }
+        let output = command.env("PROV_LOCK", policy).output().unwrap();
         assert!(
             output.status.success(),
             "{}",
             String::from_utf8_lossy(&output.stderr)
         );
     };
-    gate("update");
-    let lock = copy.read(LOCK);
-    assert_eq!(
-        lock.lines()
-            .filter(|line| line.starts_with("literal\tsequence("))
-            .count(),
-        1
-    );
-    assert!(
-        lock.lines()
-            .all(|line| line.starts_with('#') || line.split('\t').count() == 3)
-    );
-    gate("error");
+    let locks = [SHELL, PROGRAM].map(|program| {
+        copy.write(LOCK, &original);
+        gate(program, "update");
+        gate(SHELL, "require");
+        gate(PROGRAM, "require");
+        copy.read(LOCK)
+    });
+    assert_eq!(locks[0], locks[1]);
+    let literals = locks[0]
+        .lines()
+        .filter(|line| line.starts_with("literal\tsequence("));
+    assert_eq!(literals.count(), 1);
 }
