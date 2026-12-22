@@ -9,6 +9,8 @@ from a failed step, is corrupted, or traces back to a different dataset.
 The pipeline is POSIX `sh`, a Makefile, `sqlite3`, `jq`, `gnuplot` and
 `typst`. There are no Python or Node toolchains and no daemons.
 
+[DESIGN.md](DESIGN.md) explains how it works, with a diagram.
+
 ```sh
 make doctor        # check tools, fonts and the store's hash algorithm
 make               # data -> TSV -> SVG -> manifest -> build/paper.pdf + build/paper.html
