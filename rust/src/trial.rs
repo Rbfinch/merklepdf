@@ -6,8 +6,7 @@ use std::time::{Duration, Instant};
 use prov_pdf::world::{Options, ProjectWorld};
 use prov_pdf::{compile, facts, sentences, verify};
 
-const USAGE: &str = "usage: prov-pdf put ...   run a build step (prov-pdf put -h)
-       prov-pdf [--root DIR] [--doc FILE] [--claim-marks] COMMAND
+const USAGE: &str = "usage: prov-pdf trial [--root DIR] [--doc FILE] [--claim-marks] COMMAND
   compile OUTDIR   write the PDF and HTML to OUTDIR
   facts            print what the checks need from the document (JSON)
   verify           check the document (a subset of the gate) and print JSON
@@ -30,7 +29,7 @@ pub fn run(args: Vec<String>) -> Result<bool, String> {
         }
     }
     let options = Options {
-        font_dir: ProjectWorld::default_font_dir(&root),
+        font_dir: prov_pdf::project::font_dir(&root),
         root: root.clone(),
         document: document.clone(),
         claim_marks,

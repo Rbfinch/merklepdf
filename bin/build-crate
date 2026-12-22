@@ -32,6 +32,7 @@ for d in ${CRATE_DIRS:-bin schema data queries plots manuscript}; do
   dirs="$dirs$d "
 done
 cp Makefile "$dest/"
+[ ! -f prov.toml ] || cp prov.toml "$dest/"
 [ ! -f toolchain.lock ] || cp toolchain.lock "$dest/"
 sqlite3 "$PROV_DB" ".backup '$dest/provenance.db'"
 
@@ -89,7 +90,8 @@ jq -S -n \
   --arg dbsize "$(p_size "$dest/provenance.db")" \
   --arg dag "$(jq -r .dag_root build/provenance.json)" \
   --argjson files "${files:-[]}" --argjson actions "${actions:-[]}" \
-  --arg dirs "$dirs" --arg haslock "$([ -f toolchain.lock ] && echo 1 || echo 0)" '
+  --arg dirs "$dirs" --arg haslock "$([ -f toolchain.lock ] && echo 1 || echo 0)" \
+  --arg hastoml "$([ -f prov.toml ] && echo 1 || echo 0)" '
   def fid($h): if $h == $pdf then "paper.pdf" elif $h == $html then "paper.html" else "cas/" + $h end;
   def ident($h): ($algo + ":" + $h);
   ($files | map(select(.hash != $pdf and .hash != $html)) | map({
@@ -121,7 +123,9 @@ jq -S -n \
       "@id": (. + "/"), "@type": "Dataset", name: ($dirnames[.] // (. + " (pipeline step rules and scripts)"))
     })) as $dirents
   | (if $haslock == "1" then [{"@id": "toolchain.lock", "@type": "File",
-       name: "Pinned typst/gnuplot/font versions and checksums"}] else [] end) as $lock
+       name: "Pinned typst/gnuplot/font versions and checksums"}] else [] end
+    + if $hastoml == "1" then [{"@id": "prov.toml", "@type": "File",
+       name: "Pipeline description (datasets, steps and paper)"}] else [] end) as $lock
   | {
       "@context": "https://w3id.org/ro/crate/1.1/context",
       "@graph": ([

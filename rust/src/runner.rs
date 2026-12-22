@@ -1,0 +1,957 @@
+//! Builds and verifies a project described by `prov.toml`.
+//!
+//! What runs is decided by content, never by file times: each step's action
+//! hash is computed every time, and a stored result is reused. Parts that are
+//! still shell scripts (data contracts, the manifest, known-answer tests, the
+//! gate) are called from here; a stamp records what each one last succeeded on.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{self, File, TryLockError};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::{Condvar, Mutex, MutexGuard};
+use std::time::Instant;
+
+use crate::action::Output;
+use crate::config::{BIBLIOGRAPHY, Config, FILE, MANIFEST, Problem, Step};
+use crate::findings::{self, Finding};
+use crate::project::{CAS, DB, FINDINGS, Surroundings, report};
+use crate::put::{self, Context, Failure, Outcome, Request};
+use crate::store::Store;
+
+const LOG: &str = "build/build.log";
+const STAMPS: &str = "build/.runner";
+const FACTS: &str = "build/facts.json";
+const KAT: &str = "build/kat.json";
+const SCRIPT_LIB: &str = "bin/prov-lib.sh";
+
+pub const USAGE: &str = "\
+usage: prov-pdf build [OPTION]... [PATH]...   make everything, or only PATH and what it needs
+       prov-pdf verify [OPTION]...            build, run the known-answer tests and the full gate
+       prov-pdf list steps|published|metrics  show what prov.toml describes
+
+Run from the project's root, where prov.toml is.
+
+  -j N               run N steps at once (default: the number of CPUs)
+  --data [KEY=]FILE  use FILE for the dataset KEY (default: the first one)
+  --claim-marks      put a tick after each claim in the paper
+";
+
+#[derive(Debug, Default)]
+struct Options {
+    jobs: Option<usize>,
+    data: Vec<String>,
+    claim_marks: bool,
+    words: Vec<String>,
+}
+
+impl Options {
+    fn parse(args: &[String]) -> Result<Self, String> {
+        let mut options = Self::default();
+        let mut args = args.iter();
+        while let Some(arg) = args.next() {
+            let mut value = |name: &str| match arg.strip_prefix(name) {
+                Some("") => args.next().cloned().ok_or(format!("{name} needs a value")),
+                Some(rest) => Ok(rest.trim_start_matches('=').to_string()),
+                None => unreachable!("only called for this option"),
+            };
+            match arg.as_str() {
+                "--claim-marks" => options.claim_marks = true,
+                a if a == "--data" || a.starts_with("--data=") => {
+                    options.data.push(value("--data")?);
+                }
+                a if a.starts_with("-j") => {
+                    let jobs = value("-j")?.parse().ok().filter(|&n| n > 0);
+                    options.jobs = Some(jobs.ok_or("-j needs a number from 1")?);
+                }
+                a if a.starts_with('-') => return Err(format!("unknown option {a}")),
+                _ => options.words.push(arg.clone()),
+            }
+        }
+        Ok(options)
+    }
+}
+
+/// Run `build`, `verify` or `list`. Returns the exit code.
+pub fn main(command: &str, args: &[String]) -> u8 {
+    if args.iter().any(|a| a == "-h" || a == "--help") {
+        print!("{USAGE}");
+        return 0;
+    }
+    let result = Options::parse(args).and_then(|options| match command {
+        "list" => list(&options),
+        "verify" if !options.words.is_empty() => Err("verify takes no PATH".into()),
+        _ => start(command == "verify", &options),
+    });
+    result.unwrap_or_else(|message| {
+        eprint!("prov-pdf: {message}\n{USAGE}");
+        2
+    })
+}
+
+fn show(problems: &[Problem]) {
+    for problem in problems {
+        eprintln!("{FILE}:{}: {}", problem.line, problem.message);
+    }
+}
+
+fn list(options: &Options) -> Result<u8, String> {
+    let config = match Config::load() {
+        Ok(config) => config,
+        Err(problems) => {
+            show(&problems);
+            return Ok(1);
+        }
+    };
+    let words: Vec<&str> = options.words.iter().map(String::as_str).collect();
+    match words.as_slice() {
+        ["steps"] => config.steps.iter().for_each(|s| println!("{}", s.name)),
+        ["metrics"] => config.metrics().iter().for_each(|path| println!("{path}")),
+        ["published"] => {
+            config
+                .published()
+                .iter()
+                .for_each(|output| println!("{}", output.path));
+            if config.paper.references.is_some() {
+                println!("{BIBLIOGRAPHY}");
+            }
+        }
+        _ => return Err("list steps, published or metrics".into()),
+    }
+    Ok(0)
+}
+
+/// Build, and with `verify` also check. An error is a mistake in the command.
+fn start(verify: bool, options: &Options) -> Result<u8, String> {
+    let begin = Instant::now();
+    if !Path::new(FILE).is_file() {
+        return Err(format!(
+            "there is no {FILE} here; run this from the project's root"
+        ));
+    }
+    let failed = |message: String| {
+        eprintln!("prov-pdf: error: {message}");
+        Ok(1)
+    };
+    let _lock = match lock() {
+        Ok(lock) => lock,
+        Err(e) => return failed(format!("could not lock build/: {e}")),
+    };
+    // Both belong to the last run.
+    for file in fs::read_dir(FINDINGS).into_iter().flatten().flatten() {
+        let _ = fs::remove_file(file.path());
+    }
+    if verify {
+        for suffix in ["", ".err", ".rc"] {
+            let _ = fs::remove_file(format!("{FACTS}{suffix}"));
+        }
+    }
+    let log = match File::create(LOG) {
+        Ok(log) => log,
+        Err(e) => return failed(format!("could not write {LOG}: {e}")),
+    };
+
+    let mut wrong = None;
+    let ready = Config::load().and_then(|mut config| {
+        for change in &options.data {
+            if let Err(message) = config.replace_data(change) {
+                wrong = Some(message);
+                return Err(Vec::new());
+            }
+        }
+        let surroundings = Surroundings::look(&config.tools)?;
+        Ok((config, surroundings))
+    });
+    if let Some(message) = wrong {
+        return Err(message);
+    }
+    let (built, document, surroundings) = match ready {
+        Ok((config, surroundings)) => {
+            let jobs = options
+                .jobs
+                .unwrap_or_else(|| std::thread::available_parallelism().map_or(2, |n| n.get()));
+            let build = Build::new(&config, &surroundings, options.claim_marks, jobs, log);
+            let built = match build.and_then(|b| b.run(verify, &options.words, begin)) {
+                Ok(built) => built,
+                Err(Stop::Usage(message)) => return Err(message),
+                Err(Stop::Failed(message)) => {
+                    let finding = Finding {
+                        check: "build",
+                        message: &message,
+                        ..Default::default()
+                    };
+                    findings::report(Some(Path::new(FINDINGS)), "runner", &finding);
+                    let _ = failed(message);
+                    false
+                }
+            };
+            (built, config.paper.source, Some(surroundings))
+        }
+        Err(problems) => {
+            let text = report(&problems);
+            eprint!("{text}");
+            let _ = (&log).write_all(text.as_bytes());
+            eprintln!(
+                "prov-pdf: {} problem(s) in {FILE}; nothing was run",
+                problems.len()
+            );
+            (false, "manuscript/paper.typ".into(), None)
+        }
+    };
+    if !verify {
+        return Ok(u8::from(!built));
+    }
+    let environment = surroundings.map(|s| s.environment).unwrap_or_default();
+    match gate(built, &document, &environment) {
+        Ok(passed) => Ok(u8::from(!(built && passed))),
+        Err(e) => failed(format!("could not run the gate: {e}")),
+    }
+}
+
+/// Only one run at a time may change `build/`.
+fn lock() -> std::io::Result<File> {
+    fs::create_dir_all("build")?;
+    let file = File::create("build/.lock")?;
+    match file.try_lock() {
+        Ok(()) => {}
+        Err(TryLockError::WouldBlock) => {
+            eprintln!("prov-pdf: waiting for another build in this project to finish");
+            file.lock()?;
+        }
+        Err(TryLockError::Error(e)) => return Err(e),
+    }
+    Ok(file)
+}
+
+/// The full gate, still a shell script. It writes `build/verify.json`, also
+/// when the build failed.
+fn gate(
+    built: bool,
+    document: &str,
+    environment: &[(&'static str, PathBuf)],
+) -> std::io::Result<bool> {
+    let mut gate = Command::new("bin/verify-manuscript");
+    gate.args(["--json=build/verify.json", "--findings=build/findings"]);
+    if !built {
+        eprintln!("verify: the build failed; writing its findings to build/verify.json");
+        gate.arg(format!("--build-log={LOG}"));
+    }
+    if Path::new(&format!("{FACTS}.rc")).is_file() {
+        gate.arg(format!("--facts={FACTS}"));
+    }
+    if std::env::var_os("PROV_LOCK").is_none_or(|v| v.is_empty()) {
+        gate.env("PROV_LOCK", "require");
+    }
+    gate.arg(document)
+        .envs(environment.iter().map(|(k, v)| (k, v)));
+    Ok(gate.status()?.success())
+}
+
+enum Stop {
+    /// The command was wrong.
+    Usage(String),
+    /// The build could not go on.
+    Failed(String),
+}
+
+impl From<String> for Stop {
+    fn from(message: String) -> Self {
+        Self::Failed(message)
+    }
+}
+
+/// One piece of work.
+enum Work<'a> {
+    /// Check a dataset's contract, then register it.
+    Dataset(usize),
+    Step(&'a Step),
+    Bibliography(&'a str),
+    Manifest,
+    /// Compile the paper to `pdf` or `html`.
+    Paper(&'static str),
+    KnownAnswers,
+    /// Evaluate the document for the gate.
+    Facts,
+}
+
+struct Job<'a> {
+    name: String,
+    work: Work<'a>,
+    makes: Vec<String>,
+    /// Indexes of the jobs whose outputs it reads.
+    needs: Vec<usize>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum State {
+    Waiting,
+    Running,
+    Done(Outcome),
+    Failed,
+    /// Something it needs failed: the index of the job that did.
+    Skipped(usize),
+}
+
+struct Build<'a> {
+    config: &'a Config,
+    surroundings: &'a Surroundings,
+    claim_marks: bool,
+    workers: usize,
+    log: Mutex<File>,
+    stamps: Mutex<BTreeMap<String, String>>,
+}
+
+type Done = Result<Outcome, Failure>;
+
+impl<'a> Build<'a> {
+    fn new(
+        config: &'a Config,
+        surroundings: &'a Surroundings,
+        claim_marks: bool,
+        workers: usize,
+        log: File,
+    ) -> Result<Self, Stop> {
+        // Create or update the store before the workers share it.
+        Store::open_or_create(Path::new(DB), Path::new(CAS))?;
+        let stamps = fs::read_to_string(STAMPS).unwrap_or_default();
+        let stamps = stamps.lines().filter_map(|line| line.split_once('\t'));
+        let stamps = stamps
+            .map(|(name, stamp)| (name.into(), stamp.into()))
+            .collect();
+        Ok(Self {
+            config,
+            surroundings,
+            claim_marks,
+            workers,
+            log: Mutex::new(log),
+            stamps: Mutex::new(stamps),
+        })
+    }
+
+    fn jobs(&self, verify: bool) -> Vec<Job<'a>> {
+        let config = self.config;
+        let mut jobs = Vec::new();
+        let mut add = |name: &str, work, makes: Vec<String>, reads: Vec<String>| {
+            jobs.push((
+                Job {
+                    name: name.into(),
+                    work,
+                    makes,
+                    needs: Vec::new(),
+                },
+                reads,
+            ));
+        };
+        // The longest one that needs nothing else goes first.
+        if verify && !known_answers().is_empty() {
+            add(
+                "known-answer tests",
+                Work::KnownAnswers,
+                vec![KAT.into()],
+                vec![],
+            );
+        }
+        for (i, dataset) in config.datasets.iter().enumerate() {
+            let name = format!("dataset:{}", dataset.out.key.as_deref().unwrap_or_default());
+            add(
+                &name,
+                Work::Dataset(i),
+                vec![dataset.out.path.clone()],
+                vec![],
+            );
+        }
+        for step in &config.steps {
+            let makes = step.outputs.iter().map(|o| o.path.clone()).collect();
+            add(
+                &step.name,
+                Work::Step(step),
+                makes,
+                step.reads().cloned().collect(),
+            );
+        }
+        if let Some(list) = &config.paper.references {
+            add(
+                "bib:references",
+                Work::Bibliography(list),
+                vec![BIBLIOGRAPHY.into()],
+                vec![],
+            );
+        }
+        // Lineage comes from every step, published or not.
+        let all = jobs_outputs(config);
+        add("manifest", Work::Manifest, vec![MANIFEST.into()], all);
+        for format in ["pdf", "html"] {
+            let makes = vec![config.paper.output(format)];
+            add(
+                &format!("typst:{format}"),
+                Work::Paper(format),
+                makes,
+                vec![MANIFEST.into()],
+            );
+        }
+        if verify {
+            add(
+                "document facts",
+                Work::Facts,
+                vec![FACTS.into()],
+                vec![MANIFEST.into()],
+            );
+        }
+
+        let makers: BTreeMap<String, usize> = jobs
+            .iter()
+            .enumerate()
+            .flat_map(|(i, (job, _))| job.makes.iter().map(move |path| (path.clone(), i)))
+            .collect();
+        jobs.into_iter()
+            .map(|(mut job, reads)| {
+                let needs: BTreeSet<usize> = reads
+                    .iter()
+                    .filter_map(|path| makers.get(path).copied())
+                    .collect();
+                job.needs = needs.into_iter().collect();
+                job
+            })
+            .collect()
+    }
+
+    /// Do the work. Returns whether all of it succeeded.
+    fn run(&self, verify: bool, targets: &[String], begin: Instant) -> Result<bool, Stop> {
+        let jobs = self.jobs(verify);
+        let wanted = wanted(&jobs, targets)?;
+        let states: Vec<State> = vec![State::Waiting; jobs.len()];
+        let states = Mutex::new(states);
+        let changed = Condvar::new();
+        std::thread::scope(|scope| {
+            for _ in 0..self.workers.min(wanted.len()) {
+                scope.spawn(|| {
+                    let mut store = None;
+                    while let Some(i) = next(&jobs, &wanted, &states, &changed) {
+                        let state = self.attempt(&jobs[i], &mut store);
+                        lock_states(&states)[i] = state;
+                        changed.notify_all();
+                    }
+                });
+            }
+        });
+        let states = lock_states(&states);
+        Ok(self.summary(&jobs, &wanted, &states, begin))
+    }
+
+    /// Do one job and show what it said, in one piece.
+    fn attempt(&self, job: &Job, store: &mut Option<Store>) -> State {
+        let mut said = Vec::new();
+        // A bug in one job must not leave the others waiting for it.
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if store.is_none() {
+                *store = Some(Store::open_or_create(Path::new(DB), Path::new(CAS))?);
+            }
+            let store = store.as_mut().expect("opened above");
+            self.perform(&job.work, store, &mut said)
+        }));
+        let result = result.unwrap_or_else(|_| Err(Failure::Error("internal error".into())));
+        if let Err(Failure::Error(message) | Failure::Usage(message)) = &result {
+            let _ = writeln!(said, "prov-pdf: error: {}: {message}", job.name);
+            let message = format!("{}: {message}", job.name);
+            let finding = Finding {
+                check: "build",
+                message: &message,
+                ..Default::default()
+            };
+            findings::report(Some(Path::new(FINDINGS)), "runner", &finding);
+        }
+        let mut log = self.log.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = log.write_all(&said);
+        if result != Ok(Outcome::Cached) {
+            let _ = std::io::stderr().write_all(&said);
+        }
+        match result {
+            Ok(outcome) => State::Done(outcome),
+            Err(_) => State::Failed,
+        }
+    }
+
+    fn perform(&self, work: &Work, store: &mut Store, out: &mut Vec<u8>) -> Done {
+        match work {
+            Work::Dataset(i) => self.dataset(*i, store, out),
+            Work::Step(step) => self.step(step, store, out),
+            Work::Bibliography(list) => self.bibliography(list, store, out),
+            Work::Manifest => self.manifest(store, out),
+            Work::Paper(format) => self.paper(format, store, out),
+            Work::KnownAnswers => self.known_answers(store, out),
+            Work::Facts => {
+                let facts = format!("--facts={FACTS}");
+                let source = self.config.paper.source.as_str();
+                self.script(
+                    &["bin/verify-manuscript", "--eval-only", &facts, source],
+                    &[],
+                    out,
+                )?;
+                Ok(Outcome::Ran)
+            }
+        }
+    }
+
+    fn put(&self, request: &Request, store: &mut Store, out: &mut Vec<u8>) -> Done {
+        let environment = self.environment();
+        let findings = Some(PathBuf::from(FINDINGS));
+        put::put(
+            store,
+            request,
+            &mut Context {
+                environment: &environment,
+                findings,
+                out,
+            },
+        )
+    }
+
+    fn environment(&self) -> Vec<(&str, &Path)> {
+        self.surroundings
+            .environment
+            .iter()
+            .map(|(k, v)| (*k, v.as_path()))
+            .collect()
+    }
+
+    /// Run one of the project's scripts, which leaves its own findings.
+    fn script(&self, args: &[&str], extra: &[(&str, &Path)], out: &mut Vec<u8>) -> Done {
+        let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+        let mut environment = self.environment();
+        environment.extend(extra);
+        match put::execute(&args, None, None, &environment, out)? {
+            (0, _) => Ok(Outcome::Ran),
+            (126 | 127, _) => Err(Failure::Error(format!("could not run {}", args[0]))),
+            (code, _) => Err(Failure::Step(code)),
+        }
+    }
+
+    fn dataset(&self, i: usize, store: &mut Store, out: &mut Vec<u8>) -> Done {
+        let dataset = &self.config.datasets[i];
+        let mut checked = Outcome::Cached;
+        if let Some(schema) = &dataset.schema {
+            let files = [schema, &dataset.file, "bin/check-data", SCRIPT_LIB];
+            let stamp = Stamp::new(store).files(files)?.finish();
+            let name = format!("contract {}", dataset.out.path);
+            if !self.stamped(&name, &stamp) {
+                self.script(&["bin/check-data", schema, &dataset.file], &[], out)?;
+                self.stamp(&name, stamp);
+                checked = Outcome::Ran;
+            }
+        }
+        let request = Request {
+            outputs: vec![copy(&dataset.out)],
+            register: true,
+            args: vec![dataset.file.clone()],
+            ..Request::default()
+        };
+        let registered = self.put(&request, store, out)?;
+        Ok(if registered == Outcome::Ran {
+            registered
+        } else {
+            checked
+        })
+    }
+
+    fn step(&self, step: &Step, store: &mut Store, out: &mut Vec<u8>) -> Done {
+        let version = |tool: &String| {
+            let all = self.config.tools.iter().zip(&self.surroundings.tools);
+            all.filter(|(t, _)| t.name == *tool)
+                .map(|(_, version)| version.clone())
+                .next()
+        };
+        let request = Request {
+            outputs: step.outputs.iter().map(copy).collect(),
+            step: step.name.clone(),
+            inputs: step.inputs.clone(),
+            stdin: step.stdin.clone(),
+            params: step
+                .tools
+                .iter()
+                .filter_map(version)
+                .chain(step.params.clone())
+                .collect(),
+            register: false,
+            args: step.run.clone(),
+        };
+        self.put(&request, store, out)
+    }
+
+    fn bibliography(&self, list: &str, store: &mut Store, out: &mut Vec<u8>) -> Done {
+        let snapshot = Path::new(list)
+            .with_extension("json")
+            .to_string_lossy()
+            .into_owned();
+        if !Path::new(&snapshot).is_file() {
+            return Err(Failure::Error(format!(
+                "{snapshot} is missing; run 'make references' (needs access to doi.org)"
+            )));
+        }
+        let script = "bin/make-bibliography".to_string();
+        let request = Request {
+            outputs: vec![Output {
+                path: BIBLIOGRAPHY.into(),
+                key: Some("references".into()),
+                media_type: "application/yaml".into(),
+            }],
+            step: "bib:references".into(),
+            inputs: vec![list.into(), snapshot.clone(), script.clone()],
+            args: vec![script, list.into(), snapshot],
+            ..Request::default()
+        };
+        self.put(&request, store, out)
+    }
+
+    /// The working paths in the manifest.
+    fn published(&self) -> Vec<&str> {
+        let paths = self.config.published().into_iter().map(|o| o.path.as_str());
+        paths
+            .chain(self.config.paper.references.iter().map(|_| BIBLIOGRAPHY))
+            .collect()
+    }
+
+    fn manifest(&self, store: &mut Store, out: &mut Vec<u8>) -> Done {
+        let published = self.published();
+        let mut args = vec!["bin/emit-manifest", "-o", MANIFEST];
+        for table in self.config.metrics() {
+            args.extend(["-M", table]);
+        }
+        args.extend(&published);
+        // Everything the script reads, and the file it wrote last time.
+        let stamp = |store: &Store| -> Result<String, Failure> {
+            let mut stamp = Stamp::new(store).files(["bin/emit-manifest", SCRIPT_LIB])?;
+            stamp.words(&args);
+            for path in &published {
+                stamp.words(&store.manifest_rows(path)?);
+            }
+            if Path::new(MANIFEST).is_file() {
+                stamp = stamp.files([MANIFEST])?;
+            }
+            Ok(stamp.finish())
+        };
+        if self.stamped("manifest", &stamp(store)?) {
+            return Ok(Outcome::Cached);
+        }
+        self.script(&args, &[], out)?;
+        self.stamp("manifest", stamp(store)?);
+        Ok(Outcome::Ran)
+    }
+
+    fn paper(&self, format: &str, store: &mut Store, out: &mut Vec<u8>) -> Done {
+        let paper = &self.config.paper;
+        let mut args = vec!["typst", "compile", "--root", ".", "--ignore-system-fonts"];
+        let fonts = self
+            .surroundings
+            .font_dir
+            .as_ref()
+            .map(|dir| dir.to_string_lossy());
+        if let Some(fonts) = &fonts {
+            args.extend(["--font-path", fonts]);
+        }
+        let marks = if self.claim_marks {
+            "claim-marks=on"
+        } else {
+            "claim-marks=off"
+        };
+        args.extend(["--creation-timestamp", "0", "--input", marks]);
+        let media_type = if format == "html" {
+            args.extend(["--features", "html"]);
+            "text/html"
+        } else {
+            "application/pdf"
+        };
+        args.extend(["--format", format, &paper.source, "-"]);
+        let inputs = [paper.source.as_str(), MANIFEST].into_iter();
+        let inputs = inputs
+            .chain(paper.inputs.iter().map(String::as_str))
+            .chain(self.published());
+        let request = Request {
+            outputs: vec![Output {
+                path: paper.output(format),
+                key: None,
+                media_type: media_type.into(),
+            }],
+            step: format!("typst:{format}"),
+            inputs: inputs.map(String::from).collect(),
+            params: self.surroundings.paper.clone(),
+            args: args.into_iter().map(String::from).collect(),
+            ..Request::default()
+        };
+        self.put(&request, store, out)
+    }
+
+    fn known_answers(&self, store: &mut Store, out: &mut Vec<u8>) -> Done {
+        const FOLDERS: [&str; 5] = ["bin", "data", "queries", "plots", "analysis"];
+        let config = self.config;
+        // The tests build in a copy of the project, which holds these folders
+        // and whatever else prov.toml names.
+        let mut reads: BTreeSet<String> = config
+            .steps
+            .iter()
+            .flat_map(Step::reads)
+            .filter(|path| !path.starts_with("build/"))
+            .cloned()
+            .collect();
+        let paper = &config.paper;
+        let named = reads
+            .iter()
+            .chain([&paper.source])
+            .chain(&paper.inputs)
+            .chain(&paper.references);
+        let extra: BTreeSet<&str> = named
+            .filter_map(|path| path.split('/').next())
+            .filter(|top| !FOLDERS.contains(top))
+            .collect();
+        let extra = PathBuf::from(extra.into_iter().collect::<Vec<_>>().join("\n"));
+        for dataset in &config.datasets {
+            reads.extend([dataset.file.clone()]);
+            reads.extend(dataset.schema.clone());
+        }
+        for folder in FOLDERS.iter().chain(&["kat"]) {
+            files_under(Path::new(folder), &mut reads);
+        }
+        reads.insert(FILE.into());
+        let stamp = |store: &Store| -> Result<String, Failure> {
+            let mut stamp = Stamp::new(store).files(reads.iter().map(String::as_str))?;
+            stamp.words(&self.surroundings.tools);
+            stamp.words(&[env!("CARGO_PKG_VERSION")]);
+            if Path::new(KAT).is_file() {
+                stamp = stamp.files([KAT])?;
+            }
+            Ok(stamp.finish())
+        };
+        if self.stamped("known-answer tests", &stamp(store)?) {
+            return Ok(Outcome::Cached);
+        }
+        let program = std::env::current_exe()
+            .map_err(|e| Failure::Error(format!("could not find this program: {e}")))?;
+        let jobs = PathBuf::from(self.workers.to_string());
+        let mut environment: Vec<(&str, &Path)> = vec![
+            ("KAT_RUNNER", &program),
+            ("KAT_JOBS", &jobs),
+            ("KAT_COPY", &extra),
+        ];
+        if let Some(dataset) = config.datasets.first() {
+            environment.push(("KAT_DATA", Path::new(&dataset.file)));
+        }
+        let tests = known_answers();
+        let mut args = vec!["bin/kat", "-o", KAT];
+        args.extend(tests.iter().map(String::as_str));
+        self.script(&args, &environment, out)?;
+        self.stamp("known-answer tests", stamp(store)?);
+        Ok(Outcome::Ran)
+    }
+
+    fn stamped(&self, name: &str, stamp: &str) -> bool {
+        let stamps = self.stamps.lock().unwrap_or_else(|e| e.into_inner());
+        stamps.get(name).is_some_and(|s| s == stamp)
+    }
+
+    /// Remember what a script succeeded on. Failing to save it only means the
+    /// script runs again next time.
+    fn stamp(&self, name: &str, stamp: String) {
+        let mut stamps = self.stamps.lock().unwrap_or_else(|e| e.into_inner());
+        stamps.insert(name.into(), stamp);
+        let text: String = stamps
+            .iter()
+            .map(|(name, s)| format!("{name}\t{s}\n"))
+            .collect();
+        let temporary = format!("{STAMPS}.tmp");
+        if fs::write(&temporary, text).is_ok() {
+            let _ = fs::rename(temporary, STAMPS);
+        }
+    }
+
+    /// Say what happened. Returns whether everything succeeded.
+    fn summary(&self, jobs: &[Job], wanted: &[usize], states: &[State], begin: Instant) -> bool {
+        let count = |wanted_state: &dyn Fn(State) -> bool| {
+            wanted.iter().filter(|&&i| wanted_state(states[i])).count()
+        };
+        let cached = count(&|s| s == State::Done(Outcome::Cached));
+        let ran = count(&|s| s == State::Done(Outcome::Ran));
+        let mut text = String::new();
+        for &i in wanted {
+            match states[i] {
+                State::Failed => text += &format!("prov-pdf: FAILED {}\n", jobs[i].name),
+                State::Skipped(cause) => {
+                    let (name, cause) = (&jobs[i].name, &jobs[cause].name);
+                    text += &format!("prov-pdf: skipped {name}: it needs {cause}, which failed\n");
+                }
+                _ => {}
+            }
+        }
+        let good = cached + ran == wanted.len();
+        text += &format!("prov-pdf: {ran} run, {cached} already up to date");
+        if !good {
+            let failed = count(&|s| s == State::Failed);
+            text += &format!(
+                ", {failed} failed, {} skipped",
+                wanted.len() - cached - ran - failed
+            );
+        }
+        text += &format!(" ({:.2} s)\n", begin.elapsed().as_secs_f64());
+        eprint!("{text}");
+        let mut log = self.log.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = log.write_all(text.as_bytes());
+        good
+    }
+}
+
+fn lock_states(states: &Mutex<Vec<State>>) -> MutexGuard<'_, Vec<State>> {
+    states.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Wait for a job that can start, and mark it as running. `None` when there
+/// will be no more.
+fn next(
+    jobs: &[Job],
+    wanted: &[usize],
+    states: &Mutex<Vec<State>>,
+    changed: &Condvar,
+) -> Option<usize> {
+    let mut states = lock_states(states);
+    loop {
+        // Jobs come after what they need, so one pass passes failures on.
+        for &i in wanted {
+            if states[i] != State::Waiting {
+                continue;
+            }
+            let cause = jobs[i].needs.iter().find_map(|&need| match states[need] {
+                State::Failed => Some(need),
+                State::Skipped(cause) => Some(cause),
+                _ => None,
+            });
+            if let Some(cause) = cause {
+                states[i] = State::Skipped(cause);
+            } else if jobs[i]
+                .needs
+                .iter()
+                .all(|&n| matches!(states[n], State::Done(_)))
+            {
+                states[i] = State::Running;
+                return Some(i);
+            }
+        }
+        if !wanted.iter().any(|&i| states[i] == State::Waiting) {
+            // Others may still be waiting for a job that was just skipped.
+            changed.notify_all();
+            return None;
+        }
+        states = changed.wait(states).unwrap_or_else(|e| e.into_inner());
+    }
+}
+
+/// The jobs that make the targets and all they need, each after its needs.
+fn wanted(jobs: &[Job], targets: &[String]) -> Result<Vec<usize>, Stop> {
+    let mut start = Vec::new();
+    for target in targets {
+        let target = target.strip_prefix("./").unwrap_or(target);
+        match jobs
+            .iter()
+            .position(|job| job.makes.iter().any(|path| path == target))
+        {
+            Some(i) => start.push(i),
+            None => return Err(Stop::Usage(format!("nothing makes {target}"))),
+        }
+    }
+    if targets.is_empty() {
+        start.extend(0..jobs.len());
+    }
+    fn visit(jobs: &[Job], i: usize, order: &mut Vec<usize>, seen: &mut BTreeSet<usize>) {
+        if seen.insert(i) {
+            jobs[i]
+                .needs
+                .iter()
+                .for_each(|&need| visit(jobs, need, order, seen));
+            order.push(i);
+        }
+    }
+    let (mut order, mut seen) = (Vec::new(), BTreeSet::new());
+    start
+        .into_iter()
+        .for_each(|i| visit(jobs, i, &mut order, &mut seen));
+    Ok(order)
+}
+
+/// Every output of the datasets, the steps and the bibliography.
+fn jobs_outputs(config: &Config) -> Vec<String> {
+    let datasets = config.datasets.iter().map(|d| &d.out);
+    let steps = config.steps.iter().flat_map(|s| &s.outputs);
+    let mut paths: Vec<String> = datasets.chain(steps).map(|o| o.path.clone()).collect();
+    paths.push(BIBLIOGRAPHY.into());
+    paths
+}
+
+/// The known-answer tests: folders in `kat/` with something to check.
+fn known_answers() -> Vec<String> {
+    let mut tests: Vec<String> = fs::read_dir("kat")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|dir| dir.join("metrics.tsv").is_file() || dir.join("files").is_dir())
+        .map(|dir| dir.to_string_lossy().into_owned())
+        .collect();
+    tests.sort();
+    tests
+}
+
+fn files_under(folder: &Path, files: &mut BTreeSet<String>) {
+    for path in fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+    {
+        if path.is_dir() {
+            files_under(&path, files);
+        } else if path.is_file() {
+            files.insert(path.to_string_lossy().into_owned());
+        }
+    }
+}
+
+fn copy(output: &Output) -> Output {
+    Output {
+        path: output.path.clone(),
+        key: output.key.clone(),
+        media_type: output.media_type.clone(),
+    }
+}
+
+/// A hash over everything a script depends on.
+struct Stamp<'s> {
+    store: &'s Store,
+    text: String,
+}
+
+impl<'s> Stamp<'s> {
+    fn new(store: &'s Store) -> Self {
+        Self {
+            store,
+            text: String::new(),
+        }
+    }
+
+    fn files<'p>(mut self, paths: impl IntoIterator<Item = &'p str>) -> Result<Self, Failure> {
+        for path in paths {
+            let hash = self
+                .store
+                .hash_file(Path::new(path))
+                .map_err(|e| Failure::Error(format!("could not read {path}: {e}")))?;
+            self.text += &format!("file {path:?} {hash}\n");
+        }
+        Ok(self)
+    }
+
+    fn words(&mut self, words: &[impl AsRef<str>]) {
+        for word in words {
+            self.text += &format!("word {:?}\n", word.as_ref());
+        }
+    }
+
+    fn finish(&self) -> String {
+        self.store.hash_text(&self.text)
+    }
+}

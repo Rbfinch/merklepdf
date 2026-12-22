@@ -212,11 +212,34 @@ impl Store {
         )
     }
 
+    /// All that the manifest says about a working path, as rows of text: its
+    /// reference, the step that made it, that step's inputs and the roots.
+    pub fn manifest_rows(&self, path: &str) -> Result<Vec<String>> {
+        self.strings(
+            "SELECT 'ref ' || r.key || ' ' || hex(r.hash) || ' ' || coalesce(hex(r.action_hash), '')
+                    || ' ' || a.media_type || ' ' || a.kind || ' ' || coalesce(x.step, '')
+             FROM refs r JOIN artifacts a ON a.hash = r.hash
+             LEFT JOIN executions x ON x.action_hash = r.action_hash WHERE r.name = ?1
+             UNION SELECT 'in ' || e.label FROM refs r
+             JOIN edges e ON e.dst = r.action_hash AND e.kind = 'in' WHERE r.name = ?1
+             UNION SELECT 'root ' || hex(v.root) FROM refs r
+             JOIN v_roots v ON v.hash = r.hash WHERE r.name = ?1
+             ORDER BY 1",
+            &[&path],
+        )
+    }
+
     /// Hash a string with the store's algorithm.
     pub fn hash_text(&self, text: &str) -> String {
         let mut hasher = Hasher::new(&self.algorithm);
         hasher.update(text.as_bytes());
         hasher.finish()
+    }
+
+    /// Hash a file's contents.
+    pub fn hash_file(&self, path: &Path) -> std::io::Result<String> {
+        self.digest(File::open(path)?, std::io::sink())
+            .map(|(hash, _)| hash)
     }
 
     /// Copy `from` to `to`, returning the hash and size of what was copied.

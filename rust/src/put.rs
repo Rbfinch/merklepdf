@@ -156,14 +156,15 @@ pub fn main(args: &[String]) -> u8 {
     let result = Request::parse(args).and_then(|request| {
         let (db, cas) = (place("PROV_DB", "provenance.db"), place("PROV_CAS", ".cas"));
         let mut store = Store::open_or_create(&db, &cas)?;
-        put(
-            &mut store,
-            &request,
-            &[("PROV_DB", &db), ("PROV_CAS", &cas)],
-        )
+        let mut context = Context {
+            environment: &[("PROV_DB", &db), ("PROV_CAS", &cas)],
+            findings: findings::directory(),
+            out: &mut std::io::stderr(),
+        };
+        put(&mut store, &request, &mut context)
     });
     match result {
-        Ok(()) => 0,
+        Ok(_) => 0,
         Err(Failure::Usage(message)) => {
             if message.is_empty() {
                 eprint!("{USAGE}");
@@ -175,23 +176,42 @@ pub fn main(args: &[String]) -> u8 {
         Err(Failure::Error(message)) => {
             eprintln!("cas-put: error: {message}");
             let message = format!("cas-put: {message}");
-            findings::report(&Finding {
+            let finding = Finding {
                 check: "build",
                 message: &message,
                 ..Default::default()
-            });
+            };
+            findings::report(findings::directory().as_deref(), "cas-put", &finding);
             1
         }
         Err(Failure::Step(code)) => u8::try_from(code).unwrap_or(1),
     }
 }
 
-/// Carry out a request. `environment` is passed on to the command.
-pub fn put(store: &mut Store, request: &Request, environment: &[(&str, &Path)]) -> Result<()> {
+/// Where a request runs.
+pub struct Context<'a> {
+    /// Variables for the command, besides those this process has.
+    pub environment: &'a [(&'a str, &'a Path)],
+    /// Where to leave findings, if anywhere.
+    pub findings: Option<PathBuf>,
+    /// Receives the messages and the command's error output.
+    pub out: &'a mut dyn Write,
+}
+
+/// How a request was met.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Outcome {
+    /// Everything was already in the store.
+    Cached,
+    Ran,
+}
+
+/// Carry out a request.
+pub fn put(store: &mut Store, request: &Request, context: &mut Context) -> Result<Outcome> {
     if request.register {
-        register(store, &request.outputs[0], &request.args[0])
+        register(store, &request.outputs[0], &request.args[0], context.out)
     } else {
-        run(store, request, environment)
+        run(store, request, context)
     }
 }
 
@@ -208,22 +228,32 @@ fn short(hash: &str) -> &str {
     &hash[..12]
 }
 
-fn register(store: &mut Store, output: &Output, source: &str) -> Result<()> {
+fn register(
+    store: &mut Store,
+    output: &Output,
+    source: &str,
+    out: &mut dyn Write,
+) -> Result<Outcome> {
     if !Path::new(source).is_file() {
         return Err(Failure::Error(format!("dataset not found: {source}")));
     }
     let what = format!("store {source}");
     let (hash, size) = store.ingest_copy(Path::new(source)).map_err(doing(&what))?;
+    let before = store.current(&output.path)?;
     let tx = store.begin()?;
     artifact(&tx, &hash, size, &output.media_type, "dataset").map_err(sql)?;
     set_ref(&tx, output, &hash, None).map_err(sql)?;
     tx.commit().map_err(sql)?;
     link(store, output, &hash)?;
-    eprintln!("cas-put: dataset {} -> {}", output.path, short(&hash));
-    Ok(())
+    let _ = writeln!(out, "cas-put: dataset {} -> {}", output.path, short(&hash));
+    Ok(if before == Some(hash) {
+        Outcome::Cached
+    } else {
+        Outcome::Ran
+    })
 }
 
-fn run(store: &mut Store, request: &Request, environment: &[(&str, &Path)]) -> Result<()> {
+fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Outcome> {
     let Request {
         outputs,
         step,
@@ -249,8 +279,8 @@ fn run(store: &mut Store, request: &Request, environment: &[(&str, &Path)]) -> R
         for (output, hash) in outputs.iter().zip(&cached) {
             link(store, output, hash)?;
         }
-        eprintln!("cas-put: {label} cached -> {paths}");
-        return Ok(());
+        let _ = writeln!(context.out, "cas-put: {label} cached -> {paths}");
+        return Ok(Outcome::Cached);
     }
 
     let dir = RunDir(
@@ -267,19 +297,26 @@ fn run(store: &mut Store, request: &Request, environment: &[(&str, &Path)]) -> R
         })
         .collect();
 
-    let mut environment = environment.to_vec();
+    let mut environment = context.environment.to_vec();
     let algorithm = PathBuf::from(&store.algorithm);
     environment.push(("PROV_ALGO", &algorithm));
     let filled: Vec<String> = args.iter().map(|a| action::fill(a, &temporary)).collect();
     let started = store.now()?;
     let (mut code, errors) = if uses_placeholders {
-        execute(&filled, request.stdin.as_deref(), None, &environment)?
+        execute(
+            &filled,
+            request.stdin.as_deref(),
+            None,
+            &environment,
+            context.out,
+        )?
     } else {
         execute(
             args,
             request.stdin.as_deref(),
             Some(&temporary[0]),
             &environment,
+            context.out,
         )?
     };
     let ended = store.now()?;
@@ -319,24 +356,35 @@ fn run(store: &mut Store, request: &Request, environment: &[(&str, &Path)]) -> R
     tx.commit().map_err(sql)?;
 
     if code != 0 {
-        eprintln!("cas-put: {label} FAILED ({why}); nothing published for {paths}");
-        findings::report(&Finding {
+        let failed = format!("failed ({why}); nothing published for {paths}");
+        let _ = writeln!(
+            context.out,
+            "cas-put: {label} FAILED ({why}); nothing published for {paths}"
+        );
+        let finding = Finding {
             check: "step",
             key: step,
-            message: &format!("step {step} failed ({why}); nothing published for {paths}"),
+            message: &format!("step {step} {failed}"),
             expected: "exit code 0",
             actual: &why,
             detail: &last_lines(&errors, 20),
-        });
+            hint: "",
+        };
+        findings::report(context.findings.as_deref(), "cas-put", &finding);
         return Err(Failure::Step(code));
     }
     for (output, (hash, _)) in outputs.iter().zip(&stored) {
         link(store, output, hash)?;
     }
     for (output, (hash, _)) in outputs.iter().zip(&stored) {
-        eprintln!("cas-put: {label} -> {} ({})", output.path, short(hash));
+        let _ = writeln!(
+            context.out,
+            "cas-put: {label} -> {} ({})",
+            output.path,
+            short(hash)
+        );
     }
-    Ok(())
+    Ok(Outcome::Ran)
 }
 
 /// Hash and store the declared inputs, in the order they are recorded.
@@ -382,18 +430,19 @@ impl Drop for RunDir {
     }
 }
 
-/// Run a command. Its error output is shown as usual and also returned. With
-/// no `stdout` file, its output joins the error output. A command that cannot
+/// Run a command. Its error output goes to `out` and is also returned. With no
+/// `stdout` file, its output joins the error output. A command that cannot
 /// be started gives the exit code a shell would.
-fn execute(
+pub(crate) fn execute(
     args: &[String],
     stdin: Option<&str>,
     stdout: Option<&str>,
     environment: &[(&str, &Path)],
+    out: &mut dyn Write,
 ) -> Result<(i32, Vec<u8>)> {
     let input = stdin.unwrap_or("/dev/null");
     let what = format!("run {}", args[0]);
-    let run = |program: &str, before: &[&str]| -> std::io::Result<(ExitStatus, Vec<u8>)> {
+    let mut run = |program: &str, before: &[&str]| -> std::io::Result<(ExitStatus, Vec<u8>)> {
         let (mut reader, writer) = std::io::pipe()?;
         let mut command = Command::new(program);
         command
@@ -417,7 +466,7 @@ fn execute(
             match reader.read(&mut buffer) {
                 Ok(0) => break,
                 Ok(n) => {
-                    let _ = std::io::stderr().write_all(&buffer[..n]);
+                    let _ = out.write_all(&buffer[..n]);
                     keep(&mut kept, &buffer[..n]);
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
@@ -451,7 +500,7 @@ fn execute(
         Err(e) => return Err(doing(&what)(e)),
     };
     let message = format!("cas-put: {}: {reason}\n", args[0]);
-    eprint!("{message}");
+    let _ = out.write_all(message.as_bytes());
     Ok((code, message.into_bytes()))
 }
 

@@ -167,7 +167,7 @@ PUBLISHED += build/fig2.svg            # publish it in build/provenance.json
 build/fig2.svg: build/data.csv plots/fig2.gp $(THIS) $(TOOLS) | $(DB)
 	$(CASPUT) -o $@ -k fig2 -m image/svg+xml -s plot:fig2 \
 	  -I build/data.csv -i plots/fig2.gp -p 'gnuplot=$(GNUPLOT_V)' \
-	  -- $(GNUPLOT) -e "out='{out}'" plots/fig2.gp
+	  -- gnuplot -e "out='{out}'" plots/fig2.gp
 ```
 
 Then cite it in the paper with `#verified-fig("fig2", [Caption]) <fig:spread>`.
@@ -210,6 +210,32 @@ Then cite it in the paper with `#verified-fig("fig2", [Caption]) <fig:spread>`.
 * **Removing a step.** Delete its `.mk` file. Its outputs drop out of the
   manifest on the next `make`. `make manifest` re-emits the manifest from the
   current refs without rebuilding anything.
+
+### Without Make: `prov.toml` (optional)
+
+`prov.toml` describes the same pipeline in one file, and the Rust program runs
+it. The step above is written:
+
+```toml
+[step."plot:fig2"]
+run = ["gnuplot", "-e", "out='{out}'", "plots/fig2.gp"]
+stdin = "build/data.csv"
+inputs = ["plots/fig2.gp"]
+tools = ["gnuplot"]
+out = { path = "build/fig2.svg", key = "fig2", type = "image/svg+xml" }
+```
+
+```sh
+(cd rust && cargo build --release)
+rust/target/release/prov-pdf build      # as make
+rust/target/release/prov-pdf verify     # as make verify
+```
+
+Results are identical and share one store with `make`. Mistakes in the file are
+reported before anything runs, and one failing step does not hide another.
+`make` is still the default and reads only the `.mk` files, so **change a step
+in both places** if you use both. [rust/PORT.md](rust/PORT.md) has the full
+format and shows how to convert a `.mk` file.
 
 ## Guarding the prose: number lint and claims
 
@@ -695,7 +721,8 @@ The check ids are:
 * references: `bibliography`, `reference-list`, `reference-unverified`,
   `reference-retracted`, `reference-concern`, `reference-updated`,
   `reference-unused`
-* build: `data-contract`, `manifest`, `step`, `build`, `setup`
+* build: `data-contract`, `manifest`, `step`, `build`, `setup`, and `config`
+  (a mistake in `prov.toml`, from `prov-pdf verify`)
 
 ## The writing loop: preview, watch and verify
 

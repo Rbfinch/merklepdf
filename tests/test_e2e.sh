@@ -65,7 +65,7 @@ log="$work/.log"
 cleanup() { rm -rf "$work"; }
 trap cleanup EXIT INT TERM
 
-for d in Makefile toolchain.lock bin schema data queries plots analysis kat manuscript tests; do
+for d in Makefile prov.toml toolchain.lock bin schema data queries plots analysis kat manuscript tests; do
   [ ! -e "$src/$d" ] || cp -R "$src/$d" "$work/"
 done
 # Reuse an installed pinned toolchain (read-only use, so a symlink is enough).

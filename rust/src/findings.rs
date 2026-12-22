@@ -1,11 +1,12 @@
 //! Findings of build-time checks, for `verify-manuscript`'s JSON report.
 //!
 //! Build steps run before the gate, so they leave their findings in the
-//! directory `PROV_FINDINGS` names. Nothing is written when it is unset.
+//! directory `PROV_FINDINGS` names. Nothing is written when there is none.
 
 use std::io::Write;
+use std::path::{Path, PathBuf};
 
-/// One row: check, key, message, expected, actual and detail.
+/// One row of the report.
 #[derive(Default)]
 pub struct Finding<'a> {
     pub check: &'a str,
@@ -14,6 +15,8 @@ pub struct Finding<'a> {
     pub expected: &'a str,
     pub actual: &'a str,
     pub detail: &'a str,
+    /// How to fix it. When empty, the report uses its advice for the check.
+    pub hint: &'a str,
 }
 
 /// Tabs become spaces, and newlines the control character the gate restores.
@@ -21,12 +24,17 @@ fn flat(text: &str) -> String {
     text.replace('\t', " ").replace('\n', "\u{1e}")
 }
 
-/// Append an error to the findings of `cas-put`. Failing to write it is not
-/// an error itself: the message was already shown.
-pub fn report(finding: &Finding) {
-    let Some(dir) = std::env::var_os("PROV_FINDINGS").filter(|d| !d.is_empty()) else {
-        return;
-    };
+/// The directory `PROV_FINDINGS` names, if any.
+pub fn directory() -> Option<PathBuf> {
+    std::env::var_os("PROV_FINDINGS")
+        .filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
+}
+
+/// Append an error to `FILE.tsv` in the findings directory. Failing to write
+/// it is not an error itself: the message was already shown.
+pub fn report(dir: Option<&Path>, file: &str, finding: &Finding) {
+    let Some(dir) = dir else { return };
     let Finding {
         check,
         key,
@@ -34,14 +42,15 @@ pub fn report(finding: &Finding) {
         expected,
         actual,
         detail,
+        hint,
     } = finding;
     // Columns: severity, check, key, page, message, expected, actual, detail, hint.
     let row = [
-        "error", check, key, "", message, expected, actual, detail, "",
+        "error", check, key, "", message, expected, actual, detail, hint,
     ]
     .map(flat);
-    let _ = std::fs::create_dir_all(&dir);
-    let file = std::path::Path::new(&dir).join("cas-put.tsv");
+    let _ = std::fs::create_dir_all(dir);
+    let file = dir.join(format!("{file}.tsv"));
     if let Ok(mut file) = std::fs::OpenOptions::new()
         .append(true)
         .create(true)

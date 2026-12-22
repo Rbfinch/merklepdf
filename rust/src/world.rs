@@ -4,7 +4,7 @@
 //! system fonts, one font directory, a fixed creation time and the
 //! `claim-marks` input. Typst packages are refused, so nothing is downloaded.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use typst::diag::{FileError, FileResult};
 use typst::foundations::{Bytes, Datetime, Dict, Duration, IntoValue};
@@ -105,34 +105,6 @@ impl ProjectWorld {
     pub fn set_draft(&mut self, text: String) {
         self.files.loader_mut().draft = Some((self.main, Bytes::from_string(text)));
         self.reset();
-    }
-
-    /// The font directory the Makefile would choose under `root`.
-    pub fn default_font_dir(root: &Path) -> Option<PathBuf> {
-        let mut pinned: Vec<PathBuf> = std::fs::read_dir(root.join(".toolchain/fonts"))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|entry| entry.path())
-            .filter(|path| {
-                path.file_name()
-                    .is_some_and(|name| name.to_string_lossy().starts_with("dejavu"))
-            })
-            .collect();
-        pinned.sort();
-        let system = [
-            "/usr/share/fonts/truetype/dejavu",
-            "/usr/share/fonts/dejavu",
-            "/usr/share/fonts/TTF",
-            "/usr/share/fonts/truetype",
-            "/usr/local/share/fonts",
-            "/opt/homebrew/share/fonts",
-            "/Library/Fonts",
-        ];
-        pinned
-            .into_iter()
-            .chain(system.into_iter().map(PathBuf::from))
-            .find(|dir| dir.join("DejaVuSans.ttf").is_file())
     }
 }
 

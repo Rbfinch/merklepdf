@@ -65,6 +65,7 @@ readable, it leaves out three details:
 | Component | Responsibility |
 |---|---|
 | `Makefile`, `*/*.mk` | Decide what runs and in what order. Each step is one small rule file that adds its outputs to `PUBLISHED`. |
+| `prov.toml` | The same steps in one file, for the optional Rust runner (`prov-pdf build` and `prov-pdf verify`). |
 | `bin/check-data` | Checks a CSV against its `.schema` before it is registered. |
 | `bin/cas-put` | Runs a step, stores its outputs by hash and records the execution. The only way into the store for datasets and steps. |
 | `schema/init.sql` | Defines the store's tables and lineage views. |
@@ -210,7 +211,8 @@ plan for addressing them.
 ## Extending it
 
 - **Add a step:** write one `.mk` file next to its script. See "Adding an
-  analysis step" in the README.
+  analysis step" in the README. If you also use the Rust runner, add the step
+  to `prov.toml`.
 - **Add a dataset:** register it with `cas-put -r` and its own key. If the
   paper cites more than one dataset, declare them with `#allow-datasets(...)`.
 - **Add a check:** collect what it needs in the evaluation query, call

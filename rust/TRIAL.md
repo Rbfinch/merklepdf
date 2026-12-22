@@ -130,8 +130,8 @@ From the repository root, after `make verify`:
 ```sh
 cd rust
 cargo build --release
-target/release/prov-pdf --root .. verify
-target/release/prov-pdf --root .. sentences
-target/release/prov-pdf --root .. bench 30
+target/release/prov-pdf trial --root .. verify
+target/release/prov-pdf trial --root .. sentences
+target/release/prov-pdf trial --root .. bench 30
 cargo test --release -- --include-ignored
 ```

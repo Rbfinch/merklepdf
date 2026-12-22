@@ -82,7 +82,7 @@ impl Copy {
         ProjectWorld::new(&Options {
             root: self.0.clone(),
             document: PAPER.into(),
-            font_dir: ProjectWorld::default_font_dir(&self.0),
+            font_dir: prov_pdf::project::font_dir(&self.0),
             claim_marks: false,
         })
         .unwrap()

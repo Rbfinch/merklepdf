@@ -8,8 +8,8 @@ publish = false
 
 [features]
 default = ["paper"]
-# Compile and check the paper. Without it the package is the store and `put`
-# only: a much smaller and faster build.
+# Compile and check the paper with Typst as a library. Without it the package
+# is the store, `put` and the step runner: a much smaller and faster build.
 paper = [
     "dep:typst", "dep:typst-kit", "dep:typst-pdf", "dep:typst-html", "dep:typst-layout",
     "dep:typst-syntax", "dep:typst-eval", "dep:serde", "dep:serde_json",
@@ -27,6 +27,7 @@ typst-eval = { version = "=0.15.1", optional = true }
 rusqlite = { version = "0.44", features = ["bundled"] }
 blake3 = "1.8"
 sha2 = "0.10"
+toml_edit = { version = "0.22", default-features = false, features = ["parse"] }
 serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }
 
