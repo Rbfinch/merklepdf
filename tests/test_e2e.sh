@@ -24,7 +24,8 @@
 #      a failing claim gets a cross.
 #  16. metric units and descriptions: unit: auto / unit: "..." checks, the
 #      note on undescribed metrics, HTML tooltips (descriptions, claim values,
-#      figure steps and inputs), and the v2 -> v3 store migration;
+#      figure steps and inputs), the store migration from v2, and a step
+#      whose output is its input (a loop in the lineage);
 #  17. verified bibliography: DOI snapshot (fixtures via file://), checks of
 #      the expected author and year, plain bibliographies rejected, and
 #      unverified extra entries counted or failed;
@@ -301,6 +302,8 @@ variant prose 'The mean was 14.79 a.u. over 14 days.'
 variant mathdec '$ y = 12.19 + x^2 $'
 variant mathint '$ y = 2 x^2 + 1 $'
 variant literal 'Whiskers extend #literal[1.5] IQR.'
+variant newpage '#pagebreak() More words. #set page(flipped: true)
+Words on a page of their own.'
 variant false '#claim("slope_alpha > slope_gamma")[alpha drifts fastest].'
 variant nometric '#claim("1 < 2")[a tautology].'
 variant notbool '#claim("slope_alpha + 1")[not a test].'
@@ -308,6 +311,7 @@ expect_fail "a number typed in prose fails the lint" "bare number on page .*14.7
 expect_fail "a decimal typed in an equation fails the lint" "bare number on page .*12.19" $GATE_CMD manuscript/v_mathdec.typ
 expect_ok "integers in equations pass the lint" $GATE_CMD manuscript/v_mathint.typ
 expect_ok "#literal[] exempts a deliberate constant" $GATE_CMD manuscript/v_literal.typ
+expect_ok "the footer's page numbers pass the lint after a page break" $GATE_CMD manuscript/v_newpage.typ
 if PROV_LINT=warn run $GATE_CMD manuscript/v_prose.typ && grep -q "WARN: bare number" "$log"
 then ok "PROV_LINT=warn reports without failing"; else bad "PROV_LINT=warn"; fi
 expect_ok "PROV_LINT=off skips the lint" env PROV_LINT=off $GATE_CMD manuscript/v_prose.typ
@@ -357,12 +361,30 @@ run make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/
 variant undesc '#allow-datasets("dataset", "extra") Extra #metric("extra_n").'
 if run $GATE_CMD manuscript/v_undesc.typ && grep -q "without a description: extra_n" "$log"
 then ok "verify notes cited metrics without a description"; else bad "verify notes cited metrics without a description"; fi
+# A step whose output is its input makes a loop in the lineage. In a store from
+# before v5 the lineage view follows it for ever, so the update must replace it.
+within() {  # SECONDS CMD...: fail if CMD takes longer
+  _left=$(($1 * 4)); shift
+  "$@" & _pid=$!
+  while kill -0 "$_pid" 2>/dev/null; do
+    [ "$_left" -gt 0 ] || { kill "$_pid"; wait "$_pid" 2>/dev/null || true; return 1; }
+    sleep 0.25; _left=$((_left - 1))
+  done
+  wait "$_pid"
+}
+run $CASPUT -o build/same.csv -s copy:dataset -i build/data.csv -- cat build/data.csv
+expect_ok "a step that copies its input does not make the lineage endless" \
+  within 20 sqlite3 -batch provenance.db "SELECT count(*) FROM v_roots;"
+run sqlite3 provenance.db "DROP VIEW v_lineage; CREATE VIEW v_lineage AS
+  WITH RECURSIVE up (node, ancestor, depth) AS (SELECT hash, hash, 0 FROM artifacts
+    UNION SELECT up.node, e.src, up.depth + 1 FROM up JOIN edges e ON e.dst = up.ancestor)
+  SELECT node, ancestor, min(depth) AS depth FROM up GROUP BY node, ancestor;"
 run sqlite3 provenance.db "ALTER TABLE metrics DROP COLUMN unit; ALTER TABLE metrics DROP COLUMN description;
   ALTER TABLE metrics DROP COLUMN limits;
   UPDATE meta SET value = '2' WHERE key = 'schema_version';"
-if run make -B all verify && [ "$(sqlite3 provenance.db "SELECT value FROM meta WHERE key = 'schema_version'")" = 4 ] &&
+if run within 120 make -B all verify && [ "$(sqlite3 provenance.db "SELECT value FROM meta WHERE key = 'schema_version'")" = 5 ] &&
    [ "$(jq -r '.metrics.r_squared.limits' build/provenance.json)" = "[0,1]" ]
-then ok "a schema v2 store is migrated to v4 (units, descriptions, limits)"; else bad "a schema v2 store is migrated to v4"; fi
+then ok "a schema v2 store is migrated to v5 (units, descriptions, limits, lineage)"; else bad "a schema v2 store is migrated to v5"; fi
 
 # 17. Verified bibliography (fixture DOIs under the 10.5555 test prefix)
 fixdoi="file://$work/tests/fixtures/doi"

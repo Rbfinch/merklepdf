@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS meta (
   value TEXT NOT NULL
 ) WITHOUT ROWID;
 
-INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', '4');
+INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', '5');
 
 -- Immutable content-addressed blobs. kind is how the blob entered the DAG:
 --   dataset : a registered raw input (a lineage root)
@@ -92,14 +92,16 @@ CREATE TABLE IF NOT EXISTS metrics (
 
 -- Transitive closure upwards: every node (artifact or execution) reachable
 -- from an artifact by following edges backwards, including the artifact itself.
+-- A step whose output is identical to an input makes a loop here. UNION drops
+-- rows already seen, so the search ends as long as no column counts the steps.
 CREATE VIEW IF NOT EXISTS v_lineage AS
-WITH RECURSIVE up (node, ancestor, depth) AS (
-  SELECT hash, hash, 0 FROM artifacts
+WITH RECURSIVE up (node, ancestor) AS (
+  SELECT hash, hash FROM artifacts
   UNION
-  SELECT up.node, e.src, up.depth + 1
+  SELECT up.node, e.src
   FROM up JOIN edges e ON e.dst = up.ancestor
 )
-SELECT node, ancestor, min(depth) AS depth FROM up GROUP BY node, ancestor;
+SELECT node, ancestor FROM up;
 
 -- Dataset roots of every artifact.
 CREATE VIEW IF NOT EXISTS v_roots AS

@@ -575,13 +575,15 @@
         set text(size: 8pt, fill: _preview-fill, weight: "bold")
         align(center, _preview-note)
       },
-      footer: context {
+      // After #pagebreak() or #set page() in the text, the lint covers the
+      // footer too. Its page numbers are not prose.
+      footer: _quiet(context {
         set text(size: 7.5pt, fill: luma(90))
         [Provenance DAG root #raw(short(dag, n: 16)) · #manifest.hash_algo]
         if _claim-marks [ · #text(font: "DejaVu Sans", fill: _claim-tick, "\u{2713}") checked claim]
         h(1fr)
         counter(page).display("1 / 1", both: true)
-      },
+      }),
     )
     align(center)[
       #text(size: 17pt, weight: "bold", title)

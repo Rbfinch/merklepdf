@@ -17,7 +17,7 @@ use sha2::Digest;
 
 /// A copy of `schema/init.sql` (see the tests).
 pub const SCHEMA: &str = include_str!("../schema.sql");
-const VERSION: &str = "4";
+const VERSION: &str = "5";
 /// How long to wait for another writer, as the shell version does.
 const WAIT: Duration = Duration::from_secs(15);
 
@@ -327,10 +327,17 @@ fn create(db: &Connection) -> rusqlite::Result<()> {
     }
 }
 
-/// Bring a v2 or v3 store to v4. The version is read again under the write
+/// The statement in the schema that makes the lineage view.
+fn lineage_view() -> &'static str {
+    let start = SCHEMA.find("CREATE VIEW IF NOT EXISTS v_lineage ");
+    let view = &SCHEMA[start.expect("the schema has the view")..];
+    &view[..view.find(";\n").map_or(view.len(), |end| end + 1)]
+}
+
+/// Bring a v2, v3 or v4 store to v5. The version is read again under the write
 /// lock, so that two processes cannot both apply a change.
 fn migrate(db: &mut Connection) -> rusqlite::Result<()> {
-    if !matches!(version(db).as_str(), "2" | "3") {
+    if !matches!(version(db).as_str(), "2" | "3" | "4") {
         return Ok(());
     }
     let change = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -346,6 +353,15 @@ fn migrate(db: &mut Connection) -> rusqlite::Result<()> {
             "ALTER TABLE metrics ADD COLUMN limits TEXT;
              UPDATE meta SET value = '4' WHERE key = 'schema_version';",
         )?;
+    }
+    if version(&change) == "4" {
+        // The lineage view no longer counts depth, so a loop ends.
+        change.execute_batch(&format!(
+            "DROP VIEW IF EXISTS v_lineage;
+             {}
+             UPDATE meta SET value = '5' WHERE key = 'schema_version';",
+            lineage_view()
+        ))?;
     }
     change.commit()
 }

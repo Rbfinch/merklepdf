@@ -5,7 +5,7 @@
 PROV_HOME=${PROV_HOME:-$(cd "$(dirname "$0")/.." && pwd)}
 PROV_DB=${PROV_DB:-provenance.db}
 PROV_CAS=${PROV_CAS:-.cas}
-PROV_SCHEMA=4
+PROV_SCHEMA=5
 LC_ALL=C
 TZ=UTC
 export LC_ALL TZ PROV_DB PROV_CAS
@@ -96,6 +96,15 @@ p_init() {
       UPDATE meta SET value = '4' WHERE key = 'schema_version';
       COMMIT;" >/dev/null
     _sv=4
+  fi
+  if [ "$_sv" = 4 ]; then
+    # v4 -> v5: the lineage view no longer counts depth, so a loop ends.
+    p_sql "BEGIN IMMEDIATE;
+      DROP VIEW IF EXISTS v_lineage;
+      $(sed -n '/^CREATE VIEW.* v_lineage /,/;$/p' "$PROV_HOME/schema/init.sql")
+      UPDATE meta SET value = '5' WHERE key = 'schema_version';
+      COMMIT;" >/dev/null
+    _sv=5
   fi
   [ "$_sv" = "$PROV_SCHEMA" ] ||
     p_die "$PROV_DB uses schema v${_sv:-?}, this version needs v$PROV_SCHEMA; rebuild it with 'make distclean all'"

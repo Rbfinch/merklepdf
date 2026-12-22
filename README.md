@@ -116,7 +116,7 @@ data/*.csv ──(cas-put -r)──▶ dataset root
 * **`schema/init.sql`** defines the store (`provenance.db`, WAL mode, `WITHOUT
   ROWID` tables keyed by 32-byte BLOB hashes): `artifacts`, `executions`,
   `edges` (`in`: artifact→execution, `out`: execution→artifact), `params`,
-  `refs`, `metrics` (schema v4, checked when the store is opened), plus the recursive views `v_lineage`, `v_roots` and
+  `refs`, `metrics` (schema v5, checked when the store is opened), plus the recursive views `v_lineage`, `v_roots` and
   `v_upstream_exec`.
 * **Hash algorithm**: chosen once per store and pinned in `meta.hash_algo`.
   The default is BLAKE3 when `b3sum` is installed and SHA-256 otherwise

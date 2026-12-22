@@ -624,12 +624,26 @@ fn sha256_store() {
     );
 }
 
+/// The view in stores before v5, which follows a loop for ever.
+const OLD_LINEAGE: &str = "DROP VIEW v_lineage;
+CREATE VIEW v_lineage AS
+WITH RECURSIVE up (node, ancestor, depth) AS (
+  SELECT hash, hash, 0 FROM artifacts
+  UNION
+  SELECT up.node, e.src, up.depth + 1
+  FROM up JOIN edges e ON e.dst = up.ancestor
+)
+SELECT node, ancestor, min(depth) AS depth FROM up GROUP BY node, ancestor;";
+
 fn older_store(dir: &Dir, version: &str) {
     data(dir);
     let db = dir.db();
     db.execute_batch(SCHEMA).unwrap();
-    db.execute_batch("ALTER TABLE metrics DROP COLUMN limits")
-        .unwrap();
+    db.execute_batch(OLD_LINEAGE).unwrap();
+    if version != "4" {
+        db.execute_batch("ALTER TABLE metrics DROP COLUMN limits")
+            .unwrap();
+    }
     if version == "2" {
         db.execute_batch(
             "ALTER TABLE metrics DROP COLUMN unit; ALTER TABLE metrics DROP COLUMN description",
@@ -646,7 +660,7 @@ fn older_store(dir: &Dir, version: &str) {
 #[test]
 #[ignore = "needs the shell version's tools"]
 fn older_stores_are_updated() {
-    for version in ["2", "3"] {
+    for version in ["2", "3", "4"] {
         same(
             &format!("v{version}"),
             |dir| older_store(dir, version),
@@ -656,10 +670,47 @@ fn older_stores_are_updated() {
     let newer = |dir: &Dir| {
         data(dir);
         dir.db()
-            .execute_batch(&SCHEMA.replace("'schema_version', '4'", "'schema_version', '9'"))
+            .execute_batch(&SCHEMA.replace("'schema_version', '5'", "'schema_version', '9'"))
             .unwrap();
     };
     same("v9", newer, &[(&["-o", "a", "-s", "t:a", "--", "true"], 1)]);
+}
+
+/// A step whose output is its input makes a loop in the lineage. Following it
+/// must end, also in a store from before that was so.
+#[test]
+#[ignore = "needs the shell version's tools"]
+fn a_loop_in_the_lineage_ends() {
+    let view = |dir: &Dir| -> String {
+        let query = "SELECT sql FROM sqlite_master WHERE name = 'v_lineage'";
+        dir.db().query_row(query, [], |r| r.get(0)).unwrap()
+    };
+    for engine in [Engine::Shell, Engine::Rust] {
+        for old in [false, true] {
+            let dir = Dir::new(&format!("loop-{engine:?}-{old}"));
+            data(&dir);
+            if old {
+                older_store(&dir, "4");
+            }
+            let register = ["-r", "-o", "d.csv", "-k", "d", "data.csv"];
+            assert!(dir.put(engine, &register).status.success());
+            let copy = ["-o", "same", "-s", "t:same", "-I", "d.csv", "--", "cat"];
+            assert!(dir.put(engine, &copy).status.success());
+            let new = Connection::open_in_memory().unwrap();
+            new.execute_batch(SCHEMA).unwrap();
+            let query = "SELECT sql FROM sqlite_master WHERE name = 'v_lineage'";
+            let expected: String = new.query_row(query, [], |r| r.get(0)).unwrap();
+            assert_eq!(view(&dir), expected);
+            // Without the fix this would not return.
+            let query = "SELECT count(*) FROM v_roots v JOIN refs r ON r.hash = v.hash
+                         WHERE r.name = 'same' AND v.root = v.hash";
+            let roots: i64 = dir.db().query_row(query, [], |r| r.get(0)).unwrap();
+            assert_eq!(roots, 1);
+            let query = "SELECT count(*) FROM v_upstream_exec";
+            let steps: i64 = dir.db().query_row(query, [], |r| r.get(0)).unwrap();
+            assert_eq!(steps, 1);
+        }
+    }
 }
 
 #[test]

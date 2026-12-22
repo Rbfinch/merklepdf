@@ -290,7 +290,7 @@ Each part is compared with its script: files, messages, findings and exit code.
   database is compared by its content.
 - **Without the tools.** `prov-pdf verify` passes, with contracts and
   known-answer tests run again, when `jq` and the hash tools cannot be used.
-- **Whole project.** All 177 end-to-end tests pass with the shell version, with
+- **Whole project.** All 179 end-to-end tests pass with the shell version, with
   `ENGINE=rust GATE=rust`, and with BusyBox.
 
 ### Speed
@@ -383,7 +383,7 @@ It is replaced in one step after each check:
 
 ### How it was checked
 
-- **Same findings.** 36 kinds of edit are saved while `watch` is open: to the
+- **Same findings.** 37 kinds of edit are saved while `watch` is open: to the
   text, lock, references, data, queries, contract and `prov.toml`. Each report
   equals that of `prov-pdf verify` in every field, and undoing the edit gives a
   clean draft again.
@@ -426,15 +426,17 @@ takes 0.75 s, and `make verify` 1.03 s.
 - Only Linux was tested. Network drives may not report changes.
 - Nine more packages are in the full build. The small build has none of them.
 
-### Faults found, not fixed
+### Faults found in the scripts
 
-Both are older than this stage and are in both versions:
+Building this stage showed two older faults. Both are fixed in both versions:
 
-- **A step whose output is identical to one of its inputs** makes a loop in the
-  lineage, and the build then never ends. The query behind the view `v_lineage`
-  (`schema/init.sql`) counts depth, so it never closes a loop.
-- **After `#pagebreak()` in the paper,** the number lint also reads the page
-  numbers in the footer, and reports them as bare numbers.
+- **A step whose output was identical to one of its inputs** made a loop in the
+  lineage, and the build never ended. The view `v_lineage` counted depth, so it
+  never closed a loop. It no longer does. This is schema v5; an older store is
+  updated the next time a step runs. Versions from before the fix then refuse
+  the store, with a message.
+- **After `#pagebreak()` or `#set page()` in the paper,** the number lint also
+  read the page numbers in the footer, and reported them as bare numbers.
 
 ## Tests
 

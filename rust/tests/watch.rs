@@ -200,6 +200,7 @@ const EDITS: &[Case] = &[
     ("no lock", "lock", |c| c.remove(LOCK)),
     ("lock changed", "lock", |c| c.edit(LOCK, "metric\tmean\t", "metric\tmean\t9")),
     ("many pages", "", |c| insert(c, &"#v(20cm)\nMore words.\n".repeat(9))),
+    ("page break", "", |c| insert(c, "#pagebreak()\nMore words.")),
     ("retracted", "reference-retracted", |c| notice(c, "retraction")),
     ("expression of concern", "reference-concern", |c| notice(c, "expression-of-concern")),
     ("query changed", "build", |c| c.edit(QUERY, "mx - (sdx / sdd) * md", "1 + mx - (sdx / sdd) * md")),
@@ -211,7 +212,7 @@ const EDITS: &[Case] = &[
     ("reference list broken", "reference-list", |c| { let f = "manuscript/references.tsv"; let t = c.read(f); c.write(f, &(t + "a b c\n")) }),
     ("mistake in prov.toml", "config", |c| c.edit("prov.toml", "stdin = \"queries/fig1_summary.sql\"", "stdin = \"queries/fig1_sumary.sql\"")),
     ("prov.toml not TOML", "config", |c| c.edit("prov.toml", "[paper]", "[paper")),
-    ("a new step", "", |c| { let t = c.read("prov.toml"); c.write("prov.toml", &(t + "\n[step.\"copy\"]\nrun = [\"tr\", \"0-9\", \"1-90\"]\nstdin = \"build/fig1.tsv\"\nout = { path = \"build/copy.tsv\", key = \"copy\", type = \"text/plain\" }\n")) }),
+    ("a new step that copies its input", "", |c| { let t = c.read("prov.toml"); c.write("prov.toml", &(t + "\n[step.\"copy\"]\nrun = [\"cat\"]\nstdin = \"build/fig1.tsv\"\nout = { path = \"build/copy.tsv\", key = \"copy\", type = \"text/plain\" }\n")) }),
 ];
 
 /// Save each change while the draft is open, compare, and undo it.
@@ -329,8 +330,6 @@ fn every_way_of_saving_is_noticed() {
     assert_eq!(written(), before, "{}", session.log());
 }
 
-/// A slow step. Its output differs from its input: a step that only copies
-/// makes a loop in the lineage, which the manifest cannot follow.
 const SLOW: &str = "\n[step.slow]\nrun = [\"sh\", \"-c\", \"sleep 2; tr a-z A-Z\"]\nstdin = \"queries/slow.txt\"\nout = { path = \"build/slow.txt\", key = \"slow\", type = \"text/plain\" }\n";
 
 /// Writing goes on during a build, and changes made meanwhile are not lost.

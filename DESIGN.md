@@ -211,8 +211,6 @@ plan for addressing them.
 - **The store is not tamper-proof.** Hashes reveal corruption and accidental
   edits, but someone who controls the repository can rebuild the whole store.
   Nothing is signed.
-- **A step must change its input.** A step whose output is identical to an input
-  makes a loop in the lineage, and the build never ends.
 - **Data contracts cover CSV only.** Other formats can be registered and
   tracked as single files.
 
