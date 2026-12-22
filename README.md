@@ -99,7 +99,7 @@ one, and lacks only `watch`.
 | pdffonts (optional, font check) | 24.02 | `apt/apk install poppler-utils` |
 | curl (only for `mpdf references`) | 8.5 | `apt/apk install curl` |
 | awk (only for `kat/oracle.awk`) | | part of every system |
-| sqlite3 ≥ 3.38 (the sample's steps, and `bin/audit`) | 3.45.1 | `apt install sqlite3` / `apk add sqlite` |
+| sqlite3 ≥ 3.38 (the sample's steps, and `bin/audit`) | 3.45.1, 3.55.0 | `apt install sqlite3` / `apk add sqlite` |
 | gnuplot, svg terminal (the sample's figures) | 6.0.0 | `apt install gnuplot-nox` / `apk add gnuplot` |
 | b3sum (only for `bin/audit`) | 1.2.0 | `apt/apk install b3sum` |
 | GNU make (optional) | 4.3 | `apt/apk install make` |

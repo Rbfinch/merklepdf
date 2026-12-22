@@ -444,8 +444,8 @@ enum State {
     Running,
     Done(Outcome),
     Failed,
-    /// Something it needs failed: the index of the job that did.
-    Skipped(usize),
+    /// Something it needs failed.
+    Skipped,
 }
 
 struct Build<'a> {
@@ -883,11 +883,18 @@ impl<'a> Build<'a> {
         let cached = count(&|s| s == State::Done(Outcome::Cached));
         let ran = count(&|s| s == State::Done(Outcome::Ran));
         let mut text = String::new();
+        // The job whose failure stopped each one: the first of its needs, not the
+        // first in time, so that the message is always the same.
+        let mut causes: Vec<Option<usize>> = vec![None; jobs.len()];
         for &i in wanted {
             match states[i] {
-                State::Failed => text += &format!("mpdf: FAILED {}\n", jobs[i].name),
-                State::Skipped(cause) => {
-                    let (name, cause) = (&jobs[i].name, &jobs[cause].name);
+                State::Failed => {
+                    causes[i] = Some(i);
+                    text += &format!("mpdf: FAILED {}\n", jobs[i].name);
+                }
+                State::Skipped => {
+                    causes[i] = jobs[i].needs.iter().find_map(|&need| causes[need]);
+                    let (name, cause) = (&jobs[i].name, &jobs[causes[i].unwrap_or(i)].name);
                     text += &format!("mpdf: skipped {name}: it needs {cause}, which failed\n");
                 }
                 _ => {}
@@ -929,13 +936,12 @@ fn next(
             if states[i] != State::Waiting {
                 continue;
             }
-            let cause = jobs[i].needs.iter().find_map(|&need| match states[need] {
-                State::Failed => Some(need),
-                State::Skipped(cause) => Some(cause),
-                _ => None,
-            });
-            if let Some(cause) = cause {
-                states[i] = State::Skipped(cause);
+            if jobs[i]
+                .needs
+                .iter()
+                .any(|&n| matches!(states[n], State::Failed | State::Skipped))
+            {
+                states[i] = State::Skipped;
             } else if jobs[i]
                 .needs
                 .iter()

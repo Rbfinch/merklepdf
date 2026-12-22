@@ -82,7 +82,8 @@ SELECT c.kind, c.key, c.ref, c.htext, c.claimed, c.page, c.path,
   CASE WHEN a.kind = 'derived' THEN (SELECT count(*) FROM edges e JOIN executions x ON x.action_hash = e.src
        WHERE e.dst = c.h AND e.kind = 'out' AND x.exit_code = 0) ELSE -1 END,
   (SELECT group_concat(step || ' (exit ' || exit_code || ')', ', ')
-            FROM v_upstream_exec WHERE hash = c.h AND exit_code <> 0),
+            FROM (SELECT step, exit_code FROM v_upstream_exec
+                  WHERE hash = c.h AND exit_code <> 0 ORDER BY step, exit_code)),
   (SELECT lower(hex(hash)) FROM refs WHERE name = c.path),
   (SELECT group_concat(rh, ',') FROM (SELECT DISTINCT lower(hex(root)) AS rh
             FROM v_roots WHERE hash = c.h ORDER BY rh))

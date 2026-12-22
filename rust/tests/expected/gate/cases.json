@@ -32,9 +32,9 @@
       "source\tdata/sample_readings.csv\tsha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863",
       "source\tplots/fig1.gp\tsha256:f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d",
       "source\tplots/fig2.gp\tsha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f",
-      "source\tqueries/fig1_summary.sql\tsha256:b4b76a7e56499314f1c8a286b96c639a5f9dea6795b118c1e2a41910f93ac708",
-      "source\tqueries/sensor_stats.sql\tsha256:b4acb8f9953e8e8e44797c4dda49d86426d2db6805f08978ab60b0b49dd50765",
-      "source\tqueries/summary_stats.sql\tsha256:d8b579d105dcc35a95e2923d45d6e0a24172922c98a9877ba86bf007b42031f9"
+      "source\tqueries/fig1_summary.sql\tsha256:cb7b17df3768cb5367e2c1006f921b7a8c4d881db7d8719e148264caa2c8cecf",
+      "source\tqueries/sensor_stats.sql\tsha256:cb5652e808d2ec8a461f5c419871f1c2e0db2e536383be4b99398b1e8106c459",
+      "source\tqueries/summary_stats.sql\tsha256:e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c"
     ],
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
@@ -5013,7 +5013,7 @@
     "lock": "as usual",
     "messages": [
       "verify: FAIL: figure 'fig1': no successful execution produced this artifact",
-      "verify: FAIL: figure 'fig1': lineage contains failed execution(s): query:fig1_summary (exit 2), plot:fig1 (exit 2)",
+      "verify: FAIL: figure 'fig1': lineage contains failed execution(s): plot:fig1 (exit 2), query:fig1_summary (exit 2)",
       "verify: FAIL: computed-by 'fig1' plots/fig1.gp: step plot:fig1 has no successful execution in provenance.db",
       "verify: FAIL: computed-by 'fig1_data' queries/fig1_summary.sql: step query:fig1_summary has no successful execution in provenance.db",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
@@ -5034,7 +5034,7 @@
           "check": "execution",
           "hint": "fix the step that failed (see message) and run mpdf build",
           "key": "fig1",
-          "message": "figure 'fig1': lineage contains failed execution(s): query:fig1_summary (exit 2), plot:fig1 (exit 2)",
+          "message": "figure 'fig1': lineage contains failed execution(s): plot:fig1 (exit 2), query:fig1_summary (exit 2)",
           "page": 2,
           "severity": "error"
         },

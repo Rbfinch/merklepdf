@@ -5,7 +5,9 @@
 -- The square root uses Newton's method in a recursive CTE, so the query
 -- does not depend on SQLite being built with the optional math functions.
 .headers off
-.mode tabs
+-- Not .mode tabs: since version 3.52 it puts some values in quotes.
+.mode list
+.separator "\t"
 WITH
 v AS (SELECT sensor, CAST(day AS REAL) AS d, CAST(value AS REAL) AS x FROM readings),
 s AS (SELECT count(*) AS n, avg(x) AS mx, avg(d) AS md,

@@ -69,6 +69,17 @@ fn dump(path: &Path) -> String {
     text
 }
 
+/// Put the stored objects, which stand together, in the order of their masked
+/// names. They are written in the order of the hashes, some of which depend on
+/// the versions of the tools.
+fn sort_objects(all: &mut [Value]) {
+    let stored = |v: &Value| v["@id"].as_str().is_some_and(|id| id.starts_with("cas/"));
+    let first = all.iter().position(stored).unwrap_or(all.len());
+    let count = all[first..].iter().take_while(|v| stored(v)).count();
+    assert_eq!(count, all.iter().filter(|v| stored(v)).count());
+    all[first..first + count].sort_by_key(|v| v["@id"].to_string());
+}
+
 /// Compare a crate with the saved answer. Returns its metadata.
 #[track_caller]
 fn same(copy: &Copy, answers: &Answers, set: &[(&str, &str)]) -> String {
@@ -89,25 +100,44 @@ fn same(copy: &Copy, answers: &Answers, set: &[(&str, &str)]) -> String {
         if entity["@id"] == "provenance.db" {
             entity["contentSize"].take();
         }
+        // The versions of the tools.
+        let given = entity.get_mut("additionalProperty");
+        for property in given.and_then(Value::as_array_mut).into_iter().flatten() {
+            if ["sqlite3", "gnuplot", "typst"]
+                .iter()
+                .any(|t| property["name"] == *t)
+            {
+                property["value"].take();
+            }
+        }
+        if let Some(parts) = entity.get_mut("hasPart").and_then(Value::as_array_mut) {
+            sort_objects(parts);
+        }
     }
-    let list = found.iter().map(|(name, (mode, content))| {
-        let from = match name.split_once("cas/") {
-            Some(("", hash)) => format!(".cas/objects/{}/{hash}", &hash[..2]),
-            _ if name.starts_with("paper.") || name == "provenance.json" => format!("build/{name}"),
-            _ => name.clone(),
-        };
-        let source = std::fs::read(copy.path(&from)).ok();
-        let what = match name.as_str() {
-            "provenance.db" => "the database".to_string(),
-            "ro-crate-metadata.json" => "the metadata".to_string(),
-            _ if source.as_ref() == Some(content) => "a copy".to_string(),
-            _ => String::from_utf8_lossy(content).into_owned(),
-        };
-        json!(format!("{mode:o} {} {what}", mask(name)))
-    });
-    answers.next(
-        json!({"messages": said.replace(to, "TO"), "files": list.collect::<Vec<_>>(), "metadata": metadata}),
-    );
+    sort_objects(metadata["@graph"].as_array_mut().unwrap());
+    let mut list: Vec<String> = found
+        .iter()
+        .map(|(name, (mode, content))| {
+            let from = match name.split_once("cas/") {
+                Some(("", hash)) => format!(".cas/objects/{}/{hash}", &hash[..2]),
+                _ if name.starts_with("paper.") || name == "provenance.json" => {
+                    format!("build/{name}")
+                }
+                _ => name.clone(),
+            };
+            let source = std::fs::read(copy.path(&from)).ok();
+            let what = match name.as_str() {
+                "provenance.db" => "the database".to_string(),
+                "ro-crate-metadata.json" => "the metadata".to_string(),
+                _ if source.as_ref() == Some(content) => "a copy".to_string(),
+                _ => String::from_utf8_lossy(content).into_owned(),
+            };
+            format!("{mode:o} {} {what}", mask(name))
+        })
+        .collect();
+    // Not in the order of the hashes, some of which depend on the tools' versions.
+    list.sort();
+    answers.next(json!({"messages": said.replace(to, "TO"), "files": list, "metadata": metadata}));
     text
 }
 

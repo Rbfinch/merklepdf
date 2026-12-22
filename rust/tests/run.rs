@@ -431,7 +431,16 @@ fn failures_are_all_reported() {
     let project = Project::new("failures");
     project.append("queries/sensor_stats.sql", "SELECT nothing FROM nowhere;\n");
     project.append("plots/fig2.gp", "plot nonsense(\n");
-    let done = project.mpdf(&["verify"]);
+    // The message names the same step also when the other one fails first.
+    let text = project.read("mpdf.toml");
+    let slow = text.replacen(
+        "run = [\"sqlite3\",",
+        "run = [\"sh\", \"-c\", \"sleep 0.3; exec sqlite3 \\\"$@\\\"\", \"-\",",
+        9,
+    );
+    assert_ne!(text, slow);
+    project.write("mpdf.toml", &slow);
+    let done = project.mpdf(&["verify", "-j", "8"]);
     assert_eq!(done.code, 1);
     done.says("mpdf: FAILED query:sensor_stats\n");
     done.says("mpdf: FAILED plot:fig2\n");

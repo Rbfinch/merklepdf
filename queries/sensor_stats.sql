@@ -2,7 +2,9 @@
 -- Output: headerless `key<TAB>value<TAB>unit<TAB>description<TAB>limits` rows
 -- (slope_<sensor>, range_<sensor>), sorted by key, with fixed-precision floats.
 .headers off
-.mode tabs
+-- Not .mode tabs: since version 3.52 it puts some values in quotes.
+.mode list
+.separator "\t"
 WITH
 v AS (SELECT sensor, CAST(day AS REAL) AS d, CAST(value AS REAL) AS x FROM readings),
 m AS (SELECT sensor, avg(d) AS md, avg(x) AS mx, min(x) AS lo, max(x) AS hi

@@ -215,14 +215,16 @@ impl Copy {
     }
 
     /// Text with a name in place of each hash that depends on the versions of
-    /// Typst and gnuplot, or on the paper, and of this folder.
+    /// the tools, or on the paper, and of this folder.
     pub fn masked(&self) -> impl Fn(&str) -> String + use<> {
         let names = || -> rusqlite::Result<Vec<(String, String)>> {
             let db = Connection::open(self.path("provenance.db"))?;
             let mut query = db.prepare(
                 "SELECT lower(hex(hash)), name FROM refs WHERE action_hash IS NOT NULL
                  UNION ALL SELECT lower(hex(r.action_hash)), 'action of ' || name FROM refs r
-                 WHERE action_hash IS NOT NULL",
+                 WHERE action_hash IS NOT NULL
+                 UNION ALL SELECT DISTINCT lower(hex(src)), label FROM edges
+                 WHERE kind = 'in' AND label = 'build/provenance.json'",
             )?;
             query
                 .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?

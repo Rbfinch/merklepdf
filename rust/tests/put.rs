@@ -243,8 +243,9 @@ fn datasets_and_plain_steps() {
                     "t:b",
                     "-I",
                     "build/a.txt",
-                    "wc",
-                    "-l",
+                    "cut",
+                    "-d,",
+                    "-f1",
                 ],
                 0,
             ),
@@ -665,7 +666,7 @@ fn older_stores_are_updated() {
 fn a_source_registered_later_is_a_dataset() {
     let register: &[&str] = &["-r", "-o", "d.csv", "-k", "d", "-m", "text/csv", "data.csv"];
     let step: &[&str] = &[
-        "-o", "a", "-s", "t:a", "-i", "data.csv", "--", "wc", "data.csv",
+        "-o", "a", "-s", "t:a", "-i", "data.csv", "--", "cut", "-d,", "-f1", "data.csv",
     ];
     same("late", data, &[(step, 0), (register, 0), (step, 0)]);
     let dir = Dir::new("late-kinds");

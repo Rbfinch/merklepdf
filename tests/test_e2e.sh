@@ -325,7 +325,7 @@ expect_fail "a decimal typed in an equation fails the lint" "bare number on page
 expect_ok "integers in equations pass the lint" $GATE manuscript/v_mathint.typ
 expect_ok "#literal[] exempts a deliberate constant" $GATE manuscript/v_literal.typ
 expect_ok "the footer's page numbers pass the lint after a page break" $GATE manuscript/v_newpage.typ
-if MPDF_LINT=warn run $GATE manuscript/v_prose.typ && grep -q "WARN: bare number" "$log"
+if run env MPDF_LINT=warn $GATE manuscript/v_prose.typ && grep -q "WARN: bare number" "$log"
 then ok "MPDF_LINT=warn reports without failing"; else bad "MPDF_LINT=warn"; fi
 expect_ok "MPDF_LINT=off skips the lint" env MPDF_LINT=off $GATE manuscript/v_prose.typ
 { printf '#import "mpdf.typ": metric\nSlope #metric("slope").\n'; } > manuscript/v_nolint.typ
@@ -487,7 +487,7 @@ expect_fail "a scrambled column fails the file check" "FAIL line: file fig1.tsv@
 cp .fig.orig queries/fig1_summary.sql
 expect_ok "fixed again" make kat
 jq '.covered -= ["mean"]' build/kat.json > kat-gap.json
-if KAT_REPORT=kat-gap.json run $GATE && grep -q "not checked by a known-answer test: mean" "$log"
+if run env KAT_REPORT=kat-gap.json $GATE && grep -q "not checked by a known-answer test: mean" "$log"
 then ok "verify notes a cited metric without a known-answer test"; else bad "verify notes uncovered metrics"; fi
 expect_fail "MPDF_KAT=error fails on it" "not checked by a known-answer test: mean" \
   env KAT_REPORT=kat-gap.json MPDF_KAT=error $GATE
@@ -506,7 +506,7 @@ mv .lock.saved manuscript/paper.lock
 sed "s|SELECT 'mean',       printf('%.2f', mx)|SELECT 'mean',       printf('%.3f', mx)|" .sql.orig > queries/summary_stats.sql
 run make all
 expect_fail "a changed value fails with a precise diff" "results lock: changed: metric mean: 14.79 a.u. -> 14.792 a.u." make verify
-if MPDF_LOCK=warn run make verify && grep -q "WARN: results lock: changed" "$log"
+if run env MPDF_LOCK=warn make verify && grep -q "WARN: results lock: changed" "$log"
 then ok "MPDF_LOCK=warn reports without failing"; else bad "MPDF_LOCK=warn"; fi
 if run make accept && grep -q "accepted: changed: metric mean" "$log" && grep -q "mean	14.792 a.u." manuscript/paper.lock
 then ok "make accept records the change"; else bad "make accept records the change"; fi
@@ -818,6 +818,8 @@ rm -rf "$work/.aud"; cp -R dist/crate "$work/.aud"
 sqlite3 "$work/.aud/provenance.db" "UPDATE executions SET command = 'gnuplot other.gp' WHERE step = 'plot:fig1';"
 expect_fail "bin/audit finds an edited command in a crate" "text of step plot:fig1 differ in their command" bin/audit "$work/.aud"
 rm -rf "$work/.aud"; cp -R dist/crate "$work/.aud"
+# The files of a crate are read-only, for everyone but root.
+rm -f "$work/.aud/paper.html"
 sed 's/14\.79/14.97/' dist/crate/paper.html > "$work/.aud/paper.html"
 expect_fail "bin/audit finds an edited paper in a crate" "stored copy of build/paper.html is damaged" bin/audit "$work/.aud"
 rm -rf "$work/.aud"
