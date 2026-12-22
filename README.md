@@ -21,7 +21,7 @@ Silicon are on the
 [releases page](https://github.com/Rbfinch/merklepdf/releases). For example:
 
 ```sh
-v=0.1.0 target=x86_64-unknown-linux-musl   # or aarch64-unknown-linux-musl, aarch64-apple-darwin
+v=0.1.1 target=x86_64-unknown-linux-musl   # or aarch64-unknown-linux-musl, aarch64-apple-darwin
 url=https://github.com/Rbfinch/merklepdf/releases/download/v$v
 curl -fLO "$url/merklepdf-$v-$target.tar.gz" -fLO "$url/SHA256SUMS"
 sha256sum -c --ignore-missing SHA256SUMS   # on macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
@@ -37,6 +37,9 @@ mpdf --version
   checks that GitHub built it from this repository.
 - **Also needed:** `typst`, and what your steps use. See the
   [requirements](#requirements).
+- **With Rust:** `cargo install --locked merklepdf` compiles the same program from
+  [crates.io](https://crates.io/crates/merklepdf), in some minutes. Only the command is
+  supported: the library may change in any version.
 - To build the program yourself, see [below](#build-from-source).
 
 ## Start a paper

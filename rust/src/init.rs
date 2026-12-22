@@ -1,7 +1,8 @@
 //! Starts a new paper: writes a small project that works as it is.
 //!
 //! Its own files are in `rust/template/`. The helpers for the paper and the two
-//! scripts are the ones of this repository, so there is one original of each.
+//! scripts are links to the ones of this repository, so there is one original of
+//! each, and the package for crates.io still contains them.
 //! Nothing is ever overwritten.
 
 use std::fs::{self, OpenOptions};
@@ -48,12 +49,12 @@ const FILES: [(&str, &str, bool); 15] = [
     ),
     (
         "manuscript/mpdf.typ",
-        include_str!("../../manuscript/mpdf.typ"),
+        include_str!("../template/manuscript/mpdf.typ"),
         false,
     ),
     (
         "manuscript/style.css",
-        include_str!("../../manuscript/style.css"),
+        include_str!("../template/manuscript/style.css"),
         false,
     ),
     (
@@ -66,11 +67,15 @@ const FILES: [(&str, &str, bool); 15] = [
         include_str!("../template/kat/small/metrics.tsv"),
         false,
     ),
-    ("bin/audit", include_str!("../../bin/audit"), true),
-    ("bin/toolchain", include_str!("../../bin/toolchain"), true),
+    ("bin/audit", include_str!("../template/bin/audit"), true),
+    (
+        "bin/toolchain",
+        include_str!("../template/bin/toolchain"),
+        true,
+    ),
     (
         "toolchain.lock",
-        include_str!("../../toolchain.lock"),
+        include_str!("../template/toolchain.lock"),
         false,
     ),
 ];

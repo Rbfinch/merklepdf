@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.1
+
+- `cargo install --locked merklepdf` installs `mpdf` from crates.io. The program does
+  the same as 0.1.0.
+
 ## 0.1.0
 
 The first release. merklepdf builds a paper from data with
