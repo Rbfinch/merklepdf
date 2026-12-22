@@ -4257,9 +4257,9 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "verify: FAIL: source toolchain.lock: toolchain.lock (#8f60dee78dfc) is not upstream of anything this document cites",
+      "verify: FAIL: source toolchain.lock: toolchain.lock (#f9df5ba4fbaf) is not upstream of anything this document cites",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: FAIL: results lock: added: source toolchain.lock: sha256:6070012cead0cc9e3601dbb17d34346a92dd4053d4dabf8d8d6159456add16fc",
+      "verify: FAIL: results lock: added: source toolchain.lock: sha256:52c382fab8a567ae6266eebc53e9ded7aab15ce8e881644a783c52d53094b939",
       "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
@@ -4270,17 +4270,17 @@
           "check": "method",
           "hint": "name a file the step really used (actual lists them), or correct the key",
           "key": "toolchain.lock",
-          "message": "source toolchain.lock: toolchain.lock (#8f60dee78dfc) is not upstream of anything this document cites",
+          "message": "source toolchain.lock: toolchain.lock (#f9df5ba4fbaf) is not upstream of anything this document cites",
           "page": 1,
           "severity": "error"
         },
         "as usual",
         {
-          "actual": "sha256:6070012cead0cc9e3601dbb17d34346a92dd4053d4dabf8d8d6159456add16fc",
+          "actual": "sha256:52c382fab8a567ae6266eebc53e9ded7aab15ce8e881644a783c52d53094b939",
           "check": "lock",
           "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "source toolchain.lock",
-          "message": "results lock: added: source toolchain.lock: sha256:6070012cead0cc9e3601dbb17d34346a92dd4053d4dabf8d8d6159456add16fc",
+          "message": "results lock: added: source toolchain.lock: sha256:52c382fab8a567ae6266eebc53e9ded7aab15ce8e881644a783c52d53094b939",
           "severity": "error"
         }
       ],

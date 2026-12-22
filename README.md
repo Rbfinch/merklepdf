@@ -116,6 +116,11 @@ alone is not enough: Debian's DejaVu "2.37" package is rebuilt from source
 and its `DejaVuSans.ttf` differs from the upstream 2.37 release, which
 changes the PDF.
 
+With these three, Linux (Intel and ARM) and macOS make the same PDF, figures and
+tables. The **HTML** also shows the hash of each step in its tooltips, and that
+includes the version of every tool the step records. So it is identical only when
+those match too: for the sample, `sqlite3`.
+
 `toolchain.lock` pins all three:
 
 - **typst 0.15.1**: official static binaries, one sha256 per platform.

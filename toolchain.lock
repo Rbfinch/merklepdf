@@ -5,6 +5,8 @@
 # binary, the gnuplot version AND the DejaVu font files all match. Distro font
 # packages are rebuilt from source: Debian's "2.37" DejaVuSans.ttf differs from
 # the upstream 2.37 release, so the font is pinned by the hash of the file.
+# The HTML also shows step hashes, which include the versions of other tools that
+# a step records, such as sqlite3.
 #
 # bin/toolchain reads this file. It is plain KEY=value lines, parsed
 # rather than sourced. To bump a version, update the URL and sha256 together.

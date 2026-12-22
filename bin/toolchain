@@ -13,10 +13,11 @@
 #
 # The script installs into PREFIX (default: <project>/.toolchain), which needs
 # no root. mpdf uses .toolchain/bin and .toolchain/fonts automatically
-# when present. Only the system packages (sqlite3, make and a C compiler for
-# gnuplot and mpdf, ...) go through the package manager. Their versions do not change the output
-# bytes, so they are not pinned. Rust, which only building mpdf needs, is
-# installed separately, from https://rustup.rs.
+# when present. Only the system packages (sqlite3, make, a C compiler, ...) go
+# through the package manager. They are not pinned: the PDF, figures and tables
+# do not depend on their versions. The HTML shows step hashes, which include the
+# version of a tool that a step records, such as sqlite3. Rust, which only
+# building mpdf needs, is installed separately, from https://rustup.rs.
 set -eu
 
 home=$(cd "$(dirname "$0")/.." && pwd)
@@ -53,7 +54,7 @@ detect_arch() {
   esac
 }
 
-usage() { sed -n '2,21s/^# \{0,1\}//p' "$0" >&2; exit "${1:-2}"; }
+usage() { sed -n '2,22s/^# \{0,1\}//p' "$0" >&2; exit "${1:-2}"; }
 
 # --------------------------------------------------------------------------
 install_commands() {
@@ -107,7 +108,7 @@ EOF
   echo
 
   if [ "$packages" -eq 1 ]; then
-    echo '# 1. System packages (their versions do not affect output bytes)'
+    echo '# 1. System packages (their versions do not affect the PDF, figures and tables)'
     case $os in
       debian) cat <<'EOF'
 $SUDO apt-get update
