@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use rusqlite::Connection;
 use serde_json::Value;
 
-pub const PROGRAM: &str = env!("CARGO_BIN_EXE_prov-pdf");
+pub const PROGRAM: &str = env!("CARGO_BIN_EXE_mpdf");
 pub const PAPER: &str = "manuscript/paper.typ";
 pub const MANIFEST: &str = "build/provenance.json";
 
@@ -116,7 +116,7 @@ impl Drop for Answers {
         if Self::recording() {
             std::fs::create_dir_all(self.file.parent().unwrap()).unwrap();
             let seen = std::mem::take(seen).into_iter().collect();
-            let text = prov_pdf::json::pretty(&Value::Object(seen));
+            let text = merklepdf::json::pretty(&Value::Object(seen));
             std::fs::write(&self.file, text).unwrap();
         } else {
             let unused: Vec<_> = self
@@ -146,12 +146,12 @@ impl Copy {
     pub fn new(name: &str) -> Self {
         let source = project();
         let built = source.join("build/facts.json").is_file();
-        assert!(built, "run `prov-pdf verify` first");
+        assert!(built, "run `mpdf verify` first");
         let name = name.replace([' ', '/'], "-");
-        let copy = std::env::temp_dir().join(format!("prov-copy-{}-{name}", std::process::id()));
+        let copy = std::env::temp_dir().join(format!("mpdf-copy-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&copy).unwrap();
         let items = "bin manuscript build data queries plots kat Makefile toolchain.lock \
-                     prov.toml .cas provenance.db";
+                     mpdf.toml .cas provenance.db";
         let mut command = Command::new("cp");
         command.arg("-a").args(
             items
@@ -215,14 +215,16 @@ impl Copy {
     }
 
     /// Text with a name in place of each hash that depends on the versions of
-    /// Typst and gnuplot, or on the paper, and of this folder.
+    /// the tools, or on the paper, and of this folder.
     pub fn masked(&self) -> impl Fn(&str) -> String + use<> {
         let names = || -> rusqlite::Result<Vec<(String, String)>> {
             let db = Connection::open(self.path("provenance.db"))?;
             let mut query = db.prepare(
                 "SELECT lower(hex(hash)), name FROM refs WHERE action_hash IS NOT NULL
                  UNION ALL SELECT lower(hex(r.action_hash)), 'action of ' || name FROM refs r
-                 WHERE action_hash IS NOT NULL",
+                 WHERE action_hash IS NOT NULL
+                 UNION ALL SELECT DISTINCT lower(hex(src)), label FROM edges
+                 WHERE kind = 'in' AND label = 'build/provenance.json'",
             )?;
             query
                 .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
@@ -267,10 +269,10 @@ impl Copy {
                 format!("{}:{path}", self.path(".toolchain/bin").display()),
             );
         for name in [
-            "PROV_DB",
-            "PROV_CAS",
-            "PROV_FINDINGS",
-            "PROV_HASH",
+            "MPDF_DB",
+            "MPDF_CAS",
+            "MPDF_FINDINGS",
+            "MPDF_HASH",
             "MANIFEST",
         ] {
             command.env_remove(name);

@@ -375,7 +375,7 @@
         "slope_gamma"
       ],
       "failures": 16,
-      "schema": "prov-pdf/kat-v1"
+      "schema": "merklepdf/kat-v1"
     },
     "error\tbuild\t\t\tkat: 16 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
   ],
@@ -667,7 +667,7 @@
         "slope_gamma"
       ],
       "failures": 10,
-      "schema": "prov-pdf/kat-v1"
+      "schema": "merklepdf/kat-v1"
     },
     "error\tbuild\t\t\tkat: 10 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
   ],
@@ -724,7 +724,7 @@
         "n_sensors"
       ],
       "failures": 1,
-      "schema": "prov-pdf/kat-v1"
+      "schema": "merklepdf/kat-v1"
     },
     "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
   ],
@@ -781,7 +781,7 @@
         "n_sensors"
       ],
       "failures": 1,
-      "schema": "prov-pdf/kat-v1"
+      "schema": "merklepdf/kat-v1"
     },
     "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
   ],
@@ -838,7 +838,7 @@
         "n_sensors"
       ],
       "failures": 1,
-      "schema": "prov-pdf/kat-v1"
+      "schema": "merklepdf/kat-v1"
     },
     "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
   ],
@@ -1018,7 +1018,7 @@
         "slope_gamma"
       ],
       "failures": 1,
-      "schema": "prov-pdf/kat-v1"
+      "schema": "merklepdf/kat-v1"
     },
     "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
   ],
@@ -1067,7 +1067,7 @@
         "n_sensors"
       ],
       "failures": 0,
-      "schema": "prov-pdf/kat-v1"
+      "schema": "merklepdf/kat-v1"
     },
     ""
   ]

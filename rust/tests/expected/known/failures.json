@@ -183,7 +183,7 @@
         "slope_gamma"
       ],
       "failures": 1,
-      "schema": "prov-pdf/kat-v1"
+      "schema": "merklepdf/kat-v1"
     },
     "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
   ],
@@ -203,7 +203,7 @@
       ],
       "covered": [],
       "failures": 1,
-      "schema": "prov-pdf/kat-v1"
+      "schema": "merklepdf/kat-v1"
     },
     "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
   ],

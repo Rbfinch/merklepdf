@@ -142,8 +142,9 @@ html=$(path_of 'the stored copy of build/paper.html')
 contents=$(
   echo 'CREATE TEMP TABLE T(a, t); CREATE TEMP TABLE M(t); CREATE TEMP TABLE V(h, key, value, unit, description, limits);
         CREATE TEMP TABLE H(kind, key, h, a, root, shown); CREATE TEMP TABLE D(root);'
+  # The first parenthesis is for the sh of macOS, which is bash 3.2.
   printf '%s' "$good" | while IFS=$tab read -r h _ path what; do
-    case $what in 'the text of step '*) printf "INSERT INTO T VALUES ('%s', " "$h"; quote "$path"; echo ');' ;; esac
+    case $what in ('the text of step '*) printf "INSERT INTO T VALUES ('%s', " "$h"; quote "$path"; echo ');' ;; esac
   done
   if [ -n "$manifest" ]; then
     printf 'INSERT INTO M SELECT t FROM (SELECT '; quote "$manifest"; echo ' AS t) WHERE json_valid(t);'

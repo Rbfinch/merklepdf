@@ -1,6 +1,6 @@
-//! `prov-pdf kat`: the report, the messages, the findings and the exit code
+//! `mpdf kat`: the report, the messages, the findings and the exit code
 //! are the saved answers (see `common::Answers`), which `bin/kat` gave with
-//! `make`. Needs a built project (`prov-pdf verify`):
+//! `make`. Needs a built project (`mpdf verify`):
 //!
 //!     cargo test --release --test known -- --include-ignored
 
@@ -21,7 +21,7 @@ fn run(copy: &Copy, args: &[&str]) -> Outcome {
         .command(PROGRAM)
         .args(["kat", "-o", "build/case.json"])
         .args(args)
-        .env("PROV_FINDINGS", "found")
+        .env("MPDF_FINDINGS", "found")
         .output()
         .unwrap();
     let text = |file: &str| std::fs::read_to_string(copy.path(file)).unwrap_or_default();
@@ -175,7 +175,7 @@ fn failures() {
     .unwrap();
     let (code, messages, ..) = run(&copy, &["kat/sample-data"]);
     assert_eq!(code, Some(1));
-    // It says so before anything runs: prov.toml names this file.
+    // It says so before anything runs: mpdf.toml names this file.
     assert!(messages.contains("data/sample_readings.csv"), "{messages}");
     std::fs::rename(
         copy.path("data/moved.csv"),

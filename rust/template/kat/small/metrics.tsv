@@ -1,0 +1,9 @@
+# Answers for data.csv here, worked out by hand. mpdf runs the steps of the
+# project on that small dataset and compares.
+#   dose 0: 1, 3, 2       mean 2
+#   dose 2: 7, 8, 9, 8, 8 mean 8
+n_readings	12
+n_doses	3
+mean_lowest	2
+mean_highest	8
+rise	6

@@ -18,6 +18,24 @@ pub fn font_dir(root: &Path) -> Option<PathBuf> {
     font_dir_in(&root.join(".toolchain"))
 }
 
+/// The folder of the pinned tools, whether it is there or not.
+fn toolchain() -> PathBuf {
+    let set = std::env::var_os("TOOLCHAIN").filter(|value| !value.is_empty());
+    set.unwrap_or(".toolchain".into()).into()
+}
+
+/// `PATH` with the pinned tools first. `None` when there are none.
+pub fn pinned_path() -> Option<PathBuf> {
+    let bin = std::path::absolute(toolchain().join("bin")).ok()?;
+    if !bin.is_dir() {
+        return None;
+    }
+    let mut path = OsString::from(bin);
+    path.push(":");
+    path.push(std::env::var_os("PATH").unwrap_or_default());
+    Some(path.into())
+}
+
 fn font_dir_in(toolchain: &Path) -> Option<PathBuf> {
     let mut pinned: Vec<PathBuf> = std::fs::read_dir(toolchain.join("fonts"))
         .into_iter()
@@ -60,23 +78,16 @@ impl Surroundings {
     /// Ask each tool for its version. The tools that cannot answer are problems.
     pub fn look(tools: &[Tool]) -> Result<Self, Vec<Problem>> {
         let set = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
-        let toolchain = PathBuf::from(set("TOOLCHAIN").unwrap_or(".toolchain".into()));
+        let toolchain = toolchain();
         let mut environment: Vec<(&str, PathBuf)> = vec![
             ("LC_ALL", "C".into()),
             ("TZ", "UTC".into()),
             ("SOURCE_DATE_EPOCH", "0".into()),
-            ("PROV_DB", DB.into()),
-            ("PROV_CAS", CAS.into()),
-            ("PROV_FINDINGS", FINDINGS.into()),
+            ("MPDF_DB", DB.into()),
+            ("MPDF_CAS", CAS.into()),
+            ("MPDF_FINDINGS", FINDINGS.into()),
         ];
-        if let Ok(bin) = std::path::absolute(toolchain.join("bin"))
-            && bin.is_dir()
-        {
-            let mut path = OsString::from(bin);
-            path.push(":");
-            path.push(std::env::var_os("PATH").unwrap_or_default());
-            environment.push(("PATH", path.into()));
-        }
+        environment.extend(pinned_path().map(|path| ("PATH", path)));
         let font_dir = match set("FONT_DIR") {
             Some(dir) => Some(PathBuf::from(dir)),
             None => font_dir_in(&toolchain),
@@ -158,7 +169,7 @@ pub fn report(problems: &[Problem]) -> String {
             expected: &problem.expected,
             actual: &problem.actual,
             detail: "",
-            hint: "fix the line of prov.toml named in key",
+            hint: "fix the line of mpdf.toml named in key",
         };
         crate::findings::report(Some(Path::new(FINDINGS)), "config", &finding);
     }

@@ -2,8 +2,8 @@
   "(the unchanged project)": {
     "code": 0,
     "lock": [
-      "# Results lock for manuscript/paper.typ: what the paper shows. Written by \"prov-pdf accept\";",
-      "# \"prov-pdf verify\" fails when the paper no longer matches it.",
+      "# Results lock for manuscript/paper.typ: what the paper shows. Written by \"mpdf accept\";",
+      "# \"mpdf verify\" fails when the paper no longer matches it.",
       "# kind\tkey\tvalue",
       "claim\trange_gamma > range_alpha and range_gamma > range_beta\tholds",
       "claim\tslope_alpha > 0 and slope_beta > 0 and slope_gamma > 0\tholds",
@@ -31,10 +31,10 @@
       "reference\twilkinson2016\tdoi:10.1038/sdata.2016.18",
       "source\tdata/sample_readings.csv\tsha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863",
       "source\tplots/fig1.gp\tsha256:f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d",
-      "source\tplots/fig2.gp\tsha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca",
-      "source\tqueries/fig1_summary.sql\tsha256:b4b76a7e56499314f1c8a286b96c639a5f9dea6795b118c1e2a41910f93ac708",
-      "source\tqueries/sensor_stats.sql\tsha256:b4acb8f9953e8e8e44797c4dda49d86426d2db6805f08978ab60b0b49dd50765",
-      "source\tqueries/summary_stats.sql\tsha256:0742031e6826f97c030f3977efa2a309f70be1fd7111da94fc1d9b699f79b0c9"
+      "source\tplots/fig2.gp\tsha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f",
+      "source\tqueries/fig1_summary.sql\tsha256:cb7b17df3768cb5367e2c1006f921b7a8c4d881db7d8719e148264caa2c8cecf",
+      "source\tqueries/sensor_stats.sql\tsha256:cb5652e808d2ec8a461f5c419871f1c2e0db2e536383be4b99398b1e8106c459",
+      "source\tqueries/summary_stats.sql\tsha256:e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c"
     ],
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
@@ -56,7 +56,7 @@
         }
       ],
       "ok": true,
-      "schema": "prov-pdf/verify-v1",
+      "schema": "merklepdf/verify-v1",
       "summary": {
         "allowed_datasets": [],
         "citations": 18,
@@ -452,7 +452,7 @@
           "actual": "abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "check": "integrity",
           "expected": "<build/summary_stats.tsv>",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "intercept",
           "message": "metric 'intercept': CAS object corrupted: .cas/objects/5e/<build/summary_stats.tsv> hashes to abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "page": 1,
@@ -462,7 +462,7 @@
           "actual": "abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "check": "integrity",
           "expected": "<build/summary_stats.tsv>",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "mean",
           "message": "metric 'mean': CAS object corrupted: .cas/objects/5e/<build/summary_stats.tsv> hashes to abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "page": 1,
@@ -472,7 +472,7 @@
           "actual": "abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "check": "integrity",
           "expected": "<build/summary_stats.tsv>",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "n_days",
           "message": "metric 'n_days': CAS object corrupted: .cas/objects/5e/<build/summary_stats.tsv> hashes to abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "page": 1,
@@ -482,7 +482,7 @@
           "actual": "abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "check": "integrity",
           "expected": "<build/summary_stats.tsv>",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "n_readings",
           "message": "metric 'n_readings': CAS object corrupted: .cas/objects/5e/<build/summary_stats.tsv> hashes to abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "page": 1,
@@ -492,7 +492,7 @@
           "actual": "abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "check": "integrity",
           "expected": "<build/summary_stats.tsv>",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "n_replicates",
           "message": "metric 'n_replicates': CAS object corrupted: .cas/objects/5e/<build/summary_stats.tsv> hashes to abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "page": 1,
@@ -502,7 +502,7 @@
           "actual": "abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "check": "integrity",
           "expected": "<build/summary_stats.tsv>",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "n_sensors",
           "message": "metric 'n_sensors': CAS object corrupted: .cas/objects/5e/<build/summary_stats.tsv> hashes to abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "page": 1,
@@ -512,7 +512,7 @@
           "actual": "abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "check": "integrity",
           "expected": "<build/summary_stats.tsv>",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "r_squared",
           "message": "metric 'r_squared': CAS object corrupted: .cas/objects/5e/<build/summary_stats.tsv> hashes to abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "page": 1,
@@ -522,7 +522,7 @@
           "actual": "abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "check": "integrity",
           "expected": "<build/summary_stats.tsv>",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "sd",
           "message": "metric 'sd': CAS object corrupted: .cas/objects/5e/<build/summary_stats.tsv> hashes to abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "page": 1,
@@ -532,7 +532,7 @@
           "actual": "abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "check": "integrity",
           "expected": "<build/summary_stats.tsv>",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "slope",
           "message": "metric 'slope': CAS object corrupted: .cas/objects/5e/<build/summary_stats.tsv> hashes to abee2642948fbb88babc59ecb2674c7de2b783e5aa0883f7ddab6e8905b532a7",
           "page": 1,
@@ -573,7 +573,7 @@
       "findings": [
         {
           "check": "allow-datasets",
-          "hint": "list only dataset keys registered in prov.toml, or remove #allow-datasets",
+          "hint": "list only dataset keys registered in mpdf.toml, or remove #allow-datasets",
           "key": "dataset",
           "message": "#allow-datasets: key 'dataset' names more than one dataset",
           "severity": "error"
@@ -737,7 +737,7 @@
       "findings": [
         {
           "check": "artifact",
-          "hint": "cite only keys in build/provenance.json; run prov-pdf build to make them",
+          "hint": "cite only keys in build/provenance.json; run mpdf build to make them",
           "key": "fig2",
           "message": "figure 'fig2': hash <build/fig2.svg> is not in provenance.db",
           "page": 2,
@@ -781,7 +781,7 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "gate: error: PROV_HYGIENE must be error, warn or off (got 'maybe')"
+      "gate: error: MPDF_HYGIENE must be error, warn or off (got 'maybe')"
     ],
     "out": [],
     "report": null
@@ -790,7 +790,7 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "gate: error: PROV_KAT must be error, warn or off (got 'maybe')"
+      "gate: error: MPDF_KAT must be error, warn or off (got 'maybe')"
     ],
     "out": [],
     "report": null
@@ -799,7 +799,7 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "gate: error: PROV_LINT must be error, warn or off (got 'maybe')"
+      "gate: error: MPDF_LINT must be error, warn or off (got 'maybe')"
     ],
     "out": [],
     "report": null
@@ -808,7 +808,7 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "gate: error: PROV_LOCK must be require, error, warn, off or update (got 'maybe')"
+      "gate: error: MPDF_LOCK must be require, error, warn, off or update (got 'maybe')"
     ],
     "out": [],
     "report": null
@@ -817,7 +817,7 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "gate: error: PROV_UNVERIFIED_REFS must be warn or error (got 'off')"
+      "gate: error: MPDF_UNVERIFIED_REFS must be warn or error (got 'off')"
     ],
     "out": [],
     "report": null
@@ -826,7 +826,7 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "gate: error: PROV_RETRACTED must be error or warn (got 'off')"
+      "gate: error: MPDF_RETRACTED must be error or warn (got 'off')"
     ],
     "out": [],
     "report": null
@@ -869,7 +869,7 @@
           "check": "manifest",
           "detail": "one\ntwo",
           "expected": "wanted",
-          "hint": "fix the metrics table or published output named in the message, then run prov-pdf build",
+          "hint": "fix the metrics table or published output named in the message, then run mpdf build",
           "message": "a remark",
           "severity": "note"
         },
@@ -882,16 +882,16 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "  error: assertion failed: prov: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/prov.typ:385:2",
+      "  error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+      "      ┌─ manuscript/mpdf.typ:385:2",
       "      │",
-      "  385 │   assert(used.len() > 0, message: \"prov: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))",
+      "  385 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `claim` at manuscript/paper.typ:34:1",
       "      claim(\"1 > 0\")[Fine]",
       "  ",
-      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: prov: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -899,11 +899,11 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: prov: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/prov.typ:385:2\n    │\n385 │   assert(used.len() > 0, message: \"prov: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `claim` at manuscript/paper.typ:34:1\n    claim(\"1 > 0\")[Fine]",
+          "detail": "error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:385:2\n    │\n385 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `claim` at manuscript/paper.typ:34:1\n    claim(\"1 > 0\")[Fine]",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "name at least one of the metrics in expected in the test at manuscript/paper.typ:34:1",
           "key": "manuscript/paper.typ:34:1",
-          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: prov: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "severity": "error"
         }
       ],
@@ -1158,8 +1158,8 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "  error: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/prov.typ:243:2",
+      "  error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+      "      ┌─ manuscript/mpdf.typ:243:2",
       "      │",
       "  243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
@@ -1167,7 +1167,7 @@
       "    while calling `metric` at manuscript/paper.typ:68:1",
       "      metric(\"slope_bata\")",
       "  ",
-      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -1176,11 +1176,11 @@
         {
           "actual": "slope_bata",
           "check": "compile",
-          "detail": "error: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/prov.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
+          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "replace 'slope_bata' with 'slope_beta' (the closest known key) at manuscript/paper.typ:68:1, or use another key from expected",
           "key": "manuscript/paper.typ:68:1",
-          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "severity": "error"
         }
       ],
@@ -1228,7 +1228,7 @@
       "findings": [
         {
           "check": "execution",
-          "hint": "fix the step that failed (see message) and run prov-pdf build",
+          "hint": "fix the step that failed (see message) and run mpdf build",
           "key": "fig1",
           "message": "figure 'fig1': lineage contains failed execution(s): query:fig1_summary (exit 3)",
           "page": 2,
@@ -1255,7 +1255,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: FAIL: results lock: added: claim slope_gamma < slope_alpha and slope_gamma > slope_beta: fails",
       "verify: FAIL: results lock: removed: claim slope_gamma > slope_alpha and slope_gamma > slope_beta (was holds)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 3 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -1275,7 +1275,7 @@
         {
           "actual": "fails",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "claim slope_gamma < slope_alpha and slope_gamma > slope_beta",
           "message": "results lock: added: claim slope_gamma < slope_alpha and slope_gamma > slope_beta: fails",
           "severity": "error"
@@ -1283,7 +1283,7 @@
         {
           "check": "lock",
           "expected": "holds",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "claim slope_gamma > slope_alpha and slope_gamma > slope_beta",
           "message": "results lock: removed: claim slope_gamma > slope_alpha and slope_gamma > slope_beta (was holds)",
           "severity": "error"
@@ -1349,8 +1349,8 @@
     "messages": [
       "verify: FAIL: computed-by plots/fig2.gp: file not found",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: FAIL: results lock: removed: source plots/fig2.gp (was sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify: FAIL: results lock: removed: source plots/fig2.gp (was sha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f)",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -1367,10 +1367,10 @@
         "as usual",
         {
           "check": "lock",
-          "expected": "sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "expected": "sha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "source plots/fig2.gp",
-          "message": "results lock: removed: source plots/fig2.gp (was sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca)",
+          "message": "results lock: removed: source plots/fig2.gp (was sha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f)",
           "severity": "error"
         }
       ],
@@ -1456,7 +1456,7 @@
     "lock": "as usual",
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: 2 known-answer check(s) failed (see build/kat.json; run 'prov-pdf kat')",
+      "verify: 2 known-answer check(s) failed (see build/kat.json; run 'mpdf kat')",
       "verify: FAIL: known-answer check failed: tiny: metric mean: expected 1.5, got ",
       "verify: FAIL: known-answer check failed: tiny: metric it's é: expected %s \"x\", got - ",
       "verify: 2 problem(s) found in manuscript/paper.typ"
@@ -1468,7 +1468,7 @@
         {
           "check": "kat",
           "expected": "1.5",
-          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run prov-pdf kat",
+          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run mpdf kat",
           "key": "tiny: mean",
           "message": "known-answer check failed: tiny: metric mean: expected 1.5, got ",
           "page": 1,
@@ -1478,7 +1478,7 @@
           "actual": "- ",
           "check": "kat",
           "expected": "%s \"x\"",
-          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run prov-pdf kat",
+          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run mpdf kat",
           "key": "tiny: it's é",
           "message": "known-answer check failed: tiny: metric it's é: expected %s \"x\", got - ",
           "severity": "error"
@@ -1492,7 +1492,7 @@
     "lock": "as usual",
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: 2 known-answer check(s) failed (see build/kat.json; run 'prov-pdf kat')",
+      "verify: 2 known-answer check(s) failed (see build/kat.json; run 'mpdf kat')",
       "verify: FAIL: known-answer check failed: tiny: metric mean: expected 1.5, got 1.6",
       "verify: FAIL: known-answer check failed: tiny: file fig1.tsv: expected a, got b",
       "verify: 2 problem(s) found in manuscript/paper.typ"
@@ -1505,7 +1505,7 @@
           "actual": "1.6",
           "check": "kat",
           "expected": "1.5",
-          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run prov-pdf kat",
+          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run mpdf kat",
           "key": "tiny: mean",
           "message": "known-answer check failed: tiny: metric mean: expected 1.5, got 1.6",
           "page": 1,
@@ -1515,7 +1515,7 @@
           "actual": "b",
           "check": "kat",
           "expected": "a",
-          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run prov-pdf kat",
+          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run mpdf kat",
           "key": "tiny: fig1.tsv",
           "message": "known-answer check failed: tiny: file fig1.tsv: expected a, got b",
           "severity": "error"
@@ -1529,8 +1529,8 @@
     "lock": "as usual",
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: 1 known-answer check(s) failed (see build/kat.json; run 'prov-pdf kat')",
-      "verify: FAIL: 1 known-answer check(s) failed (see build/kat.json; run 'prov-pdf kat')",
+      "verify: 1 known-answer check(s) failed (see build/kat.json; run 'mpdf kat')",
+      "verify: FAIL: 1 known-answer check(s) failed (see build/kat.json; run 'mpdf kat')",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -1541,8 +1541,8 @@
           "actual": "1 failures",
           "check": "kat",
           "expected": "0 failures",
-          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run prov-pdf kat",
-          "message": "1 known-answer check(s) failed (see build/kat.json; run 'prov-pdf kat')",
+          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run mpdf kat",
+          "message": "1 known-answer check(s) failed (see build/kat.json; run 'mpdf kat')",
           "severity": "error"
         }
       ],
@@ -1652,7 +1652,7 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "verify: FAIL: number lint is not active in manuscript/paper.typ (use the paper template or #show: lint-numbers; PROV_LINT=off skips it)",
+      "verify: FAIL: number lint is not active in manuscript/paper.typ (use the paper template or #show: lint-numbers; MPDF_LINT=off skips it)",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
@@ -1662,7 +1662,7 @@
         {
           "check": "lint-inactive",
           "hint": "use the paper template (#show: paper.with(...)) or #show: lint-numbers",
-          "message": "number lint is not active in manuscript/paper.typ (use the paper template or #show: lint-numbers; PROV_LINT=off skips it)",
+          "message": "number lint is not active in manuscript/paper.typ (use the paper template or #show: lint-numbers; MPDF_LINT=off skips it)",
           "severity": "error"
         },
         "as usual"
@@ -1689,7 +1689,7 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "verify: FAIL: number lint is not active in manuscript/paper.typ (use the paper template or #show: lint-numbers; PROV_LINT=off skips it)",
+      "verify: FAIL: number lint is not active in manuscript/paper.typ (use the paper template or #show: lint-numbers; MPDF_LINT=off skips it)",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
@@ -1699,7 +1699,7 @@
         {
           "check": "lint-inactive",
           "hint": "use the paper template (#show: paper.with(...)) or #show: lint-numbers",
-          "message": "number lint is not active in manuscript/paper.typ (use the paper template or #show: lint-numbers; PROV_LINT=off skips it)",
+          "message": "number lint is not active in manuscript/paper.typ (use the paper template or #show: lint-numbers; MPDF_LINT=off skips it)",
           "severity": "error"
         },
         "as usual"
@@ -1726,7 +1726,7 @@
       "verify: FAIL: results lock: changed: metric mean: 1 kg -> 14.79 a.u.",
       "verify: FAIL: results lock: removed: literal gone (was 1)",
       "verify: FAIL: results lock: removed: reference sandve1999 (was unverified)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 4 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -1736,7 +1736,7 @@
         {
           "actual": "1.80 a.u.",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "metric sd",
           "message": "results lock: added: metric sd: 1.80 a.u.",
           "page": 1,
@@ -1746,7 +1746,7 @@
           "actual": "14.79 a.u.",
           "check": "lock",
           "expected": "1 kg",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "metric mean",
           "message": "results lock: changed: metric mean: 1 kg -> 14.79 a.u.",
           "page": 1,
@@ -1755,7 +1755,7 @@
         {
           "check": "lock",
           "expected": "1",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "literal gone",
           "message": "results lock: removed: literal gone (was 1)",
           "severity": "error"
@@ -1763,7 +1763,7 @@
         {
           "check": "lock",
           "expected": "unverified",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference sandve1999",
           "message": "results lock: removed: reference sandve1999 (was unverified)",
           "severity": "error"
@@ -1820,7 +1820,7 @@
       "verify: WARN: results lock: changed: metric mean: 1 kg -> 14.79 a.u.",
       "verify: WARN: results lock: removed: literal gone (was 1)",
       "verify: WARN: results lock: removed: reference sandve1999 (was unverified)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock"
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock"
     ],
     "out": [
       "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
@@ -1831,7 +1831,7 @@
         {
           "actual": "1.80 a.u.",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "metric sd",
           "message": "results lock: added: metric sd: 1.80 a.u.",
           "page": 1,
@@ -1841,7 +1841,7 @@
           "actual": "14.79 a.u.",
           "check": "lock",
           "expected": "1 kg",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "metric mean",
           "message": "results lock: changed: metric mean: 1 kg -> 14.79 a.u.",
           "page": 1,
@@ -1850,7 +1850,7 @@
         {
           "check": "lock",
           "expected": "1",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "literal gone",
           "message": "results lock: removed: literal gone (was 1)",
           "severity": "warning"
@@ -1858,7 +1858,7 @@
         {
           "check": "lock",
           "expected": "unverified",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference sandve1999",
           "message": "results lock: removed: reference sandve1999 (was unverified)",
           "severity": "warning"
@@ -1877,7 +1877,7 @@
     "lock": null,
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: note: no results lock at elsewhere.lock (prov-pdf accept writes one)"
+      "verify: note: no results lock at elsewhere.lock (mpdf accept writes one)"
     ],
     "out": [
       "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
@@ -1887,8 +1887,8 @@
         "as usual",
         {
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
-          "message": "no results lock at elsewhere.lock (prov-pdf accept writes one)",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "message": "no results lock at elsewhere.lock (mpdf accept writes one)",
           "severity": "note"
         }
       ],
@@ -1957,7 +1957,7 @@
       "verify: FAIL: figure 'fig2': malformed hash 'not-a-hash'",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: FAIL: results lock: removed: figure fig2 (was sha256:eda2947748b7a6d169d8a7c0a1f9315c14ac886050e9ceea8832c1ce564eb9fc)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -1965,7 +1965,7 @@
       "findings": [
         {
           "check": "artifact",
-          "hint": "cite only keys in build/provenance.json; run prov-pdf build to make them",
+          "hint": "cite only keys in build/provenance.json; run mpdf build to make them",
           "key": "fig2",
           "message": "figure 'fig2': malformed hash 'not-a-hash'",
           "page": 2,
@@ -1975,7 +1975,7 @@
         {
           "check": "lock",
           "expected": "sha256:eda2947748b7a6d169d8a7c0a1f9315c14ac886050e9ceea8832c1ce564eb9fc",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "figure fig2",
           "message": "results lock: removed: figure fig2 (was sha256:eda2947748b7a6d169d8a7c0a1f9315c14ac886050e9ceea8832c1ce564eb9fc)",
           "page": 2,
@@ -2034,7 +2034,7 @@
       "verify: FAIL: table figure 1 <tab:unused> on page 1 is never referenced in the text (refer to it with @tab:unused)",
       "verify: FAIL: table figure 2 on page 1 has no label and is never referenced (label it, e.g. <fig:name>, and refer to it with @fig:name)",
       "verify: FAIL: image 'fig2' on page 2 has no alt text (pass alt: \"...\" to #verified-fig, describing what the figure shows)",
-      "verify: 2 known-answer check(s) failed (see build/kat.json; run 'prov-pdf kat')",
+      "verify: 2 known-answer check(s) failed (see build/kat.json; run 'mpdf kat')",
       "verify: FAIL: known-answer check failed: tiny: metric mean: expected 1.5, got 1.6",
       "verify: FAIL: known-answer check failed: tiny: file fig1.tsv: expected a, got b",
       "verify: 13 cited metric(s) not checked by a known-answer test: intercept mean n_days n_readings n_replicates n_sensors r_squared range_alpha range_beta range_gamma slope_alpha slope_beta slope_gamma",
@@ -2058,7 +2058,7 @@
       "verify: FAIL: results lock: removed: claim slope_gamma > slope_alpha and slope_gamma > slope_beta (was holds)",
       "verify: FAIL: results lock: removed: literal gone (was 1)",
       "verify: FAIL: results lock: removed: reference sandve1999 (was unverified)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 22 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -2066,7 +2066,7 @@
       "findings": [
         {
           "check": "execution",
-          "hint": "fix the step that failed (see message) and run prov-pdf build",
+          "hint": "fix the step that failed (see message) and run mpdf build",
           "key": "fig1",
           "message": "figure 'fig1': lineage contains failed execution(s): query:fig1_summary (exit 3)",
           "page": 2,
@@ -2125,7 +2125,7 @@
         {
           "actual": "10.5555/notice",
           "check": "reference-retracted",
-          "hint": "remove the citation or replace the work; PROV_RETRACTED=warn if the paper discusses the retraction",
+          "hint": "remove the citation or replace the work; MPDF_RETRACTED=warn if the paper discusses the retraction",
           "key": "sandve2013",
           "message": "reference sandve2013 (10.1371/journal.pcbi.1003285) has been retracted: retraction notice 10.5555/notice (2020)",
           "page": 1,
@@ -2177,7 +2177,7 @@
           "actual": "1.6",
           "check": "kat",
           "expected": "1.5",
-          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run prov-pdf kat",
+          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run mpdf kat",
           "key": "tiny: mean",
           "message": "known-answer check failed: tiny: metric mean: expected 1.5, got 1.6",
           "page": 1,
@@ -2187,7 +2187,7 @@
           "actual": "b",
           "check": "kat",
           "expected": "a",
-          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run prov-pdf kat",
+          "hint": "fix the analysis step, or the hand-worked answer if it is wrong; then run mpdf kat",
           "key": "tiny: fig1.tsv",
           "message": "known-answer check failed: tiny: file fig1.tsv: expected a, got b",
           "severity": "error"
@@ -2325,7 +2325,7 @@
         {
           "actual": "fails",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "claim slope_gamma < slope_alpha and slope_gamma > slope_beta",
           "message": "results lock: added: claim slope_gamma < slope_alpha and slope_gamma > slope_beta: fails",
           "severity": "error"
@@ -2333,7 +2333,7 @@
         {
           "actual": "1.80 a.u.",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "metric sd",
           "message": "results lock: added: metric sd: 1.80 a.u.",
           "page": 1,
@@ -2343,7 +2343,7 @@
           "actual": "14.79 a.u.",
           "check": "lock",
           "expected": "1 kg",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "metric mean",
           "message": "results lock: changed: metric mean: 1 kg -> 14.79 a.u.",
           "page": 1,
@@ -2353,7 +2353,7 @@
           "actual": "doi:10.1371/journal.pcbi.1003285 (retracted)",
           "check": "lock",
           "expected": "doi:10.1371/journal.pcbi.1003285",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference sandve2013",
           "message": "results lock: changed: reference sandve2013: doi:10.1371/journal.pcbi.1003285 -> doi:10.1371/journal.pcbi.1003285 (retracted)",
           "page": 1,
@@ -2362,7 +2362,7 @@
         {
           "check": "lock",
           "expected": "holds",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "claim slope_gamma > slope_alpha and slope_gamma > slope_beta",
           "message": "results lock: removed: claim slope_gamma > slope_alpha and slope_gamma > slope_beta (was holds)",
           "severity": "error"
@@ -2370,7 +2370,7 @@
         {
           "check": "lock",
           "expected": "1",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "literal gone",
           "message": "results lock: removed: literal gone (was 1)",
           "severity": "error"
@@ -2378,7 +2378,7 @@
         {
           "check": "lock",
           "expected": "unverified",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference sandve1999",
           "message": "results lock: removed: reference sandve1999 (was unverified)",
           "severity": "error"
@@ -2439,7 +2439,7 @@
       "findings": [
         {
           "check": "integrity",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "range_alpha",
           "message": "metric 'range_alpha': CAS object missing: .cas/objects/5b/<build/sensor_stats.tsv>",
           "page": 2,
@@ -2447,7 +2447,7 @@
         },
         {
           "check": "integrity",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "range_beta",
           "message": "metric 'range_beta': CAS object missing: .cas/objects/5b/<build/sensor_stats.tsv>",
           "page": 2,
@@ -2455,7 +2455,7 @@
         },
         {
           "check": "integrity",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "range_gamma",
           "message": "metric 'range_gamma': CAS object missing: .cas/objects/5b/<build/sensor_stats.tsv>",
           "page": 2,
@@ -2463,7 +2463,7 @@
         },
         {
           "check": "integrity",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "slope_alpha",
           "message": "metric 'slope_alpha': CAS object missing: .cas/objects/5b/<build/sensor_stats.tsv>",
           "page": 1,
@@ -2471,7 +2471,7 @@
         },
         {
           "check": "integrity",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "slope_beta",
           "message": "metric 'slope_beta': CAS object missing: .cas/objects/5b/<build/sensor_stats.tsv>",
           "page": 1,
@@ -2479,7 +2479,7 @@
         },
         {
           "check": "integrity",
-          "hint": "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build",
+          "hint": "a stored object was altered: remove .cas and provenance.db, then run mpdf build",
           "key": "slope_gamma",
           "message": "metric 'slope_gamma': CAS object missing: .cas/objects/5b/<build/sensor_stats.tsv>",
           "page": 1,
@@ -2551,7 +2551,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: WARN: reference sandve2013 is listed but never cited (cite it or remove it from the reference list)",
       "verify: FAIL: results lock: removed: reference sandve2013 (was doi:10.1371/journal.pcbi.1003285)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -2570,7 +2570,7 @@
         {
           "check": "lock",
           "expected": "doi:10.1371/journal.pcbi.1003285",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference sandve2013",
           "message": "results lock: removed: reference sandve2013 (was doi:10.1371/journal.pcbi.1003285)",
           "severity": "error"
@@ -2598,7 +2598,7 @@
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: FAIL: results lock: removed: reference sandve2013 (was doi:10.1371/journal.pcbi.1003285)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -2608,7 +2608,7 @@
         {
           "check": "lock",
           "expected": "doi:10.1371/journal.pcbi.1003285",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference sandve2013",
           "message": "results lock: removed: reference sandve2013 (was doi:10.1371/journal.pcbi.1003285)",
           "severity": "error"
@@ -2700,7 +2700,7 @@
       "findings": [
         {
           "check": "setup",
-          "hint": "run prov-pdf build first",
+          "hint": "run mpdf build first",
           "message": "no <prov-ref> markers found in manuscript/paper.typ",
           "severity": "error"
         }
@@ -3079,7 +3079,7 @@
     "lock": "as usual",
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: note: no known-answer test report at build/kat.json (run 'prov-pdf kat')"
+      "verify: note: no known-answer test report at build/kat.json (run 'mpdf kat')"
     ],
     "out": [
       "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
@@ -3089,8 +3089,8 @@
         "as usual",
         {
           "check": "kat-report",
-          "hint": "run prov-pdf kat",
-          "message": "no known-answer test report at build/kat.json (run 'prov-pdf kat')",
+          "hint": "run mpdf kat",
+          "message": "no known-answer test report at build/kat.json (run 'mpdf kat')",
           "severity": "note"
         }
       ],
@@ -3104,7 +3104,7 @@
     "lock": "as usual",
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: FAIL: no known-answer test report at build/kat.json (run 'prov-pdf kat')",
+      "verify: FAIL: no known-answer test report at build/kat.json (run 'mpdf kat')",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -3113,8 +3113,8 @@
         "as usual",
         {
           "check": "kat-report",
-          "hint": "run prov-pdf kat",
-          "message": "no known-answer test report at build/kat.json (run 'prov-pdf kat')",
+          "hint": "run mpdf kat",
+          "message": "no known-answer test report at build/kat.json (run 'mpdf kat')",
           "severity": "error"
         }
       ],
@@ -3129,7 +3129,7 @@
     "lock": null,
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: note: no results lock at manuscript/paper.lock (prov-pdf accept writes one)"
+      "verify: note: no results lock at manuscript/paper.lock (mpdf accept writes one)"
     ],
     "out": [
       "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
@@ -3139,8 +3139,8 @@
         "as usual",
         {
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
-          "message": "no results lock at manuscript/paper.lock (prov-pdf accept writes one)",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "message": "no results lock at manuscript/paper.lock (mpdf accept writes one)",
           "severity": "note"
         }
       ],
@@ -3175,7 +3175,7 @@
     "lock": null,
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: FAIL: no results lock at manuscript/paper.lock; review the results, then run 'prov-pdf accept'",
+      "verify: FAIL: no results lock at manuscript/paper.lock; review the results, then run 'mpdf accept'",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -3184,8 +3184,8 @@
         "as usual",
         {
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
-          "message": "no results lock at manuscript/paper.lock; review the results, then run 'prov-pdf accept'",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "message": "no results lock at manuscript/paper.lock; review the results, then run 'mpdf accept'",
           "severity": "error"
         }
       ],
@@ -3223,7 +3223,7 @@
     "lock": null,
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: note: no results lock at manuscript/paper.lock (prov-pdf accept writes one)"
+      "verify: note: no results lock at manuscript/paper.lock (mpdf accept writes one)"
     ],
     "out": [
       "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
@@ -3233,8 +3233,8 @@
         "as usual",
         {
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
-          "message": "no results lock at manuscript/paper.lock (prov-pdf accept writes one)",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "message": "no results lock at manuscript/paper.lock (mpdf accept writes one)",
           "severity": "note"
         }
       ],
@@ -3250,7 +3250,7 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "verify: FAIL: no manifest at build/provenance.json; run 'prov-pdf build' first",
+      "verify: FAIL: no manifest at build/provenance.json; run 'mpdf build' first",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -3258,8 +3258,8 @@
       "findings": [
         {
           "check": "setup",
-          "hint": "run prov-pdf build first",
-          "message": "no manifest at build/provenance.json; run 'prov-pdf build' first",
+          "hint": "run mpdf build first",
+          "message": "no manifest at build/provenance.json; run 'mpdf build' first",
           "severity": "error"
         }
       ],
@@ -3315,7 +3315,7 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "verify: FAIL: no provenance store at provenance.db; run 'prov-pdf build' first",
+      "verify: FAIL: no provenance store at provenance.db; run 'mpdf build' first",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -3323,8 +3323,8 @@
       "findings": [
         {
           "check": "setup",
-          "hint": "run prov-pdf build first",
-          "message": "no provenance store at provenance.db; run 'prov-pdf build' first",
+          "hint": "run mpdf build first",
+          "message": "no provenance store at provenance.db; run 'mpdf build' first",
           "severity": "error"
         }
       ],
@@ -3675,7 +3675,7 @@
       "findings": [
         {
           "check": "stale",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "fig2",
           "message": "figure 'fig2': 'fig2' is not published in build/provenance.json",
           "page": 2,
@@ -3693,7 +3693,7 @@
       "verify: FAIL: results lock: removed: reference sandve2013 (was doi:10.1371/journal.pcbi.1003285)",
       "verify: FAIL: results lock: removed: reference soilandreyes2022 (was doi:10.3233/ds-210053)",
       "verify: FAIL: results lock: removed: reference wilkinson2016 (was doi:10.1038/sdata.2016.18)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 3 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -3702,7 +3702,7 @@
         {
           "check": "lock",
           "expected": "doi:10.1371/journal.pcbi.1003285",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference sandve2013",
           "message": "results lock: removed: reference sandve2013 (was doi:10.1371/journal.pcbi.1003285)",
           "severity": "error"
@@ -3710,7 +3710,7 @@
         {
           "check": "lock",
           "expected": "doi:10.3233/ds-210053",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference soilandreyes2022",
           "message": "results lock: removed: reference soilandreyes2022 (was doi:10.3233/ds-210053)",
           "severity": "error"
@@ -3718,7 +3718,7 @@
         {
           "check": "lock",
           "expected": "doi:10.1038/sdata.2016.18",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference wilkinson2016",
           "message": "results lock: removed: reference wilkinson2016 (was doi:10.1038/sdata.2016.18)",
           "severity": "error"
@@ -3757,7 +3757,7 @@
       "verify: FAIL: results lock: added: claim mean > 0 and   mean  < 1: fails",
       "verify: FAIL: results lock: added: literal sequence([ ], [3], [ ]): 1",
       "verify: FAIL: results lock: added: literal sequence([5 é 100%], [ ], [(x)]): 1",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 10 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -3765,7 +3765,7 @@
       "findings": [
         {
           "check": "stale",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "mean",
           "message": "metric 'mean': 'it's é $(x) %s' is not published in build/provenance.json",
           "page": 1,
@@ -3827,7 +3827,7 @@
         {
           "actual": "fails",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "claim mean > 0 and   mean  < 1",
           "message": "results lock: added: claim mean > 0 and   mean  < 1: fails",
           "severity": "error"
@@ -3835,7 +3835,7 @@
         {
           "actual": "1",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "literal sequence([ ], [3], [ ])",
           "message": "results lock: added: literal sequence([ ], [3], [ ]): 1",
           "severity": "error"
@@ -3843,7 +3843,7 @@
         {
           "actual": "1",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "literal sequence([5 é 100%], [ ], [(x)])",
           "message": "results lock: added: literal sequence([5 é 100%], [ ], [(x)]): 1",
           "severity": "error"
@@ -3896,7 +3896,7 @@
     "lock": "as usual",
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: note: no results lock at manuscript/other.lock (prov-pdf accept writes one)"
+      "verify: note: no results lock at manuscript/other.lock (mpdf accept writes one)"
     ],
     "out": [
       "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
@@ -3907,8 +3907,8 @@
         "as usual",
         {
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
-          "message": "no results lock at manuscript/other.lock (prov-pdf accept writes one)",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "message": "no results lock at manuscript/other.lock (mpdf accept writes one)",
           "severity": "note"
         }
       ],
@@ -3936,7 +3936,7 @@
       "verify: FAIL: reference sandve2013 (10.1371/journal.pcbi.1003285) has been retracted: partial-retraction notice 10.5555/notice (2020)",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: FAIL: results lock: changed: reference sandve2013: doi:10.1371/journal.pcbi.1003285 -> doi:10.1371/journal.pcbi.1003285 (retracted)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -3945,7 +3945,7 @@
         {
           "actual": "10.5555/notice",
           "check": "reference-retracted",
-          "hint": "remove the citation or replace the work; PROV_RETRACTED=warn if the paper discusses the retraction",
+          "hint": "remove the citation or replace the work; MPDF_RETRACTED=warn if the paper discusses the retraction",
           "key": "sandve2013",
           "message": "reference sandve2013 (10.1371/journal.pcbi.1003285) has been retracted: partial-retraction notice 10.5555/notice (2020)",
           "page": 1,
@@ -3956,7 +3956,7 @@
           "actual": "doi:10.1371/journal.pcbi.1003285 (retracted)",
           "check": "lock",
           "expected": "doi:10.1371/journal.pcbi.1003285",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference sandve2013",
           "message": "results lock: changed: reference sandve2013: doi:10.1371/journal.pcbi.1003285 -> doi:10.1371/journal.pcbi.1003285 (retracted)",
           "page": 1,
@@ -3994,7 +3994,7 @@
           "actual": "<build/fig2.svg>",
           "check": "stale",
           "expected": "<missing>",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "fig2",
           "message": "figure 'fig2': stale citation; it cites <build/fig2.svg> but build/fig2.svg is now <missing> (rebuild the manifest)",
           "page": 2,
@@ -4034,7 +4034,7 @@
       "verify: FAIL: reference sandve2013 (10.1371/journal.pcbi.1003285) has been retracted: retraction notice 10.5555/notice (2020-6-1)",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: FAIL: results lock: changed: reference sandve2013: doi:10.1371/journal.pcbi.1003285 -> doi:10.1371/journal.pcbi.1003285 (retracted)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -4043,7 +4043,7 @@
         {
           "actual": "10.5555/notice",
           "check": "reference-retracted",
-          "hint": "remove the citation or replace the work; PROV_RETRACTED=warn if the paper discusses the retraction",
+          "hint": "remove the citation or replace the work; MPDF_RETRACTED=warn if the paper discusses the retraction",
           "key": "sandve2013",
           "message": "reference sandve2013 (10.1371/journal.pcbi.1003285) has been retracted: retraction notice 10.5555/notice (2020-6-1)",
           "page": 1,
@@ -4054,7 +4054,7 @@
           "actual": "doi:10.1371/journal.pcbi.1003285 (retracted)",
           "check": "lock",
           "expected": "doi:10.1371/journal.pcbi.1003285",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference sandve2013",
           "message": "results lock: changed: reference sandve2013: doi:10.1371/journal.pcbi.1003285 -> doi:10.1371/journal.pcbi.1003285 (retracted)",
           "page": 1,
@@ -4084,7 +4084,7 @@
       "verify: WARN: reference sandve2013 (10.1371/journal.pcbi.1003285) has been retracted: retraction notice 10.5555/notice (2020-6-1)",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: FAIL: results lock: changed: reference sandve2013: doi:10.1371/journal.pcbi.1003285 -> doi:10.1371/journal.pcbi.1003285 (retracted)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -4093,7 +4093,7 @@
         {
           "actual": "10.5555/notice",
           "check": "reference-retracted",
-          "hint": "remove the citation or replace the work; PROV_RETRACTED=warn if the paper discusses the retraction",
+          "hint": "remove the citation or replace the work; MPDF_RETRACTED=warn if the paper discusses the retraction",
           "key": "sandve2013",
           "message": "reference sandve2013 (10.1371/journal.pcbi.1003285) has been retracted: retraction notice 10.5555/notice (2020-6-1)",
           "page": 1,
@@ -4104,7 +4104,7 @@
           "actual": "doi:10.1371/journal.pcbi.1003285 (retracted)",
           "check": "lock",
           "expected": "doi:10.1371/journal.pcbi.1003285",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference sandve2013",
           "message": "results lock: changed: reference sandve2013: doi:10.1371/journal.pcbi.1003285 -> doi:10.1371/journal.pcbi.1003285 (retracted)",
           "page": 1,
@@ -4131,33 +4131,33 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "verify: FAIL: computed-by 'fig2' plots/fig2.gp: plots/fig2.gp has changed since step plot:fig2 ran with it (#430aedbe5085 then, #4a1dd5696536 now); rebuild with 'prov-pdf build'",
+      "verify: FAIL: computed-by 'fig2' plots/fig2.gp: plots/fig2.gp has changed since step plot:fig2 ran with it (#cc8b1ff091f3 then, #1a671b5d44e6 now); rebuild with 'mpdf build'",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: FAIL: results lock: changed: source plots/fig2.gp: sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca -> sha256:6bed810abd2cd0f72a9b81377710833760e0a3b59538611ae830362439ae7ccb",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify: FAIL: results lock: changed: source plots/fig2.gp: sha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f -> sha256:3664c04582db3fed510852a6d76d1851ac3594f2474e10744babadef419a66f7",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
     "report": {
       "findings": [
         {
-          "actual": "430aedbe508522ef05d36b7ed5380be8f44ecfe1ea70b716a269329425ad0b50",
+          "actual": "cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0",
           "check": "method-stale",
-          "expected": "4a1dd5696536c419c5a1312c553ce4b74af1456ba3ae37b590d273c11a825fcd",
-          "hint": "run prov-pdf build so the step runs again with the current file",
+          "expected": "1a671b5d44e654d8f0ca15e0a1a15bab3c0ce6bd91882cff81ea7f541a34924e",
+          "hint": "run mpdf build so the step runs again with the current file",
           "key": "fig2 plots/fig2.gp",
-          "message": "computed-by 'fig2' plots/fig2.gp: plots/fig2.gp has changed since step plot:fig2 ran with it (#430aedbe5085 then, #4a1dd5696536 now); rebuild with 'prov-pdf build'",
+          "message": "computed-by 'fig2' plots/fig2.gp: plots/fig2.gp has changed since step plot:fig2 ran with it (#cc8b1ff091f3 then, #1a671b5d44e6 now); rebuild with 'mpdf build'",
           "page": 1,
           "severity": "error"
         },
         "as usual",
         {
-          "actual": "sha256:6bed810abd2cd0f72a9b81377710833760e0a3b59538611ae830362439ae7ccb",
+          "actual": "sha256:3664c04582db3fed510852a6d76d1851ac3594f2474e10744babadef419a66f7",
           "check": "lock",
-          "expected": "sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "expected": "sha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "source plots/fig2.gp",
-          "message": "results lock: changed: source plots/fig2.gp: sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca -> sha256:6bed810abd2cd0f72a9b81377710833760e0a3b59538611ae830362439ae7ccb",
+          "message": "results lock: changed: source plots/fig2.gp: sha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f -> sha256:3664c04582db3fed510852a6d76d1851ac3594f2474e10744babadef419a66f7",
           "severity": "error"
         }
       ],
@@ -4176,8 +4176,8 @@
     "messages": [
       "verify: FAIL: computed-by 'fig2' plots/fig1.gp: plots/fig1.gp is not an input of step plot:fig2 (it used build/data.csv, plots/fig2.gp)",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: FAIL: results lock: removed: source plots/fig2.gp (was sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify: FAIL: results lock: removed: source plots/fig2.gp (was sha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f)",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -4196,10 +4196,10 @@
         "as usual",
         {
           "check": "lock",
-          "expected": "sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "expected": "sha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "source plots/fig2.gp",
-          "message": "results lock: removed: source plots/fig2.gp (was sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca)",
+          "message": "results lock: removed: source plots/fig2.gp (was sha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f)",
           "severity": "error"
         }
       ],
@@ -4219,7 +4219,7 @@
       "verify: FAIL: source data/sample_readings.csv: data/sample_readings.csv (#ad6bcb2536fc) is not upstream of anything this document cites",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: FAIL: results lock: changed: source data/sample_readings.csv: sha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863 -> sha256:8f55c8e48314445c7804138fd5e9c81cd7ab3cfcc8d36663715bf748552f7870",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -4238,7 +4238,7 @@
           "actual": "sha256:8f55c8e48314445c7804138fd5e9c81cd7ab3cfcc8d36663715bf748552f7870",
           "check": "lock",
           "expected": "sha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "source data/sample_readings.csv",
           "message": "results lock: changed: source data/sample_readings.csv: sha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863 -> sha256:8f55c8e48314445c7804138fd5e9c81cd7ab3cfcc8d36663715bf748552f7870",
           "severity": "error"
@@ -4257,10 +4257,10 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "verify: FAIL: source toolchain.lock: toolchain.lock (#8f60dee78dfc) is not upstream of anything this document cites",
+      "verify: FAIL: source toolchain.lock: toolchain.lock (#f9df5ba4fbaf) is not upstream of anything this document cites",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: FAIL: results lock: added: source toolchain.lock: sha256:6070012cead0cc9e3601dbb17d34346a92dd4053d4dabf8d8d6159456add16fc",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify: FAIL: results lock: added: source toolchain.lock: sha256:52c382fab8a567ae6266eebc53e9ded7aab15ce8e881644a783c52d53094b939",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -4270,17 +4270,17 @@
           "check": "method",
           "hint": "name a file the step really used (actual lists them), or correct the key",
           "key": "toolchain.lock",
-          "message": "source toolchain.lock: toolchain.lock (#8f60dee78dfc) is not upstream of anything this document cites",
+          "message": "source toolchain.lock: toolchain.lock (#f9df5ba4fbaf) is not upstream of anything this document cites",
           "page": 1,
           "severity": "error"
         },
         "as usual",
         {
-          "actual": "sha256:6070012cead0cc9e3601dbb17d34346a92dd4053d4dabf8d8d6159456add16fc",
+          "actual": "sha256:52c382fab8a567ae6266eebc53e9ded7aab15ce8e881644a783c52d53094b939",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "source toolchain.lock",
-          "message": "results lock: added: source toolchain.lock: sha256:6070012cead0cc9e3601dbb17d34346a92dd4053d4dabf8d8d6159456add16fc",
+          "message": "results lock: added: source toolchain.lock: sha256:52c382fab8a567ae6266eebc53e9ded7aab15ce8e881644a783c52d53094b939",
           "severity": "error"
         }
       ],
@@ -4320,7 +4320,7 @@
           "actual": "<build/summary_stats.tsv>",
           "check": "stale",
           "expected": "<build/fig2.svg>",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "intercept",
           "message": "metric 'intercept': stale citation; it cites <build/summary_stats.tsv> but build/summary_stats.tsv is now <build/fig2.svg> (rebuild the manifest)",
           "page": 1,
@@ -4330,7 +4330,7 @@
           "actual": "<build/summary_stats.tsv>",
           "check": "stale",
           "expected": "<build/fig2.svg>",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "mean",
           "message": "metric 'mean': stale citation; it cites <build/summary_stats.tsv> but build/summary_stats.tsv is now <build/fig2.svg> (rebuild the manifest)",
           "page": 1,
@@ -4340,7 +4340,7 @@
           "actual": "<build/summary_stats.tsv>",
           "check": "stale",
           "expected": "<build/fig2.svg>",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "n_days",
           "message": "metric 'n_days': stale citation; it cites <build/summary_stats.tsv> but build/summary_stats.tsv is now <build/fig2.svg> (rebuild the manifest)",
           "page": 1,
@@ -4350,7 +4350,7 @@
           "actual": "<build/summary_stats.tsv>",
           "check": "stale",
           "expected": "<build/fig2.svg>",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "n_readings",
           "message": "metric 'n_readings': stale citation; it cites <build/summary_stats.tsv> but build/summary_stats.tsv is now <build/fig2.svg> (rebuild the manifest)",
           "page": 1,
@@ -4360,7 +4360,7 @@
           "actual": "<build/summary_stats.tsv>",
           "check": "stale",
           "expected": "<build/fig2.svg>",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "n_replicates",
           "message": "metric 'n_replicates': stale citation; it cites <build/summary_stats.tsv> but build/summary_stats.tsv is now <build/fig2.svg> (rebuild the manifest)",
           "page": 1,
@@ -4370,7 +4370,7 @@
           "actual": "<build/summary_stats.tsv>",
           "check": "stale",
           "expected": "<build/fig2.svg>",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "n_sensors",
           "message": "metric 'n_sensors': stale citation; it cites <build/summary_stats.tsv> but build/summary_stats.tsv is now <build/fig2.svg> (rebuild the manifest)",
           "page": 1,
@@ -4380,7 +4380,7 @@
           "actual": "<build/summary_stats.tsv>",
           "check": "stale",
           "expected": "<build/fig2.svg>",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "r_squared",
           "message": "metric 'r_squared': stale citation; it cites <build/summary_stats.tsv> but build/summary_stats.tsv is now <build/fig2.svg> (rebuild the manifest)",
           "page": 1,
@@ -4390,7 +4390,7 @@
           "actual": "<build/summary_stats.tsv>",
           "check": "stale",
           "expected": "<build/fig2.svg>",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "sd",
           "message": "metric 'sd': stale citation; it cites <build/summary_stats.tsv> but build/summary_stats.tsv is now <build/fig2.svg> (rebuild the manifest)",
           "page": 1,
@@ -4400,7 +4400,7 @@
           "actual": "<build/summary_stats.tsv>",
           "check": "stale",
           "expected": "<build/fig2.svg>",
-          "hint": "run prov-pdf build so the manifest and the citations agree",
+          "hint": "run mpdf build so the manifest and the citations agree",
           "key": "slope",
           "message": "metric 'slope': stale citation; it cites <build/summary_stats.tsv> but build/summary_stats.tsv is now <build/fig2.svg> (rebuild the manifest)",
           "page": 1,
@@ -4415,16 +4415,16 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "  error: assertion failed: prov: computed-by: 'dataset' is a registered input, not computed by a step",
-      "      ┌─ manuscript/prov.typ:523:4",
+      "  error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step",
+      "      ┌─ manuscript/mpdf.typ:523:4",
       "      │",
-      "  523 │     assert(step != \"\", message: \"prov: computed-by: '\" + key + \"' is a registered input, not computed by a step\")",
+      "  523 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")",
       "      │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `computed-by` at manuscript/paper.typ:34:5",
       "      computed-by(\"dataset\", \"Makefile\")",
       "  ",
-      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: prov: computed-by: 'dataset' is a registered input, not computed by a step",
+      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -4432,10 +4432,10 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: prov: computed-by: 'dataset' is a registered input, not computed by a step\n    ┌─ manuscript/prov.typ:523:4\n    │\n523 │     assert(step != \"\", message: \"prov: computed-by: '\" + key + \"' is a registered input, not computed by a step\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `computed-by` at manuscript/paper.typ:34:5\n    computed-by(\"dataset\", \"Makefile\")",
+          "detail": "error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step\n    ┌─ manuscript/mpdf.typ:523:4\n    │\n523 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `computed-by` at manuscript/paper.typ:34:5\n    computed-by(\"dataset\", \"Makefile\")",
           "hint": "fix the error at key (file:line:col) in the manuscript; detail holds Typst's full message",
           "key": "manuscript/paper.typ:34:5",
-          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: prov: computed-by: 'dataset' is a registered input, not computed by a step",
+          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step",
           "severity": "error"
         }
       ],
@@ -4458,7 +4458,7 @@
       "findings": [
         {
           "check": "execution",
-          "hint": "fix the step that failed (see message) and run prov-pdf build",
+          "hint": "fix the step that failed (see message) and run mpdf build",
           "key": "fig2",
           "message": "figure 'fig2': no successful execution produced this artifact",
           "page": 2,
@@ -4466,7 +4466,7 @@
         },
         {
           "check": "execution",
-          "hint": "fix the step that failed (see message) and run prov-pdf build",
+          "hint": "fix the step that failed (see message) and run mpdf build",
           "key": "fig2",
           "message": "figure 'fig2': lineage contains failed execution(s): plot:fig2 (exit 1)",
           "page": 2,
@@ -4918,7 +4918,7 @@
       "verify: FAIL: results lock: added: literal c d: 1",
       "verify: FAIL: results lock: removed: claim slope_alpha > 0 and slope_beta > 0 and slope_gamma > 0 (was holds)",
       "verify: FAIL: results lock: removed: literal 1.5 (was 1)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 8 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -4954,7 +4954,7 @@
         {
           "actual": "fails",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "claim mean >   20",
           "message": "results lock: added: claim mean >   20: fails",
           "severity": "error"
@@ -4962,7 +4962,7 @@
         {
           "actual": "2",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "literal a b",
           "message": "results lock: added: literal a b: 2",
           "severity": "error"
@@ -4970,7 +4970,7 @@
         {
           "actual": "1",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "literal c d",
           "message": "results lock: added: literal c d: 1",
           "severity": "error"
@@ -4978,7 +4978,7 @@
         {
           "check": "lock",
           "expected": "holds",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "claim slope_alpha > 0 and slope_beta > 0 and slope_gamma > 0",
           "message": "results lock: removed: claim slope_alpha > 0 and slope_beta > 0 and slope_gamma > 0 (was holds)",
           "severity": "error"
@@ -4986,7 +4986,7 @@
         {
           "check": "lock",
           "expected": "1",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "literal 1.5",
           "message": "results lock: removed: literal 1.5 (was 1)",
           "severity": "error"
@@ -5013,7 +5013,7 @@
     "lock": "as usual",
     "messages": [
       "verify: FAIL: figure 'fig1': no successful execution produced this artifact",
-      "verify: FAIL: figure 'fig1': lineage contains failed execution(s): query:fig1_summary (exit 2), plot:fig1 (exit 2)",
+      "verify: FAIL: figure 'fig1': lineage contains failed execution(s): plot:fig1 (exit 2), query:fig1_summary (exit 2)",
       "verify: FAIL: computed-by 'fig1' plots/fig1.gp: step plot:fig1 has no successful execution in provenance.db",
       "verify: FAIL: computed-by 'fig1_data' queries/fig1_summary.sql: step query:fig1_summary has no successful execution in provenance.db",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
@@ -5024,7 +5024,7 @@
       "findings": [
         {
           "check": "execution",
-          "hint": "fix the step that failed (see message) and run prov-pdf build",
+          "hint": "fix the step that failed (see message) and run mpdf build",
           "key": "fig1",
           "message": "figure 'fig1': no successful execution produced this artifact",
           "page": 2,
@@ -5032,9 +5032,9 @@
         },
         {
           "check": "execution",
-          "hint": "fix the step that failed (see message) and run prov-pdf build",
+          "hint": "fix the step that failed (see message) and run mpdf build",
           "key": "fig1",
-          "message": "figure 'fig1': lineage contains failed execution(s): query:fig1_summary (exit 2), plot:fig1 (exit 2)",
+          "message": "figure 'fig1': lineage contains failed execution(s): plot:fig1 (exit 2), query:fig1_summary (exit 2)",
           "page": 2,
           "severity": "error"
         },
@@ -5274,7 +5274,7 @@
           "actual": "zzzzzzzzzz",
           "check": "allow-datasets",
           "expected": "one of: dataset",
-          "hint": "use a dataset key registered in prov.toml",
+          "hint": "use a dataset key registered in mpdf.toml",
           "key": "zzzzzzzzzz",
           "message": "#allow-datasets: 'zzzzzzzzzz' is not a registered dataset; known: dataset",
           "severity": "error"
@@ -5429,8 +5429,8 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "  error: assertion failed: prov: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
-      "      ┌─ manuscript/prov.typ:454:2",
+      "  error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
+      "      ┌─ manuscript/mpdf.typ:454:2",
       "      │",
       "  454 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
@@ -5438,7 +5438,7 @@
       "    while calling `verified-fig` at manuscript/paper.typ:84:1",
       "      verified-fig(…)",
       "  ",
-      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: prov: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
+      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -5447,11 +5447,11 @@
         {
           "actual": "fig3",
           "check": "compile",
-          "detail": "error: assertion failed: prov: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats\n    ┌─ manuscript/prov.typ:454:2\n    │\n454 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `verified-fig` at manuscript/paper.typ:84:1\n    verified-fig(…)",
+          "detail": "error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats\n    ┌─ manuscript/mpdf.typ:454:2\n    │\n454 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `verified-fig` at manuscript/paper.typ:84:1\n    verified-fig(…)",
           "expected": "one of: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
           "hint": "replace 'fig3' with 'fig1' (the closest known key) at manuscript/paper.typ:84:1, or use another key from expected",
           "key": "manuscript/paper.typ:84:1",
-          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: prov: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
+          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
           "severity": "error"
         }
       ],
@@ -5525,8 +5525,8 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "  error: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/prov.typ:243:2",
+      "  error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+      "      ┌─ manuscript/mpdf.typ:243:2",
       "      │",
       "  243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
@@ -5534,7 +5534,7 @@
       "    while calling `metric` at manuscript/paper.typ:68:1",
       "      metric(\"slope_bata\")",
       "  ",
-      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -5543,11 +5543,11 @@
         {
           "actual": "slope_bata",
           "check": "compile",
-          "detail": "error: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/prov.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
+          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "replace 'slope_bata' with 'slope_beta' (the closest known key) at manuscript/paper.typ:68:1, or use another key from expected",
           "key": "manuscript/paper.typ:68:1",
-          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "severity": "error"
         }
       ],
@@ -5559,8 +5559,8 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "  error: assertion failed: prov: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/prov.typ:243:2",
+      "  error: assertion failed: mpdf: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+      "      ┌─ manuscript/mpdf.typ:243:2",
       "      │",
       "  243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
@@ -5568,7 +5568,7 @@
       "    while calling `metric` at manuscript/paper.typ:68:1",
       "      metric(\"temperature_of_the_room\")",
       "  ",
-      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: prov: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -5577,11 +5577,11 @@
         {
           "actual": "temperature_of_the_room",
           "check": "compile",
-          "detail": "error: assertion failed: prov: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/prov.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"temperature_of_the_room\")",
+          "detail": "error: assertion failed: mpdf: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"temperature_of_the_room\")",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "use one of the keys in expected at manuscript/paper.typ:68:1 (no known key is close to 'temperature_of_the_room')",
           "key": "manuscript/paper.typ:68:1",
-          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: prov: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "severity": "error"
         }
       ],
@@ -5628,7 +5628,7 @@
       "verify: note: cited reference not verified by DOI: nodoi",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: FAIL: results lock: added: reference nodoi: unverified",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -5638,7 +5638,7 @@
           "actual": "an entry from the extra file",
           "check": "reference-unverified",
           "expected": "a DOI-verified reference",
-          "hint": "add the work by DOI to manuscript/references.tsv and run prov-pdf references",
+          "hint": "add the work by DOI to manuscript/references.tsv and run mpdf references",
           "key": "nodoi",
           "message": "cited reference not verified by DOI: nodoi",
           "page": 1,
@@ -5648,7 +5648,7 @@
         {
           "actual": "unverified",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference nodoi",
           "message": "results lock: added: reference nodoi: unverified",
           "page": 1,
@@ -5679,7 +5679,7 @@
       "verify: FAIL: cited reference not verified by DOI: nodoi",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: FAIL: results lock: added: reference nodoi: unverified",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -5689,7 +5689,7 @@
           "actual": "an entry from the extra file",
           "check": "reference-unverified",
           "expected": "a DOI-verified reference",
-          "hint": "add the work by DOI to manuscript/references.tsv and run prov-pdf references",
+          "hint": "add the work by DOI to manuscript/references.tsv and run mpdf references",
           "key": "nodoi",
           "message": "cited reference not verified by DOI: nodoi",
           "page": 1,
@@ -5699,7 +5699,7 @@
         {
           "actual": "unverified",
           "check": "lock",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference nodoi",
           "message": "results lock: added: reference nodoi: unverified",
           "page": 1,
@@ -5769,8 +5769,8 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "  error: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/prov.typ:243:2",
+      "  error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+      "      ┌─ manuscript/mpdf.typ:243:2",
       "      │",
       "  243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
@@ -5784,7 +5784,7 @@
       "  38 │ #text(font: \"No Such Font\")[Words.]",
       "     │             ^^^^^^^^^^^^^^",
       "  ",
-      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -5793,11 +5793,11 @@
         {
           "actual": "slope_bata",
           "check": "compile",
-          "detail": "error: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/prov.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:74:1\n    metric(\"slope_bata\")\n\nwarning: unknown font family: no such font\n   ┌─ manuscript/paper.typ:38:12\n   │\n38 │ #text(font: \"No Such Font\")[Words.]\n   │             ^^^^^^^^^^^^^^",
+          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:74:1\n    metric(\"slope_bata\")\n\nwarning: unknown font family: no such font\n   ┌─ manuscript/paper.typ:38:12\n   │\n38 │ #text(font: \"No Such Font\")[Words.]\n   │             ^^^^^^^^^^^^^^",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "replace 'slope_bata' with 'slope_beta' (the closest known key) at manuscript/paper.typ:74:1, or use another key from expected",
           "key": "manuscript/paper.typ:74:1",
-          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: prov: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
+          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "severity": "error"
         }
       ],
@@ -5812,7 +5812,7 @@
       "verify: FAIL: reference sandve2013 (10.1371/journal.pcbi.1003285) has been retracted: withdrawal notice 10.5555/notice",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: FAIL: results lock: changed: reference sandve2013: doi:10.1371/journal.pcbi.1003285 -> doi:10.1371/journal.pcbi.1003285 (retracted)",
-      "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -5821,7 +5821,7 @@
         {
           "actual": "10.5555/notice",
           "check": "reference-retracted",
-          "hint": "remove the citation or replace the work; PROV_RETRACTED=warn if the paper discusses the retraction",
+          "hint": "remove the citation or replace the work; MPDF_RETRACTED=warn if the paper discusses the retraction",
           "key": "sandve2013",
           "message": "reference sandve2013 (10.1371/journal.pcbi.1003285) has been retracted: withdrawal notice 10.5555/notice",
           "page": 1,
@@ -5832,7 +5832,7 @@
           "actual": "doi:10.1371/journal.pcbi.1003285 (retracted)",
           "check": "lock",
           "expected": "doi:10.1371/journal.pcbi.1003285",
-          "hint": "if the change is intended run prov-pdf accept; otherwise find what changed the result",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "reference sandve2013",
           "message": "results lock: changed: reference sandve2013: doi:10.1371/journal.pcbi.1003285 -> doi:10.1371/journal.pcbi.1003285 (retracted)",
           "page": 1,
@@ -5885,18 +5885,18 @@
     "code": 1,
     "lock": "as usual",
     "messages": [
-      "  error: assertion failed: prov: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)",
-      "      ┌─ manuscript/prov.typ:213:4",
+      "  error: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)",
+      "      ┌─ manuscript/mpdf.typ:213:4",
       "      │",
-      "  213 │     assert(u == unit, message: \"prov: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")",
+      "  213 │     assert(u == unit, message: \"mpdf: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")",
       "      │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
-      "    while calling `_unit-of` at manuscript/prov.typ:247:10",
+      "    while calling `_unit-of` at manuscript/mpdf.typ:247:10",
       "      _unit-of(key, m, unit)",
       "    while calling `metric` at manuscript/paper.typ:16:5",
       "      metric(\"mean\", unit: \"kg\")",
       "  ",
-      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: prov: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)",
+      "verify: FAIL: typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)",
       "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
@@ -5904,10 +5904,10 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: prov: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)\n    ┌─ manuscript/prov.typ:213:4\n    │\n213 │     assert(u == unit, message: \"prov: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `_unit-of` at manuscript/prov.typ:247:10\n    _unit-of(key, m, unit)\n  while calling `metric` at manuscript/paper.typ:16:5\n    metric(\"mean\", unit: \"kg\")",
+          "detail": "error: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)\n    ┌─ manuscript/mpdf.typ:213:4\n    │\n213 │     assert(u == unit, message: \"mpdf: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `_unit-of` at manuscript/mpdf.typ:247:10\n    _unit-of(key, m, unit)\n  while calling `metric` at manuscript/paper.typ:16:5\n    metric(\"mean\", unit: \"kg\")",
           "hint": "fix the error at key (file:line:col) in the manuscript; detail holds Typst's full message",
           "key": "manuscript/paper.typ:16:5",
-          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: prov: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)",
+          "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)",
           "severity": "error"
         }
       ],

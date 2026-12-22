@@ -31,7 +31,7 @@ pub struct Options {
     pub font_dir: Option<PathBuf>,
     /// Show a tick after each claim (`--claim-marks`).
     pub claim_marks: bool,
-    /// Mark every page as an unverified preview (`prov-pdf watch`).
+    /// Mark every page as an unverified preview (`mpdf watch`).
     pub preview: bool,
 }
 
@@ -56,7 +56,7 @@ impl FileLoader for ProjectFiles {
                 let missing = || {
                     let message = format!(
                         "the Typst package {package} is not on this computer yet; \
-                         run prov-pdf verify once to download it"
+                         run mpdf verify once to download it"
                     );
                     FileError::Other(Some(message.into()))
                 };

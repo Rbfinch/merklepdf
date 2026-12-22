@@ -1,7 +1,7 @@
-//! Tests of `prov-pdf watch`: after every save its findings must be those of
-//! `prov-pdf verify`, whatever was edited and however it was saved.
+//! Tests of `mpdf watch`: after every save its findings must be those of
+//! `mpdf verify`, whatever was edited and however it was saved.
 //!
-//! They need a built project (`prov-pdf verify`) and the pipeline's tools, so they
+//! They need a built project (`mpdf verify`) and the pipeline's tools, so they
 //! are ignored by default:
 //!
 //!     cargo test --release --test watch -- --include-ignored
@@ -33,10 +33,10 @@ const SOURCES: [&str; 11] = [
     "manuscript/references.tsv",
     "data/sample_readings.schema",
     "plots/fig2.gp",
-    "prov.toml",
+    "mpdf.toml",
 ];
 
-/// A copy of the project with `prov-pdf watch` open in it.
+/// A copy of the project with `mpdf watch` open in it.
 struct Session {
     copy: Copy,
     watch: Child,
@@ -82,7 +82,7 @@ impl Session {
         panic!("no {what}\n{state:#}\n{}", self.log());
     }
 
-    /// The draft's report must be that of `prov-pdf verify`.
+    /// The draft's report must be that of `mpdf verify`.
     #[track_caller]
     fn agrees(&self, name: &str) -> Value {
         let state = self.settled();
@@ -210,9 +210,9 @@ const EDITS: &[Case] = &[
     ("plot changed", "lock", |c| c.edit("plots/fig2.gp", "\n", "\n# changed\n")),
     ("contract broken", "data-contract", |c| { let t = c.read(DATA); c.write(DATA, &(t + "nonsense\n")) }),
     ("reference list broken", "reference-list", |c| { let f = "manuscript/references.tsv"; let t = c.read(f); c.write(f, &(t + "a b c\n")) }),
-    ("mistake in prov.toml", "config", |c| c.edit("prov.toml", "stdin = \"queries/fig1_summary.sql\"", "stdin = \"queries/fig1_sumary.sql\"")),
-    ("prov.toml not TOML", "config", |c| c.edit("prov.toml", "[paper]", "[paper")),
-    ("a new step that copies its input", "", |c| { let t = c.read("prov.toml"); c.write("prov.toml", &(t + "\n[step.\"copy\"]\nrun = [\"cat\"]\nstdin = \"build/fig1.tsv\"\nout = { path = \"build/copy.tsv\", key = \"copy\", type = \"text/plain\" }\n")) }),
+    ("mistake in mpdf.toml", "config", |c| c.edit("mpdf.toml", "stdin = \"queries/fig1_summary.sql\"", "stdin = \"queries/fig1_sumary.sql\"")),
+    ("mpdf.toml not TOML", "config", |c| c.edit("mpdf.toml", "[paper]", "[paper")),
+    ("a new step that copies its input", "", |c| { let t = c.read("mpdf.toml"); c.write("mpdf.toml", &(t + "\n[step.\"copy\"]\nrun = [\"cat\"]\nstdin = \"build/fig1.tsv\"\nout = { path = \"build/copy.tsv\", key = \"copy\", type = \"text/plain\" }\n")) }),
 ];
 
 /// Save each change while the draft is open, compare, and undo it.
@@ -339,7 +339,7 @@ fn a_build_does_not_get_in_the_way() {
     let session = Session::new("slow", &["--no-serve"]);
     let copy = &session.copy;
     copy.write("queries/slow.txt", "one");
-    copy.write("prov.toml", &(copy.read("prov.toml") + SLOW));
+    copy.write("mpdf.toml", &(copy.read("mpdf.toml") + SLOW));
     session.until("build", |state| state["state"] == "building");
     let begin = Instant::now();
     insert(copy, "Written during the build, with a typed 14.79.");
@@ -370,8 +370,8 @@ fn a_build_does_not_get_in_the_way() {
 fn stopping_during_a_step_does_no_harm() {
     let mut session = Session::new("stopping", &["--no-serve"]);
     session.copy.write("queries/slow.txt", "one");
-    let description = session.copy.read("prov.toml") + SLOW;
-    session.copy.write("prov.toml", &description);
+    let description = session.copy.read("mpdf.toml") + SLOW;
+    session.copy.write("mpdf.toml", &description);
     session.until("build", |state| state["state"] == "building");
     std::thread::sleep(Duration::from_millis(500));
     let pid = session.watch.id().to_string();

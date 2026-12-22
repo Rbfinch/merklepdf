@@ -1,4 +1,4 @@
-//! `prov-pdf put`: everything it leaves behind.
+//! `mpdf put`: everything it leaves behind.
 //!
 //! Each case must give the saved answers (see `common::Answers`), which
 //! `bin/put` gave: the messages, the exit codes and everything in the
@@ -12,18 +12,18 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use common::Answers;
-use prov_pdf::store::{SCHEMA, Store};
+use merklepdf::store::{SCHEMA, Store};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
-const RUST: &str = env!("CARGO_BIN_EXE_prov-pdf");
+const RUST: &str = env!("CARGO_BIN_EXE_mpdf");
 
 /// A scratch directory, removed at the end.
 struct Dir(PathBuf);
 
 impl Dir {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("prov-put-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mpdf-put-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         // Links are compared as text, so the path must not contain links itself.
         Self(dir.canonicalize().unwrap())
@@ -41,8 +41,8 @@ impl Dir {
             .arg("put")
             .args(args)
             .current_dir(&self.0)
-            .env("PROV_FINDINGS", "findings");
-        for name in ["PROV_DB", "PROV_CAS", "PROV_HASH", "PROV_ALGO"] {
+            .env("MPDF_FINDINGS", "findings");
+        for name in ["MPDF_DB", "MPDF_CAS", "MPDF_HASH", "MPDF_ALGO"] {
             command.env_remove(name);
         }
         command
@@ -243,8 +243,9 @@ fn datasets_and_plain_steps() {
                     "t:b",
                     "-I",
                     "build/a.txt",
-                    "wc",
-                    "-l",
+                    "cut",
+                    "-d,",
+                    "-f1",
                 ],
                 0,
             ),
@@ -665,7 +666,7 @@ fn older_stores_are_updated() {
 fn a_source_registered_later_is_a_dataset() {
     let register: &[&str] = &["-r", "-o", "d.csv", "-k", "d", "-m", "text/csv", "data.csv"];
     let step: &[&str] = &[
-        "-o", "a", "-s", "t:a", "-i", "data.csv", "--", "wc", "data.csv",
+        "-o", "a", "-s", "t:a", "-i", "data.csv", "--", "cut", "-d,", "-f1", "data.csv",
     ];
     same("late", data, &[(step, 0), (register, 0), (step, 0)]);
     let dir = Dir::new("late-kinds");
@@ -857,7 +858,7 @@ fn links_work_for_absolute_paths() {
     let mut command = dir.command(&["-r", "-o", "sub/out.csv", "data.csv"]);
     assert!(
         command
-            .env("PROV_CAS", dir.0.join("elsewhere"))
+            .env("MPDF_CAS", dir.0.join("elsewhere"))
             .status()
             .unwrap()
             .success()

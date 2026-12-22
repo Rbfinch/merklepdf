@@ -1,10 +1,10 @@
 # The pipeline of this project: datasets, analysis steps and the paper. This is
-# the only description of it. `prov-pdf build` and `prov-pdf verify` (or `make`
+# the only description of it. `mpdf build` and `mpdf verify` (or `make`
 # and `make verify`) read this file. rust/PORT.md describes every field.
 
 [paper]
 source = "manuscript/paper.typ"
-inputs = ["manuscript/prov.typ", "manuscript/style.css"]
+inputs = ["manuscript/mpdf.typ", "manuscript/style.css"]
 references = "manuscript/references.tsv"
 
 # --- Datasets ---------------------------------------------------------------

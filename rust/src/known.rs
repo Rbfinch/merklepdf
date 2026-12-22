@@ -36,7 +36,7 @@ const NAME: &str = "kat";
 const ORACLE: &str = "kat/oracle.awk";
 /// What every copy holds, when the project has it.
 const COPIED: [&str; 7] = [
-    "prov.toml",
+    "mpdf.toml",
     "toolchain.lock",
     "bin",
     "data",
@@ -147,7 +147,7 @@ pub fn run(settings: &Settings, dir: Option<&Path>, out: &mut dyn Write) -> Resu
                    "actual": c.actual, "ok": c.ok})
         })
         .collect();
-    let report = json!({"schema": "prov-pdf/kat-v1", "checks": rows, "failures": failures,
+    let report = json!({"schema": "merklepdf/kat-v1", "checks": rows, "failures": failures,
                         "covered": covered});
     let name = settings.report.display();
     if let Err(e) = save(&settings.report, &json::pretty(&report)) {
@@ -231,7 +231,7 @@ impl Folder {
     fn new() -> std::io::Result<Self> {
         static COUNT: AtomicUsize = AtomicUsize::new(0);
         let count = COUNT.fetch_add(1, Ordering::Relaxed);
-        let name = format!("prov-kat.{}.{count}", std::process::id());
+        let name = format!("mpdf-kat.{}.{count}", std::process::id());
         let dir = std::env::temp_dir().join(name);
         // It must be ours: this fails when something is there already.
         fs::create_dir(&dir)?;

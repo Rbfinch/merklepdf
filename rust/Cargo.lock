@@ -1449,6 +1449,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "merklepdf"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "flate2",
+ "miniz_oxide",
+ "notify",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "toml_edit",
+ "typst",
+ "typst-eval",
+ "typst-html",
+ "typst-kit",
+ "typst-layout",
+ "typst-pdf",
+ "typst-syntax",
+ "zlib-rs",
+]
+
+[[package]]
 name = "miniz_oxide"
 version = "0.8.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1818,29 +1841,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "89ae43fd86e4158d6db51ad8e2b80f313af9cc74f5c0e03ccb87de09998732de"
 dependencies = [
  "unicode-ident",
-]
-
-[[package]]
-name = "prov-pdf"
-version = "0.0.0"
-dependencies = [
- "blake3",
- "flate2",
- "miniz_oxide",
- "notify",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2",
- "toml_edit",
- "typst",
- "typst-eval",
- "typst-html",
- "typst-kit",
- "typst-layout",
- "typst-pdf",
- "typst-syntax",
- "zlib-rs",
 ]
 
 [[package]]

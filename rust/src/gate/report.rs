@@ -12,11 +12,11 @@ use serde_json::{Map, Value, json};
 pub const HINTS: &[(&str, &str)] = &[
     ("compile", "fix the error at key (file:line:col) in the manuscript; detail holds Typst's full message"),
     ("figure-marker", "place every image with #verified-fig(key, caption, alt: \"...\")"),
-    ("allow-datasets", "list only dataset keys registered in prov.toml, or remove #allow-datasets"),
-    ("artifact", "cite only keys in build/provenance.json; run prov-pdf build to make them"),
-    ("execution", "fix the step that failed (see message) and run prov-pdf build"),
-    ("stale", "run prov-pdf build so the manifest and the citations agree"),
-    ("integrity", "a stored object was altered: remove .cas and provenance.db, then run prov-pdf build"),
+    ("allow-datasets", "list only dataset keys registered in mpdf.toml, or remove #allow-datasets"),
+    ("artifact", "cite only keys in build/provenance.json; run mpdf build to make them"),
+    ("execution", "fix the step that failed (see message) and run mpdf build"),
+    ("stale", "run mpdf build so the manifest and the citations agree"),
+    ("integrity", "a stored object was altered: remove .cas and provenance.db, then run mpdf build"),
     ("dataset-root", "cite values derived from one dataset, or declare the datasets with #allow-datasets(...)"),
     ("claim", "the data contradict this sentence: rewrite it and its test, or fix the analysis"),
     ("lint-number", "cite it with #metric(), back it with #claim(), or mark a deliberate constant with #literal[]"),
@@ -25,29 +25,29 @@ pub const HINTS: &[(&str, &str)] = &[
     ("lint-path", "name it with #source(\"path\") or #computed-by(key, \"path\"), or mark deliberate text with #literal[]"),
     ("lint-inactive", "use the paper template (#show: paper.with(...)) or #show: lint-numbers"),
     ("method", "name a file the step really used (actual lists them), or correct the key"),
-    ("method-stale", "run prov-pdf build so the step runs again with the current file"),
+    ("method-stale", "run mpdf build so the step runs again with the current file"),
     ("metric-limit", "fix the query that computes the metric, or correct its declared limits"),
     ("typst-warning", "fix the cause at key; warnings are errors in a verified paper"),
     ("figure-unreferenced", "label the figure or table and refer to it with @label in the text"),
     ("figure-alt", "pass alt: \"...\" to #verified-fig, describing what the figure shows"),
     ("font-embedding", "use fonts from the pinned font path (bin/toolchain check)"),
     ("bibliography", "place the bibliography with #verified-bibliography()"),
-    ("reference-unverified", "add the work by DOI to manuscript/references.tsv and run prov-pdf references"),
-    ("reference-retracted", "remove the citation or replace the work; PROV_RETRACTED=warn if the paper discusses the retraction"),
+    ("reference-unverified", "add the work by DOI to manuscript/references.tsv and run mpdf references"),
+    ("reference-retracted", "remove the citation or replace the work; MPDF_RETRACTED=warn if the paper discusses the retraction"),
     ("reference-concern", "read the expression of concern (actual) before relying on the work"),
     ("reference-updated", "read the notice (actual) and check it does not change what you cite the work for"),
     ("reference-unused", "cite the reference with @key, or remove it from manuscript/references.tsv"),
     ("metric-description", "add a description column to the metrics table that computes the key"),
-    ("kat", "fix the analysis step, or the hand-worked answer if it is wrong; then run prov-pdf kat"),
-    ("kat-report", "run prov-pdf kat"),
+    ("kat", "fix the analysis step, or the hand-worked answer if it is wrong; then run mpdf kat"),
+    ("kat-report", "run mpdf kat"),
     ("kat-coverage", "add a hand-worked answer to kat/<name>/metrics.tsv or a formula to kat/oracle.awk"),
-    ("lock", "if the change is intended run prov-pdf accept; otherwise find what changed the result"),
+    ("lock", "if the change is intended run mpdf accept; otherwise find what changed the result"),
     ("data-contract", "fix the dataset at the CSV line in key, or change its .schema deliberately"),
     ("reference-list", "fix the line of manuscript/references.tsv named in key (expected vs actual)"),
     ("step", "fix the step named in key; detail holds the end of its error output"),
-    ("manifest", "fix the metrics table or published output named in the message, then run prov-pdf build"),
+    ("manifest", "fix the metrics table or published output named in the message, then run mpdf build"),
     ("build", "fix the build error; detail holds the end of the build's output"),
-    ("setup", "run prov-pdf build first"),
+    ("setup", "run mpdf build first"),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -159,7 +159,7 @@ impl<'a> Report<'a> {
     pub fn json(&self, document: &str) -> Value {
         let findings: Vec<Value> = self.findings.iter().map(|(s, f)| fields(*s, f)).collect();
         json!({
-            "schema": "prov-pdf/verify-v1", "document": document, "ok": self.fails == 0,
+            "schema": "merklepdf/verify-v1", "document": document, "ok": self.fails == 0,
             "summary": self.summary, "findings": findings,
         })
     }

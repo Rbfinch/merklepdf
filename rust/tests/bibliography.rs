@@ -1,4 +1,4 @@
-//! `prov-pdf bibliography`: the result, the messages, the findings and the
+//! `mpdf bibliography`: the result, the messages, the findings and the
 //! exit code are the saved answers (see `common::Answers`), which
 //! `bin/bibliography` gave.
 
@@ -16,7 +16,7 @@ type Outcome = (Option<i32>, String, String, String);
 
 impl Folder {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("prov-bib-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mpdf-bib-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir, Answers::open(&format!("bibliography/{name}")))
     }
@@ -27,7 +27,7 @@ impl Folder {
         let output = Command::new(PROGRAM)
             .args(["bibliography", "r.tsv", "r.json"])
             .current_dir(&self.0)
-            .envs([("LC_ALL", "C"), ("PROV_FINDINGS", "found")])
+            .envs([("LC_ALL", "C"), ("MPDF_FINDINGS", "found")])
             .output()
             .unwrap();
         let said = String::from_utf8(output.stderr).unwrap();

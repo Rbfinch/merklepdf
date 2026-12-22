@@ -1,10 +1,15 @@
 [package]
-name = "prov-pdf"
-version = "0.0.0"
+name = "merklepdf"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.92"
-description = "Provenance PDF: builds papers from data, and checks that every number and figure can be traced"
+description = "merklepdf: builds papers from data, and checks that every number and figure can be traced"
+license = "MIT OR Apache-2.0"
 publish = false
+
+[[bin]]
+name = "mpdf"
+path = "src/main.rs"
 
 [features]
 default = ["paper"]

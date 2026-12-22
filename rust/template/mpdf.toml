@@ -1,0 +1,33 @@
+# The pipeline of this project: the paper, its datasets, tools and steps.
+# `mpdf verify` reads it. Change an entry and run it again.
+
+[paper]
+source = "manuscript/paper.typ"
+inputs = ["manuscript/mpdf.typ", "manuscript/style.css"]
+
+# The name after the dot is the key to cite it by. The schema says what the data
+# must look like: data that breaks it never reaches a step.
+[dataset.dataset]
+file = "data/doses.csv"
+schema = "data/doses.schema"
+out = "build/data.csv"
+
+# Tool versions are recorded with each step that names them.
+[tool.gnuplot]
+version = ["gnuplot", "--version"]
+
+# A table of values for the text: #metric("rise") in the paper. A step can be any
+# command, in any language. List every file it reads.
+[step.summary]
+run = ["awk", "-f", "analysis/summary.awk", "build/data.csv"]
+inputs = ["build/data.csv", "analysis/summary.awk"]
+out = { path = "build/summary.tsv", key = "summary", type = "text/tab-separated-values", metrics = true }
+
+# A figure: #verified-fig("response", ...) in the paper. {out} becomes a
+# temporary path that ends in .svg.
+[step.response]
+run = ["gnuplot", "-e", "out='{out}'", "analysis/response.gp"]
+stdin = "build/data.csv"
+inputs = ["analysis/response.gp"]
+tools = ["gnuplot"]
+out = { path = "build/response.svg", key = "response", type = "image/svg+xml" }

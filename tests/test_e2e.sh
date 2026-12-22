@@ -1,5 +1,5 @@
 #!/bin/sh
-# test_e2e.sh: end-to-end tests for Provenance PDF.
+# test_e2e.sh: end-to-end tests for merklepdf.
 #
 # Runs in a scratch copy of the repository, so your build/, .cas/ and
 # provenance.db are left alone. Checks:
@@ -15,7 +15,7 @@
 #  10. bin/toolchain prints valid install scripts for every OS/arch pair and
 #      detects a font that does not match toolchain.lock;
 #  11. put {out}/{outN} placeholders and multi-output steps;
-#  12. new steps in prov.toml add PNG + PDF figures and a metrics table, and
+#  12. new steps in mpdf.toml add PNG + PDF figures and a metrics table, and
 #      removing them drops their outputs from the manifest;
 #  13. #allow-datasets permits declared datasets and rejects the rest;
 #  14. the number lint flags typed numbers (prose, equation decimals) and the
@@ -56,7 +56,7 @@
 #      dataset): the error suggests the closest known key and lists them
 #      all; the finding has actual, expected and a replacement hint.
 #  27. a faster loop: verify reusing the evaluation made in the parallel build
-#      (never a stale one), the draft of prov-pdf watch, and serial and
+#      (never a stale one), the draft of mpdf watch, and serial and
 #      parallel builds giving the same bytes;
 #  28. the independent verifier: it accepts the project and its crate, finds
 #      an edited database, value and object, and changes nothing;
@@ -64,32 +64,34 @@
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
-work=$(mktemp -d "${TMPDIR:-/tmp}/prov-e2e.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/mpdf-e2e.XXXXXX")
 log="$work/.log"
 cleanup() { rm -rf "$work"; }
 trap cleanup EXIT INT TERM
 
-for d in Makefile prov.toml toolchain.lock bin schema data queries plots analysis kat manuscript tests; do
+for d in Makefile mpdf.toml toolchain.lock bin schema data queries plots analysis kat manuscript tests; do
   [ ! -e "$src/$d" ] || cp -R "$src/$d" "$work/"
 done
 # Reuse an installed pinned toolchain (read-only use, so a symlink is enough).
 [ ! -d "$src/.toolchain" ] || ln -s "$src/.toolchain" "$work/.toolchain"
 cd "$work"
+# mpdf finds these tools itself. Some tests also call them directly.
+[ ! -d .toolchain/bin ] || PATH="$work/.toolchain/bin:$PATH"
 
 # The program under test. The Makefile uses the same variable.
-PROV_RS=${PROV_RS:-$src/rust/target/release/prov-pdf}
-[ -x "$PROV_RS" ] || { echo "no program at $PROV_RS: run (cd rust && cargo build --release), or set PROV_RS" >&2; exit 1; }
-export PROV_RS
-PUT="$PROV_RS put" GATE="$PROV_RS gate" CHECK_DATA="$PROV_RS check-data"
-# The gate tests keep their own settings; a build uses prov.toml.
-MK_METRICS=$("$PROV_RS" list metrics) MK_PUBLISHED=$("$PROV_RS" list published)
+MPDF_RS=${MPDF_RS:-$src/rust/target/release/mpdf}
+[ -x "$MPDF_RS" ] || { echo "no program at $MPDF_RS: run (cd rust && cargo build --release), or set MPDF_RS" >&2; exit 1; }
+export MPDF_RS
+PUT="$MPDF_RS put" GATE="$MPDF_RS gate" CHECK_DATA="$MPDF_RS check-data"
+# The gate tests keep their own settings; a build uses mpdf.toml.
+MK_METRICS=$("$MPDF_RS" list metrics) MK_PUBLISHED=$("$MPDF_RS" list published)
 # manifest [-M TABLE] [PATH...]: write the manifest from what is in the store,
-# with more tables and paths than prov.toml lists, and build nothing.
+# with more tables and paths than mpdf.toml lists, and build nothing.
 manifest() {
   _tables=
   for _t in $MK_METRICS; do _tables="$_tables -M $_t"; done
   # shellcheck disable=SC2086 # no path here has spaces
-  "$PROV_RS" manifest -o build/provenance.json $_tables "$@" $MK_PUBLISHED
+  "$MPDF_RS" manifest -o build/provenance.json $_tables "$@" $MK_PUBLISHED
 }
 
 pass=0 failn=0
@@ -115,7 +117,7 @@ hashes() {
 sql() { sqlite3 -batch provenance.db "$@"; }
 fig1_obj() { jq -r '.artifacts.fig1.cas_path' build/provenance.json; }
 
-echo "prov-pdf e2e tests (scratch dir: $work)"
+echo "mpdf e2e tests (scratch dir: $work)"
 
 # 1. Clean build + verify + incremental no-op
 expect_ok "clean build and verify" make all verify
@@ -196,7 +198,7 @@ else : > "$log"; bad "crate provenance.db integrity"; fi
 
 # 9. SHA-256 store
 run make distclean
-expect_ok "SHA-256 pinned store builds and verifies" env PROV_HASH=sha256 make all verify
+expect_ok "SHA-256 pinned store builds and verifies" env MPDF_HASH=sha256 make all verify
 if [ "$(sql "SELECT value FROM meta WHERE key = 'hash_algo';")" = sha256 ]; then ok "hash_algo pinned to sha256 in meta"
 else : > "$log"; bad "hash_algo not pinned"; fi
 
@@ -242,13 +244,13 @@ expect_fail "several outputs without placeholders fail" "must write them through
   $PUT -o build/a.txt -o build/b.txt -s t:nostdout -- echo hi
 
 # 12. New steps: multi-output PNG + PDF figures and a metrics table.
-cp prov.toml .prov.orig
+cp mpdf.toml .mpdf.orig
 mkdir analysis
 cat > analysis/swatch.sh <<'SH'
 typst compile --ignore-system-fonts --ppi 72 "$1" "$2" &&
 typst compile --ignore-system-fonts --creation-timestamp 0 "$1" "$3"
 SH
-cat >> prov.toml <<'TOML'
+cat >> mpdf.toml <<'TOML'
 
 [tool.typst]
 version = ["typst", "--version"]
@@ -280,11 +282,11 @@ expect_ok "make accept records them" make accept
 if run make all verify && grep -q "4 figure(s)" "$log" &&
    [ "$(jq -r '.metrics.n_rows.value' build/provenance.json)" = 126 ] &&
    [ "$(jq -r '.artifacts.swatch_png.media_type' build/provenance.json)" = image/png ]
-then ok "steps added to prov.toml give PNG + PDF figures and a metric"
-else bad "steps added to prov.toml"; fi
+then ok "steps added to mpdf.toml give PNG + PDF figures and a metric"
+else bad "steps added to mpdf.toml"; fi
 rm analysis/swatch.sh
 rmdir analysis
-cp .prov.orig prov.toml
+cp .mpdf.orig mpdf.toml
 cp .paper.orig manuscript/paper.typ
 cp .lock.orig manuscript/paper.lock
 if run make all verify && [ "$(jq -r '.artifacts | has("swatch_png")' build/provenance.json)" = false ] &&
@@ -323,10 +325,10 @@ expect_fail "a decimal typed in an equation fails the lint" "bare number on page
 expect_ok "integers in equations pass the lint" $GATE manuscript/v_mathint.typ
 expect_ok "#literal[] exempts a deliberate constant" $GATE manuscript/v_literal.typ
 expect_ok "the footer's page numbers pass the lint after a page break" $GATE manuscript/v_newpage.typ
-if PROV_LINT=warn run $GATE manuscript/v_prose.typ && grep -q "WARN: bare number" "$log"
-then ok "PROV_LINT=warn reports without failing"; else bad "PROV_LINT=warn"; fi
-expect_ok "PROV_LINT=off skips the lint" env PROV_LINT=off $GATE manuscript/v_prose.typ
-{ printf '#import "prov.typ": metric\nSlope #metric("slope").\n'; } > manuscript/v_nolint.typ
+if run env MPDF_LINT=warn $GATE manuscript/v_prose.typ && grep -q "WARN: bare number" "$log"
+then ok "MPDF_LINT=warn reports without failing"; else bad "MPDF_LINT=warn"; fi
+expect_ok "MPDF_LINT=off skips the lint" env MPDF_LINT=off $GATE manuscript/v_prose.typ
+{ printf '#import "mpdf.typ": metric\nSlope #metric("slope").\n'; } > manuscript/v_nolint.typ
 expect_fail "a document without the lint active fails" "lint is not active" $GATE manuscript/v_nolint.typ
 expect_fail "a false claim fails verify" "claim does not hold: slope_alpha > slope_gamma" $GATE manuscript/v_false.typ
 expect_fail "a claim naming no metric does not compile" "names no numeric metric" $GATE manuscript/v_nometric.typ
@@ -401,12 +403,12 @@ fixdoi="file://$work/tests/fixtures/doi"
 [ -f manuscript/references.tsv ] || : > manuscript/references.tsv
 cp manuscript/references.tsv refs.orig
 cat tests/fixtures/references.tsv >> manuscript/references.tsv
-expect_ok "make references snapshots DOI metadata" env PROV_DOI_RESOLVER="$fixdoi" make references
+expect_ok "make references snapshots DOI metadata" env MPDF_DOI_RESOLVER="$fixdoi" make references
 expect_ok "the bibliography builds offline" make all
 if jq -e '.ada2021.type == "article" and .ada2021.parent.title == "Journal of Test Fixtures"' build/references.yml >/dev/null
 then ok "Crossref journal articles keep their journal"; else bad "Crossref journal articles keep their journal"; fi
 variant bib 'See @ada2021 and @fixdata.
-#import "prov.typ": verified-bibliography
+#import "mpdf.typ": verified-bibliography
 #verified-bibliography()'
 if run $GATE manuscript/v_bib.typ && grep -q "\([0-9]*\) reference(s) (\1 DOI-verified, 0 retracted)" "$log"
 then ok "verified references pass and are counted"; else bad "verified references pass and are counted"; fi
@@ -415,48 +417,48 @@ variant plainbib 'See @ada2021.
 expect_fail "a plain #bibliography is rejected" "not placed with #verified-bibliography" $GATE manuscript/v_plainbib.typ
 cp tests/fixtures/extra.yml manuscript/extra.yml
 variant extra 'See @ada2021 and @nodoi.
-#import "prov.typ": verified-bibliography
+#import "mpdf.typ": verified-bibliography
 #verified-bibliography(extra: "/manuscript/extra.yml")'
 if run $GATE manuscript/v_extra.typ && grep -q "1 cited reference(s) not verified by DOI: nodoi" "$log"
 then ok "unverified extra entries are counted"; else bad "unverified extra entries are counted"; fi
-expect_fail "PROV_UNVERIFIED_REFS=error fails on them" "not verified by DOI: nodoi" \
-  env PROV_UNVERIFIED_REFS=error $GATE manuscript/v_extra.typ
+expect_fail "MPDF_UNVERIFIED_REFS=error fails on them" "not verified by DOI: nodoi" \
+  env MPDF_UNVERIFIED_REFS=error $GATE manuscript/v_extra.typ
 sed 's/	Ångström	2021$/	Lovelace	2021/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
 expect_fail "a DOI whose first author differs fails the build" "lists 'Ångström' as first author" make all
 sed 's/	Lovelace	2021$/	Ångström	2020/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
-expect_fail "a DOI whose year differs fails the build" "gives 2021 for 10.5555/prov-pdf.test.1, not 2020" make all
-printf 'ghost\t10.5555/prov-pdf.no-such-doi\tGhost\t2024\n' >> manuscript/references.tsv
+expect_fail "a DOI whose year differs fails the build" "gives 2021 for 10.5555/merklepdf.test.1, not 2020" make all
+printf 'ghost\t10.5555/mpdf.no-such-doi\tGhost\t2024\n' >> manuscript/references.tsv
 expect_fail "a DOI that does not resolve fails make references" "did not resolve" \
-  env PROV_DOI_RESOLVER="$fixdoi" make references
+  env MPDF_DOI_RESOLVER="$fixdoi" make references
 cp refs.orig manuscript/references.tsv
 # Stronger reference checks: title fragments, update notices, uncited entries.
 cat tests/fixtures/references.tsv >> manuscript/references.tsv
-printf 'retro2018\t10.5555/prov-pdf.test.3\tBabbage\t2018\tretracted test record\n' >> manuscript/references.tsv
-if run env PROV_DOI_RESOLVER="$fixdoi" make references &&
-   grep -q "retro2018: 10.5555/prov-pdf.test.3 has an update notice (retraction): 10.5555/prov-pdf.notice.2" "$log" &&
-   jq -e '.["10.5555/prov-pdf.test.3"].updates | length == 2 and any(.[]; .type == "retraction")' manuscript/references.json >/dev/null &&
-   jq -e '.["10.5555/prov-pdf.test.1"].updates == []' manuscript/references.json >/dev/null
+printf 'retro2018\t10.5555/merklepdf.test.3\tBabbage\t2018\tretracted test record\n' >> manuscript/references.tsv
+if run env MPDF_DOI_RESOLVER="$fixdoi" make references &&
+   grep -q "retro2018: 10.5555/merklepdf.test.3 has an update notice (retraction): 10.5555/merklepdf.notice.2" "$log" &&
+   jq -e '.["10.5555/merklepdf.test.3"].updates | length == 2 and any(.[]; .type == "retraction")' manuscript/references.json >/dev/null &&
+   jq -e '.["10.5555/merklepdf.test.1"].updates == []' manuscript/references.json >/dev/null
 then ok "make references records retraction and correction notices"; else bad "make references records notices"; fi
 expect_ok "a matching title fragment passes" make all
 variant retro 'See @retro2018, @ada2021 and @fixdata.
-#import "prov.typ": verified-bibliography
+#import "mpdf.typ": verified-bibliography
 #verified-bibliography()'
 expect_fail "citing a retracted work fails verify" \
-  "reference retro2018 (10.5555/prov-pdf.test.3) has been retracted: retraction notice 10.5555/prov-pdf.notice.2 (2020-6-1)" \
+  "reference retro2018 (10.5555/merklepdf.test.3) has been retracted: retraction notice 10.5555/merklepdf.notice.2 (2020-6-1)" \
   $GATE manuscript/v_retro.typ
-if grep -q "note: reference retro2018 .* has an update notice (correction): 10.5555/prov-pdf.notice.1" "$log"
+if grep -q "note: reference retro2018 .* has an update notice (correction): 10.5555/merklepdf.notice.1" "$log"
 then ok "a correction notice is noted"; else bad "a correction notice is noted"; fi
-if run env PROV_RETRACTED=warn $GATE manuscript/v_retro.typ && grep -q "WARN: reference retro2018" "$log" &&
+if run env MPDF_RETRACTED=warn $GATE manuscript/v_retro.typ && grep -q "WARN: reference retro2018" "$log" &&
    grep -q "1 retracted" "$log"
-then ok "PROV_RETRACTED=warn reports without failing"; else bad "PROV_RETRACTED=warn"; fi
+then ok "MPDF_RETRACTED=warn reports without failing"; else bad "MPDF_RETRACTED=warn"; fi
 if run $GATE manuscript/v_bib.typ && grep -q "WARN: reference retro2018 is listed but never cited" "$log"
 then ok "a listed but uncited reference warns"; else bad "a listed but uncited reference warns"; fi
 sed 's/	retracted test record$/	an unrelated title/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
 expect_fail "a title fragment the registry title lacks fails the build" \
-  "registry title of 10.5555/prov-pdf.test.3 is 'A retracted test record', which does not contain 'an unrelated title'" make all
-jq '.["10.5555/prov-pdf.test.1"] |= del(.updates)' manuscript/references.json > snap.tmp && mv snap.tmp manuscript/references.json
-if run env PROV_DOI_RESOLVER="$fixdoi" make references &&
-   jq -e '.["10.5555/prov-pdf.test.1"] | has("updates")' manuscript/references.json >/dev/null
+  "registry title of 10.5555/merklepdf.test.3 is 'A retracted test record', which does not contain 'an unrelated title'" make all
+jq '.["10.5555/merklepdf.test.1"] |= del(.updates)' manuscript/references.json > snap.tmp && mv snap.tmp manuscript/references.json
+if run env MPDF_DOI_RESOLVER="$fixdoi" make references &&
+   jq -e '.["10.5555/merklepdf.test.1"] | has("updates")' manuscript/references.json >/dev/null
 then ok "entries saved before notices were recorded are re-fetched"; else bad "old snapshot entries are re-fetched"; fi
 cp refs.orig manuscript/references.tsv
 
@@ -485,10 +487,10 @@ expect_fail "a scrambled column fails the file check" "FAIL line: file fig1.tsv@
 cp .fig.orig queries/fig1_summary.sql
 expect_ok "fixed again" make kat
 jq '.covered -= ["mean"]' build/kat.json > kat-gap.json
-if KAT_REPORT=kat-gap.json run $GATE && grep -q "not checked by a known-answer test: mean" "$log"
+if run env KAT_REPORT=kat-gap.json $GATE && grep -q "not checked by a known-answer test: mean" "$log"
 then ok "verify notes a cited metric without a known-answer test"; else bad "verify notes uncovered metrics"; fi
-expect_fail "PROV_KAT=error fails on it" "not checked by a known-answer test: mean" \
-  env KAT_REPORT=kat-gap.json PROV_KAT=error $GATE
+expect_fail "MPDF_KAT=error fails on it" "not checked by a known-answer test: mean" \
+  env KAT_REPORT=kat-gap.json MPDF_KAT=error $GATE
 jq '.failures = 1' build/kat.json > kat-failed.json
 expect_fail "verify fails on a report with failed checks" "known-answer check(s) failed" \
   env KAT_REPORT=kat-failed.json $GATE
@@ -504,8 +506,8 @@ mv .lock.saved manuscript/paper.lock
 sed "s|SELECT 'mean',       printf('%.2f', mx)|SELECT 'mean',       printf('%.3f', mx)|" .sql.orig > queries/summary_stats.sql
 run make all
 expect_fail "a changed value fails with a precise diff" "results lock: changed: metric mean: 14.79 a.u. -> 14.792 a.u." make verify
-if PROV_LOCK=warn run make verify && grep -q "WARN: results lock: changed" "$log"
-then ok "PROV_LOCK=warn reports without failing"; else bad "PROV_LOCK=warn"; fi
+if run env MPDF_LOCK=warn make verify && grep -q "WARN: results lock: changed" "$log"
+then ok "MPDF_LOCK=warn reports without failing"; else bad "MPDF_LOCK=warn"; fi
 if run make accept && grep -q "accepted: changed: metric mean" "$log" && grep -q "mean	14.792 a.u." manuscript/paper.lock
 then ok "make accept records the change"; else bad "make accept records the change"; fi
 expect_ok "and verify passes again" make verify
@@ -513,12 +515,12 @@ cp .sql.orig queries/summary_stats.sql
 run make all
 run make accept
 expect_fail "accept refuses a paper that fails verify" "not updated: fix the problems above first" \
-  env PROV_LOCK=update $GATE manuscript/v_false.typ
+  env MPDF_LOCK=update $GATE manuscript/v_false.typ
 if [ ! -f manuscript/v_false.lock ]; then ok "and writes no lock"; else bad "and writes no lock"; fi
 # Typst writes long text with formatting or an apostrophe over several lines.
 variant longlit "At most #literal[the maker's stated limit of 5 units, _not_ measured here]."
-if run env PROV_LOCK=update $GATE manuscript/v_longlit.typ &&
-   run env PROV_LOCK=require $GATE manuscript/v_longlit.typ
+if run env MPDF_LOCK=update $GATE manuscript/v_longlit.typ &&
+   run env MPDF_LOCK=require $GATE manuscript/v_longlit.typ
 then ok "a long formatted #literal[] matches its lock"; else bad "a long formatted #literal[] matches its lock"; fi
 
 # 20. Wider prose lint
@@ -557,7 +559,7 @@ jcheck "--json: a false claim with expected and actual" manuscript/v_false.typ \
 jcheck "--json: a compile error at its call site" manuscript/v_unitbad.typ \
   'any(.findings[]; .check == "compile" and (.key | test("^manuscript/v_unitbad.typ:[0-9]+:[0-9]+$")) and (.message | test("not .kg.")))'
 sed 's/^metric	mean	14.79 a.u.$/metric	mean	14.80 a.u./' manuscript/paper.lock > alt.lock
-if ! PROV_LOCK_FILE=alt.lock $GATE --json manuscript/paper.typ > f.json 2>/dev/null &&
+if ! MPDF_LOCK_FILE=alt.lock $GATE --json manuscript/paper.typ > f.json 2>/dev/null &&
    jq -e 'any(.findings[]; .check == "lock" and .key == "metric mean" and .expected == "14.80 a.u." and .actual == "14.79 a.u.")' f.json >/dev/null
 then ok "--json: a lock change with old and new values"; else bad "--json: a lock change"; fi
 
@@ -654,10 +656,10 @@ expect_fail "a labelled figure the text never references fails" "image figure 3 
 expect_fail "an image without alt text fails" "image 'fig1' on page [0-9]* has no alt text" \
   $GATE manuscript/v_hnoalt.typ
 expect_ok "a referenced figure with alt text passes" $GATE manuscript/v_hok.typ
-if run env PROV_HYGIENE=warn $GATE manuscript/v_hnoalt.typ && grep -q "WARN: image 'fig1'" "$log"
-then ok "PROV_HYGIENE=warn reports without failing"; else bad "PROV_HYGIENE=warn"; fi
+if run env MPDF_HYGIENE=warn $GATE manuscript/v_hnoalt.typ && grep -q "WARN: image 'fig1'" "$log"
+then ok "MPDF_HYGIENE=warn reports without failing"; else bad "MPDF_HYGIENE=warn"; fi
 expect_fail "a PDF with a font that is not embedded fails" "1 font(s) not embedded: Helvetica" \
-  env PROV_PDF=tests/fixtures/unembedded.pdf $GATE manuscript/paper.typ
+  env MPDF_PDF=tests/fixtures/unembedded.pdf $GATE manuscript/paper.typ
 if run make verify && jq -e '.summary.hygiene | .typst_warnings == 0 and .unreferenced_figures == 0 and .images_without_alt == 0 and .pdf_fonts > 0 and .unembedded_fonts == 0' build/verify.json >/dev/null
 then ok "the paper is clean: no warnings, every figure referenced and described, fonts embedded"; else bad "paper hygiene"; fi
 
@@ -695,7 +697,7 @@ if ! run make verify &&
    jq -e 'any(.findings[]; .check == "reference-list" and (.key | test("^manuscript/references.tsv:[0-9]+$")) and .expected == "2013" and .actual == "2014")' build/verify.json >/dev/null
 then ok "make verify reports a reference that does not match the registry"; else bad "reference list in build/verify.json"; fi
 cp refs.orig manuscript/references.tsv
-cat >> prov.toml <<'TOML'
+cat >> mpdf.toml <<'TOML'
 
 [step."query:lim"]
 run = ["cat", "lim_metrics.tsv"]
@@ -706,7 +708,7 @@ if ! run make verify &&
    jq -e 'any(.findings[]; .check == "metric-limit" and .key == "extra_r" and .actual == "[0,x]")' build/verify.json >/dev/null &&
    jq -e '[.findings[] | select(.severity == "error")] | length == 1' build/verify.json >/dev/null
 then ok "make verify reports malformed limits once, keyed by metric"; else bad "malformed limits in build/verify.json"; fi
-cp .prov.orig prov.toml
+cp .mpdf.orig mpdf.toml
 if run make verify && jq -e '.ok and all(.findings[]; .severity != "error")' build/verify.json >/dev/null && [ -z "$(ls build/findings 2>/dev/null)" ]
 then ok "a clean run leaves no build findings"; else bad "clean run after build failures"; fi
 
@@ -774,9 +776,9 @@ expect_ok "and the next build is clean" make verify
 
 # The draft, which is marked and outside the store.
 run make -n preview
-if grep -q 'prov-pdf watch\|prov-e2e watch' "$log"; then ok "make preview runs prov-pdf watch"; else bad "make -n preview"; fi
+if grep -q 'mpdf watch\|mpdf-e2e watch' "$log"; then ok "make preview runs mpdf watch"; else bad "make -n preview"; fi
 rm -rf build/preview
-"$PROV_RS" watch --no-serve > "$work/.preview.log" 2>&1 &
+"$MPDF_RS" watch --no-serve > "$work/.preview.log" 2>&1 &
 ppid=$!
 seen() { i=0; while ! grep -q "$1" build/preview/paper.html 2>/dev/null && [ "$i" -lt 120 ]; do sleep 0.25; i=$((i + 1)); done; grep -q "$1" build/preview/paper.html 2>/dev/null; }
 seen 'class="prov-preview"' && p1=1 || p1=''
@@ -816,6 +818,8 @@ rm -rf "$work/.aud"; cp -R dist/crate "$work/.aud"
 sqlite3 "$work/.aud/provenance.db" "UPDATE executions SET command = 'gnuplot other.gp' WHERE step = 'plot:fig1';"
 expect_fail "bin/audit finds an edited command in a crate" "text of step plot:fig1 differ in their command" bin/audit "$work/.aud"
 rm -rf "$work/.aud"; cp -R dist/crate "$work/.aud"
+# The files of a crate are read-only, for everyone but root.
+rm -f "$work/.aud/paper.html"
 sed 's/14\.79/14.97/' dist/crate/paper.html > "$work/.aud/paper.html"
 expect_fail "bin/audit finds an edited paper in a crate" "stored copy of build/paper.html is damaged" bin/audit "$work/.aud"
 rm -rf "$work/.aud"
@@ -828,13 +832,19 @@ if cmp -s "$work/.haud" "$work/.haud2"; then ok "bin/audit changes nothing"; els
 expect_fail "bin/audit refuses other folders" "neither a project" bin/audit tests
 
 # 29. The Makefile
-expect_fail "make names the command that builds a missing program" "cargo build --release" make PROV_RS=/none/prov-pdf
+expect_fail "make names the command that builds a missing program" "cargo build --release" make MPDF_RS=/none/mpdf
 expect_fail "ENGINE=sh is refused" "ENGINE=sh and GATE=sh are gone" make ENGINE=sh
 expect_fail "GATE=sh is refused" "ENGINE=sh and GATE=sh are gone" make verify GATE=sh
 : > plots/old.mk
-expect_fail "a leftover .mk file is not ignored" "plots/old.mk: steps are described in prov.toml" make
+expect_fail "a leftover .mk file is not ignored" "plots/old.mk: steps are described in mpdf.toml" make
 rm plots/old.mk
 expect_ok "and make works again" make
 
-echo "prov-pdf e2e: $pass passed, $failn failed"
+# 30. A project from before the program was called mpdf
+expect_fail "a setting with its old name is not ignored" "PROV_LOCK is now called MPDF_LOCK" env PROV_LOCK=off "$MPDF_RS" verify
+mv mpdf.toml prov.toml
+expect_fail "prov.toml is not overlooked" "prov.toml is now called mpdf.toml" "$MPDF_RS" build
+mv prov.toml mpdf.toml
+
+echo "mpdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]

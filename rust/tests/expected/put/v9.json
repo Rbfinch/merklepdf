@@ -1,7 +1,7 @@
 {
   "messages": [
     [
-      "put: error: provenance.db uses schema v9, this version needs v5; remove it and .cas, and run 'prov-pdf build'"
+      "put: error: provenance.db uses schema v9, this version needs v5; remove it and .cas, and run 'mpdf build'"
     ]
   ]
 }

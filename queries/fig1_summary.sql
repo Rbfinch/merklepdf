@@ -3,7 +3,9 @@
 -- The output is a pure function of (CSV, this file): rows are explicitly
 -- ordered and every float goes through printf with a fixed precision.
 .headers on
-.mode tabs
+-- Not .mode tabs: since version 3.52 it puts some values in quotes.
+.mode list
+.separator "\t"
 SELECT
   CAST(day AS INTEGER) AS day,
   printf('%.3f', avg(CASE WHEN sensor = 'alpha' THEN CAST(value AS REAL) END)) AS alpha,

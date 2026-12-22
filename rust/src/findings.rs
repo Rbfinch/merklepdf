@@ -1,7 +1,7 @@
 //! Findings of build-time checks, for the gate's JSON report.
 //!
 //! Build steps run before the gate, so they leave their findings in the
-//! directory `PROV_FINDINGS` names. Nothing is written when there is none.
+//! directory `MPDF_FINDINGS` names. Nothing is written when there is none.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -24,9 +24,9 @@ fn flat(text: &str) -> String {
     text.replace('\t', " ").replace('\n', "\u{1e}")
 }
 
-/// The directory `PROV_FINDINGS` names, if any.
+/// The directory `MPDF_FINDINGS` names, if any.
 pub fn directory() -> Option<PathBuf> {
-    std::env::var_os("PROV_FINDINGS")
+    std::env::var_os("MPDF_FINDINGS")
         .filter(|dir| !dir.is_empty())
         .map(PathBuf::from)
 }

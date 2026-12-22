@@ -93,8 +93,8 @@
       "in=build/references.yml",
       "in=build/sensor_stats.tsv",
       "in=build/summary_stats.tsv",
+      "in=manuscript/mpdf.typ",
       "in=manuscript/paper.typ",
-      "in=manuscript/prov.typ",
       "in=manuscript/style.css",
       "param=fonts=...",
       "param=typst=..."
@@ -126,8 +126,8 @@
       "in=build/references.yml",
       "in=build/sensor_stats.tsv",
       "in=build/summary_stats.tsv",
+      "in=manuscript/mpdf.typ",
       "in=manuscript/paper.typ",
-      "in=manuscript/prov.typ",
       "in=manuscript/style.css",
       "param=fonts=...",
       "param=typst=..."

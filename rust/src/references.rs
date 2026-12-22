@@ -3,7 +3,7 @@
 //! such as retractions and corrections. A DOI that does not resolve is an
 //! error, since it may be mistyped or invented. Known DOIs are asked about
 //! again only with `-f`; notices can appear long after publication.
-//! `PROV_DOI_RESOLVER` replaces `https://doi.org`.
+//! `MPDF_DOI_RESOLVER` replaces `https://doi.org`.
 //!
 //! This is the only part that needs the network, and `curl` does the
 //! asking, so its settings for proxies and certificates apply.
@@ -29,7 +29,7 @@ pub fn main(args: &[String]) -> u8 {
     let dir = findings::directory();
     let out = &mut std::io::stderr();
     let result = options(args).and_then(|(force, list, snapshot)| {
-        let resolver = std::env::var("PROV_DOI_RESOLVER").unwrap_or_default();
+        let resolver = std::env::var("MPDF_DOI_RESOLVER").unwrap_or_default();
         let resolver = match resolver.as_str() {
             "" => RESOLVER,
             other => other,
@@ -46,7 +46,7 @@ pub fn main(args: &[String]) -> u8 {
 }
 
 /// Whether to ask again for what is known, the list and the snapshot. Files
-/// that are not given are those of `prov.toml`.
+/// that are not given are those of `mpdf.toml`.
 fn options(args: &[String]) -> Result<(bool, String, String), String> {
     let (mut force, mut files, mut ended) = (false, Vec::new(), false);
     for arg in args {

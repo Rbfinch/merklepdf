@@ -1,6 +1,6 @@
 # oracle.awk: an independent implementation of every metric the pipeline
 # computes (queries/summary_stats.sql and queries/sensor_stats.sql), in plain
-# awk with textbook two-pass formulas. prov-pdf kat runs it on each known-answer
+# awk with textbook two-pass formulas. mpdf kat runs it on each known-answer
 # fixture and on the paper's dataset, and requires the pipeline to agree
 # with it to the precision the pipeline prints.
 #
