@@ -293,6 +293,16 @@ fn a_pinned_toolchain_is_used() {
     Answers::open("steps/toolchain").same("steps", steps(&project));
     let query = "SELECT DISTINCT value FROM params WHERE name = 'gnuplot'";
     assert_eq!(project.rows(query), ["gnuplot pinned 1"]);
+    // The gate on its own also takes the pinned typst.
+    let path = project.0.join(".toolchain/bin/typst");
+    project.write(
+        ".toolchain/bin/typst",
+        "#!/bin/sh\necho pinned >&2\nexit 1\n",
+    );
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let done = project.mpdf(&["gate", "manuscript/paper.typ"]);
+    assert_eq!(done.code, 1);
+    done.says("pinned");
 }
 
 #[test]

@@ -157,6 +157,9 @@ check "\$work/gnuplot.tar.gz" '$gp_sha'
 tar -xzf "\$work/gnuplot.tar.gz" -C "\$work"
 (
   cd "\$work/gnuplot-$gp_v"
+  # The help has Japanese text in another encoding. The sed of macOS stops at that
+  # in a UTF-8 locale.
+  export LC_ALL=C
   ./configure --prefix="\$PREFIX" --without-x --without-qt --without-wx --without-cairo \\
     --without-gd --without-lua --without-latex --without-readline --without-libcerf \\
     --without-caca --without-tektronix --disable-wxwidgets --disable-plugins > configure.log 2>&1 ||

@@ -75,6 +75,8 @@ done
 # Reuse an installed pinned toolchain (read-only use, so a symlink is enough).
 [ ! -d "$src/.toolchain" ] || ln -s "$src/.toolchain" "$work/.toolchain"
 cd "$work"
+# mpdf finds these tools itself. Some tests also call them directly.
+[ ! -d .toolchain/bin ] || PATH="$work/.toolchain/bin:$PATH"
 
 # The program under test. The Makefile uses the same variable.
 MPDF_RS=${MPDF_RS:-$src/rust/target/release/mpdf}

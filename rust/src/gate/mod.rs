@@ -202,6 +202,10 @@ fn command(args: &[String]) -> Result<bool, String> {
         .unwrap_or("manuscript/paper.typ");
     let mut settings = Settings::from_environment(document)?;
     (settings.findings, settings.build_log) = (findings, build_log);
+    settings.environment = crate::project::pinned_path()
+        .map(|path| ("PATH", path))
+        .into_iter()
+        .collect();
     if evaluate_only {
         let file = facts.ok_or("--eval-only needs --facts=FILE")?;
         let saved = settings.evaluate().save(&file);

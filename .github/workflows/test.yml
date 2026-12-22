@@ -71,9 +71,16 @@ jobs:
         working-directory: rust
       - name: Verify the sample paper
         run: rust/target/release/mpdf verify
+      # Many of these make projects without .toolchain, so they need the tools and
+      # fonts of the system.
       - name: Rust tests
         if: ${{ !cancelled() }}
-        run: cargo test --locked --release --no-fail-fast -- --include-ignored
+        run: |
+          fonts=/usr/local/share/fonts
+          [ "$RUNNER_OS" != macOS ] || fonts=/Library/Fonts
+          sudo mkdir -p "$fonts"
+          sudo cp ../.toolchain/fonts/dejavu-*/*.ttf "$fonts/"
+          PATH="$PWD/../.toolchain/bin:$PATH" cargo test --locked --release --no-fail-fast -- --include-ignored
         working-directory: rust
       - name: End-to-end tests
         if: ${{ !cancelled() }}
