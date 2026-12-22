@@ -109,7 +109,7 @@ pub fn make(list: &str, snapshot: &str) -> Result<String, Refusal> {
     }
     if !Path::new(snapshot).is_file() {
         return stop(format!(
-            "no registry snapshot at {snapshot}; run 'prov-pdf references' (needs access to doi.org)"
+            "no registry snapshot at {snapshot}; run 'mpdf references' (needs access to doi.org)"
         ));
     }
     let known = std::fs::read(snapshot).ok();
@@ -181,8 +181,7 @@ fn check(row: &Row, known: &Value) -> Vec<Problem> {
         return vec![row.problem(message.into(), "author and year", &actual)];
     }
     let Some(entry) = known.get(doi).filter(|entry| !entry.is_null()) else {
-        let message =
-            format!("DOI {doi} is not in the registry snapshot; run 'prov-pdf references'");
+        let message = format!("DOI {doi} is not in the registry snapshot; run 'mpdf references'");
         return vec![row.problem(message, "in the snapshot", "missing")];
     };
     let mut problems = Vec::new();

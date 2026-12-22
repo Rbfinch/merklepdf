@@ -1,4 +1,4 @@
-# Provenance PDF (`prov-pdf`)
+# merklepdf
 
 A small reproducibility engine for scientific publishing. It compiles a Typst
 manuscript into a **deterministic PDF and HTML5** pair. Every number and
@@ -6,8 +6,8 @@ figure in the manuscript is bound to a content hash in a provenance DAG
 stored in SQLite, and the build **fails** when a citation is stale, comes
 from a failed step, is corrupted, or traces back to a different dataset.
 
-One program, `prov-pdf` (written in Rust), builds and checks the paper. The steps
-of the analysis are described in `prov.toml` and can be any command: the sample
+One program, `mpdf` (written in Rust), builds and checks the paper. The steps
+of the analysis are described in `mpdf.toml` and can be any command: the sample
 paper uses `sqlite3` and `gnuplot`. There are no Python or Node toolchains and no
 daemons.
 
@@ -21,20 +21,20 @@ the sample paper:
 
 ```sh
 (cd rust && cargo build --release)            # once, and after an update
-export PATH="$PWD/rust/target/release:$PATH"  # so that prov-pdf is found
-prov-pdf verify                               # build/paper.pdf, build/paper.html
+export PATH="$PWD/rust/target/release:$PATH"  # so that mpdf is found
+mpdf verify                               # build/paper.pdf, build/paper.html
 ```
 
 | Command | With make | What it does |
 |---|---|---|
-| `prov-pdf build` | `make` | data → tables → figures → manifest → PDF and HTML |
-| `prov-pdf verify` | `make verify` | build, run the known-answer tests and check the paper |
-| `prov-pdf watch` | `make watch` | show a draft and check it after every save |
-| `prov-pdf accept` | `make accept` | record the paper's current results in `manuscript/paper.lock` |
-| `prov-pdf kat` | `make kat` | the known-answer tests alone |
-| `prov-pdf references` | `make references` | save DOI metadata for `manuscript/references.tsv` (network) |
-| `prov-pdf references --refresh` | `make references-refresh` | ask again about every DOI: new retractions, corrections |
-| `prov-pdf crate` | `make crate` | RO-Crate 1.1 package in `dist/crate/` |
+| `mpdf build` | `make` | data → tables → figures → manifest → PDF and HTML |
+| `mpdf verify` | `make verify` | build, run the known-answer tests and check the paper |
+| `mpdf watch` | `make watch` | show a draft and check it after every save |
+| `mpdf accept` | `make accept` | record the paper's current results in `manuscript/paper.lock` |
+| `mpdf kat` | `make kat` | the known-answer tests alone |
+| `mpdf references` | `make references` | save DOI metadata for `manuscript/references.tsv` (network) |
+| `mpdf references --refresh` | `make references-refresh` | ask again about every DOI: new retractions, corrections |
+| `mpdf crate` | `make crate` | RO-Crate 1.1 package in `dist/crate/` |
 | `bin/audit` | `make audit` | check the record with a separate, small script |
 | `bin/toolchain check` | `make toolchain-check` | compare typst, gnuplot and fonts with `toolchain.lock` |
 | | `make doctor` | show the tools, the fonts and the store's hash algorithm |
@@ -42,17 +42,17 @@ prov-pdf verify                               # build/paper.pdf, build/paper.htm
 | | `make distclean` | remove `build/`, `dist/`, `.cas/` and `provenance.db` |
 
 The `Makefile` only gives these commands short names, and finds the program
-without `PATH`. You can do without it. `prov-pdf --help` lists every option.
+without `PATH`. You can do without it. `mpdf --help` lists every option.
 
 ## Requirements
 
 | Tool | Tested | Install |
 |---|---|---|
-| Rust ≥ 1.92 and a C compiler (to build `prov-pdf`) | 1.97 | <https://rustup.rs> |
+| Rust ≥ 1.92 and a C compiler (to build `mpdf`) | 1.97 | <https://rustup.rs> |
 | typst | 0.15.1 | <https://github.com/typst/typst/releases> |
 | DejaVu Sans fonts | | `fonts-dejavu-core` / `font-dejavu` |
 | pdffonts (optional, font check) | 24.02 | `apt/apk install poppler-utils` |
-| curl (only for `prov-pdf references`) | 8.5 | `apt/apk install curl` |
+| curl (only for `mpdf references`) | 8.5 | `apt/apk install curl` |
 | awk (only for `kat/oracle.awk`) | | part of every system |
 | sqlite3 ≥ 3.38 (the sample's steps, and `bin/audit`) | 3.45.1 | `apt install sqlite3` / `apk add sqlite` |
 | gnuplot, svg terminal (the sample's figures) | 6.0.0 | `apt install gnuplot-nox` / `apk add gnuplot` |
@@ -104,7 +104,7 @@ installs into `.toolchain/` (`--prefix` changes this). Installation takes
 under a minute. gnuplot is built with only its built-in terminals, because
 the SVG terminal needs no libraries.
 
-When `.toolchain/` exists, `prov-pdf` uses its `typst`, `gnuplot` and
+When `.toolchain/` exists, `mpdf` uses its `typst`, `gnuplot` and
 fonts in place of the system ones. Each typst step records the typst
 version and a `cksum` of the font file as parameters, so a toolchain change
 shows up as a new action in `provenance.db`.
@@ -123,7 +123,7 @@ data/*.csv ──(registered)──▶ dataset root
                                                                              the gate ◀──┘ (<prov-ref> markers)
 ```
 
-* **The runner** reads `prov.toml` and runs each step whose inputs changed,
+* **The runner** reads `mpdf.toml` and runs each step whose inputs changed,
   several at once. For each step it hashes every declared input, then derives
   `action_hash = H(step, argv, outputs, input hashes, params)`. It runs the
   command, capturing stdout or the files written through `{out}`/`{outN}`.
@@ -139,14 +139,14 @@ data/*.csv ──(registered)──▶ dataset root
   `refs`, `metrics` (schema v5, checked when the store is opened), plus the recursive views `v_lineage`, `v_roots` and
   `v_upstream_exec`.
 * **Hash algorithm**: chosen once per store and pinned in `meta.hash_algo`.
-  New stores use BLAKE3. Set `PROV_HASH=sha256` before the first build to
+  New stores use BLAKE3. Set `MPDF_HASH=sha256` before the first build to
   choose SHA-256. One store never mixes algorithms.
 * **The manifest**, `build/provenance.json`, holds exactly the outputs that
-  `prov.toml` gives a `key`. It maps these logical keys (`fig1`, `summary_stats`,
+  `mpdf.toml` gives a `key`. It maps these logical keys (`fig1`, `summary_stats`,
   ...) to path, hash, action hash, media type, CAS path and dataset root, and
   holds every scalar metric from the tables marked `metrics = true`. Keys are sorted and there are no
   timestamps, so the file is byte-identical whenever the DAG is.
-* **`manuscript/prov.typ`** provides `#metric("key")`,
+* **`manuscript/mpdf.typ`** provides `#metric("key")`,
   `#verified-fig("key", [caption])`, `#allow-datasets(...)` and the `paper`
   template. Each helper
   emits a `<prov-ref>` metadata marker. In HTML, metrics become
@@ -154,7 +154,7 @@ data/*.csv ──(registered)──▶ dataset root
   `<div class="prov-figure" data-hash=… data-action-hash=…>`. Figures are
   loaded from the CAS object the manifest names, so the picture always
   matches the cited hash.
-* **The gate** (`prov-pdf verify`) collects the markers with
+* **The gate** (`mpdf verify`) collects the markers with
   `typst eval 'query(<prov-ref>)'` and checks that:
   - every cited hash is in the store;
   - each one was produced by a successful execution, with no failed
@@ -168,14 +168,14 @@ data/*.csv ──(registered)──▶ dataset root
   - every image figure carries a marker;
   - the known-answer tests passed and covered every cited metric, and the
     paper still matches its results lock (see below).
-* **`prov-pdf crate`** copies the papers, the manifest, a
+* **`mpdf crate`** copies the papers, the manifest, a
   `.backup` snapshot of the store, the sources, and every intermediate blob
   into `dist/crate/`. It also writes `ro-crate-metadata.json`, with one
   `CreateAction` (instrument, object, result) per current step.
 
 ## Adding an analysis step
 
-Each step is an entry in `prov.toml`, so adding a figure, table or metric means
+Each step is an entry in `mpdf.toml`, so adding a figure, table or metric means
 adding an entry and its script. The step for Fig. 2 is a complete example:
 
 ```toml
@@ -188,7 +188,7 @@ out = { path = "build/fig2.svg", key = "fig2", type = "image/svg+xml" }
 ```
 
 Then cite it in the paper with `#verified-fig("fig2", [Caption], alt: "...")
-<fig:spread>`, refer to it with `@fig:spread`, and run `prov-pdf accept` once you
+<fig:spread>`, refer to it with `@fig:spread`, and run `mpdf accept` once you
 have reviewed the result.
 
 * **Any command.** Use Python, R, Julia, awk, gnuplot, a binary, or a shell
@@ -234,8 +234,8 @@ field, and shows how to convert the `.mk` files of an earlier version.
 
 ## Guarding the prose: number lint and claims
 
-Provenance proves where a cited value came from. It cannot stop text that
-bypasses the citation helpers. The checks below, all run by `prov-pdf verify`, narrow that gap,
+merklepdf proves where a cited value came from. It cannot stop text that
+bypasses the citation helpers. The checks below, all run by `mpdf verify`, narrow that gap,
 which matters most when a draft is written or edited by an AI model.
 
 * **Number lint.** The paper template marks every number in the text. A
@@ -251,7 +251,7 @@ which matters most when a draft is written or edited by an AI model.
   verify:   cite it with #metric(), back it with #claim(), or mark a deliberate constant with #literal[]
   ```
 
-  `PROV_LINT=warn prov-pdf verify` only reports, and `PROV_LINT=off` skips the
+  `MPDF_LINT=warn mpdf verify` only reports, and `MPDF_LINT=off` skips the
   whole prose lint (this and the next item).
 * **Number words and comparisons.** Numbers written as words also fail:
   "two" to "ninety-nine", "hundred", "thousand", "million", "billion",
@@ -290,7 +290,7 @@ which matters most when a draft is written or edited by an AI model.
 
   The test must name at least one metric and return a boolean, or the paper
   does not compile. The metrics it names are cited, so their provenance goes
-  through the same gate. `prov-pdf verify` fails when a claim is false:
+  through the same gate. `mpdf verify` fails when a claim is false:
 
   ```
   verify: FAIL: claim does not hold: slope_alpha > slope_gamma  (slope_alpha=0.347, slope_gamma=0.496)
@@ -301,7 +301,7 @@ which matters most when a draft is written or edited by an AI model.
   `queries/sensor_stats.sql` (per-sensor slope and range).
 
   **Showing the claims.** Claims render as ordinary text by default. Build
-  with `prov-pdf build --claim-marks` (`make CLAIM_MARKS=on`) to put a green tick after each claim and a
+  with `mpdf build --claim-marks` (`make CLAIM_MARKS=on`) to put a green tick after each claim and a
   legend (`✓ checked claim`) in the footer. A claim whose test fails gets a
   red cross, so a draft built without the checks still shows it. In HTML
   the marker is a `sup.prov-mark`. With or without it, hovering over a claim
@@ -326,11 +326,11 @@ which matters most when a draft is written or edited by an AI model.
   or that artifact, so the error appears at the sentence:
 
   ```
-  error: assertion failed: prov: 'slope' was not computed by queries/sensor_stats.sql:
+  error: assertion failed: mpdf: 'slope' was not computed by queries/sensor_stats.sql:
          its step query:summary_stats used build/data.csv, queries/summary_stats.sql
   ```
 
-  `prov-pdf verify` then checks `provenance.db`: the step ran successfully with
+  `mpdf verify` then checks `provenance.db`: the step ran successfully with
   that file as a recorded input, and the file has not changed since. Edit a
   script without rebuilding and verify says so (`method-stale`).
   `#source(path)` checks that the file's current content was an input
@@ -339,7 +339,7 @@ which matters most when a draft is written or edited by an AI model.
   byte-identical output does not count. Both helpers print the path in
   monospace; in HTML it is a `code.prov-source` whose tooltip says what was
   checked. Every named file is recorded in the results lock with its
-  SHA-256, so a change to a script the Methods describe needs `prov-pdf accept`,
+  SHA-256, so a change to a script the Methods describe needs `mpdf accept`,
   which is the prompt to re-read that paragraph.
 
   The prose lint also flags file paths typed as text or as raw
@@ -386,7 +386,7 @@ columns go into `build/provenance.json` and the `metrics` table of
   or through a claim) with value, unit, description and source. The example
   paper ends with one, so a reviewer, or a second AI pass, can check each
   value's meaning against the sentence that uses it.
-* `prov-pdf verify` notes cited metrics that have no description.
+* `mpdf verify` notes cited metrics that have no description.
 
 A store created by an earlier version (schema v2 or v3) is upgraded in place.
 
@@ -402,7 +402,7 @@ writer expects:
 wilkinson2016	10.1038/sdata.2016.18	Wilkinson	2016	FAIR guiding principles
 ```
 
-1. `prov-pdf references` asks the DOI resolver (doi.org, content negotiation,
+1. `mpdf references` asks the DOI resolver (doi.org, content negotiation,
    covering Crossref, DataCite and mEDRA DOIs) for each new DOI's metadata. It
    saves the fields a bibliography needs in `manuscript/references.json`.
    A DOI that does not resolve fails here. This is the only step that needs
@@ -416,40 +416,40 @@ wilkinson2016	10.1038/sdata.2016.18	Wilkinson	2016	FAIR guiding principles
    punctuation and markup:
 
    ```
-   bibliography: line 9: retro2018: the registry title of 10.5555/prov-pdf.test.3 is
+   bibliography: line 9: retro2018: the registry title of 10.5555/merklepdf.test.3 is
      'A retracted test record', which does not contain 'an unrelated title'
    ```
 
    Then it writes `build/references.yml` (Hayagriva) from the registry metadata alone.
 3. `#verified-bibliography()` places that file and cites it like any
-   artifact, so `prov-pdf verify` checks that it is current, unaltered and built
+   artifact, so `mpdf verify` checks that it is current, unaltered and built
    by a successful step. Verify fails if the document has any other
    `#bibliography`.
 
 Cite with `@key` as usual. Works without a DOI (web pages, some software)
 can go in a hand-written file:
 `#verified-bibliography(extra: "/manuscript/extra.yml")`. Cited entries from
-it are listed as not verified, and `PROV_UNVERIFIED_REFS=error` makes them
+it are listed as not verified, and `MPDF_UNVERIFIED_REFS=error` makes them
 fail. The summary line counts the verified ones:
 `… 3 reference(s) (3 DOI-verified, 0 retracted) …`.
 
 **Retractions and other notices.** The snapshot also keeps the update
 notices the registry links to each work (Crossref's `updated-by`, which
-includes Retraction Watch data). `prov-pdf verify` fails when the paper cites a
+includes Retraction Watch data). `mpdf verify` fails when the paper cites a
 retracted work (also partial retractions, withdrawals and removals), warns
 on an expression of concern, and notes corrections and addenda:
 
 ```
-verify: FAIL: reference retro2018 (10.5555/prov-pdf.test.3) has been retracted: retraction notice 10.5555/prov-pdf.notice.2 (2020-6-1)
+verify: FAIL: reference retro2018 (10.5555/merklepdf.test.3) has been retracted: retraction notice 10.5555/merklepdf.notice.2 (2020-6-1)
 verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for
 ```
 
 The second line is real: the FAIR principles paper the example cites has a
-2019 addendum. `PROV_RETRACTED=warn` reports a retraction without failing,
+2019 addendum. `MPDF_RETRACTED=warn` reports a retraction without failing,
 for a paper that discusses the retracted work. Notices appear after
 publication, and the snapshot is offline, so re-check from time to time
-with `prov-pdf references --refresh`, which re-fetches every DOI. An entry saved
-before notices were recorded is re-fetched by `prov-pdf references`. A
+with `mpdf references --refresh`, which re-fetches every DOI. An entry saved
+before notices were recorded is re-fetched by `mpdf references`. A
 retraction also shows in the results lock (`doi:… (retracted)`).
 
 **Unused entries.** A reference listed in `references.tsv` but never cited
@@ -464,8 +464,8 @@ supports the sentence that cites it. That still needs a reader.
 ## Data and value contracts
 
 **Input schema.** A dataset may carry a contract, named by `schema` in
-`prov.toml` (`data/sample_readings.schema` for `data/sample_readings.csv`).
-`prov-pdf` checks it *before* the CSV is registered, so data
+`mpdf.toml` (`data/sample_readings.schema` for `data/sample_readings.csv`).
+`mpdf` checks it *before* the CSV is registered, so data
 that breaks it never reaches a step and nothing is built from it:
 
 ```
@@ -497,8 +497,8 @@ check-data: bad_readings.csv: line 128: value = 140.5 is outside 0..100
 check-data: bad_readings.csv breaks its contract bad_readings.schema (4 problem(s)); nothing was registered
 ```
 
-A dataset without a `schema` in `prov.toml` is registered unchecked. With
-`prov-pdf build --data other.csv` (`make DATA=other.csv`), the contract is
+A dataset without a `schema` in `mpdf.toml` is registered unchecked. With
+`mpdf build --data other.csv` (`make DATA=other.csv`), the contract is
 `other.schema`, if there is one. A change
 to the data's shape then needs a deliberate change to the schema, visible
 in review.
@@ -507,7 +507,7 @@ in review.
 value must meet: `int`, `>=N`, `>N`, `<=N`, `<N`, and intervals such as
 `[0,1]`, `(0,1]` or `[0,)`, separated by spaces (`int >=1`). The example
 queries declare counts as `int >=1`, standard deviations and ranges as
-`>=0`, and R² as `[0,1]`. `prov-pdf verify` checks every metric in the
+`>=0`, and R² as `[0,1]`. `mpdf verify` checks every metric in the
 manifest on every build, cited or not, and malformed limits fail when the
 manifest is built:
 
@@ -521,7 +521,7 @@ shows its limits.
 
 ## Output hygiene
 
-`prov-pdf verify` also checks the rendered document:
+`mpdf verify` also checks the rendered document:
 
 * **Typst warnings are errors.** An unknown font, a missing glyph or any
   other warning from the compiler fails, with its location
@@ -531,18 +531,18 @@ shows its limits.
 * **Every figure and table is referenced.** Each needs a label and an
   `@label` reference in the text. `#cited-values(label: <tab:values>)`
   labels the generated table.
-* **Fonts are embedded.** When `build/<doc>.pdf` exists (`PROV_PDF`
+* **Fonts are embedded.** When `build/<doc>.pdf` exists (`MPDF_PDF`
   overrides the path), `pdffonts` (poppler-utils) must list every font as
   embedded. Without `pdffonts` this is a note.
 
-`PROV_HYGIENE=warn` reports these without failing, and `off` skips them.
+`MPDF_HYGIENE=warn` reports these without failing, and `off` skips them.
 
 ## Known-answer tests
 
-Provenance proves *where* a number came from, not that the code computed
+merklepdf proves *where* a number came from, not that the code computed
 the right thing. If a step divides by `n` where it should divide by
-`n - 1`, the gate still certifies the wrong value. `prov-pdf kat` (also run by
-`prov-pdf verify`) tests the analysis steps themselves:
+`n - 1`, the gate still certifies the wrong value. `mpdf kat` (also run by
+`mpdf verify`) tests the analysis steps themselves:
 
 * **Hand-worked answers.** `kat/<name>/data.csv` is a small fixture
   dataset designed so that its results can be worked out by hand.
@@ -554,15 +554,15 @@ the right thing. If a step divides by `n` where it should divide by
   in plain awk with textbook formulas. Each test checks the pipeline
   against it, on the fixture and, through `kat/sample-data/` (which has no
   `data.csv`), on the paper's own dataset.
-* **The real steps.** The tests run the project's unchanged `prov.toml` in
+* **The real steps.** The tests run the project's unchanged `mpdf.toml` in
   a throwaway copy, with the fixture as its dataset, so they test exactly the
   code the paper uses.
 * Numbers must agree to the precision the step prints (half a unit in its
   last digit), unless a third column gives a tolerance.
 
 The report, `build/kat.json`, lists every check and the metric keys that
-passed one. `prov-pdf verify` fails if a check failed, and notes cited metrics
-that no test covers (`PROV_KAT=error` fails on them, `off` skips this). The
+passed one. `mpdf verify` fails if a check failed, and notes cited metrics
+that no test covers (`MPDF_KAT=error` fails on them, `off` skips this). The
 example covers all 15 cited metrics. With the SD bug above, both the hand
 answer and the oracle fail:
 
@@ -581,18 +581,18 @@ derivations, but a mistake now has to be made twice, independently.
 its unit, the SHA-256 of each figure, each claim and whether it holds, each
 reference's DOI, each literal, and the SHA-256 of each file a Methods
 statement names. It is committed with the paper.
-`prov-pdf verify` fails when the paper no longer matches it, and says exactly
+`mpdf verify` fails when the paper no longer matches it, and says exactly
 what changed:
 
 ```
 verify: FAIL: results lock: changed: metric mean: 14.79 a.u. -> 14.792 a.u.
-verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock
+verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock
 ```
 
 If you, a collaborator or an AI changes a query, a script or the data, the
 changes to the paper's results become a visible step in review, not a side
-effect. `prov-pdf accept` writes the lock, and only when every other check
-passes. `PROV_LOCK=warn` reports without failing; `off` skips the check.
+effect. `mpdf accept` writes the lock, and only when every other check
+passes. `MPDF_LOCK=warn` reports without failing; `off` skips the check.
 Figures are locked by SHA-256 of their bytes, whatever the store's hash, so
 a different gnuplot or font also shows up as a change (see
 [Pinned toolchain](#pinned-toolchain-byte-identical-output-across-machines)).
@@ -604,15 +604,15 @@ drafting the paper can read the problems and fix each one directly, instead
 of parsing text output. The loop is:
 
 ```sh
-prov-pdf verify                     # build, run every check, write build/verify.json
+mpdf verify                     # build, run every check, write build/verify.json
 jq -r '.findings[] | select(.severity == "error")
        | "\(.check) \(.key) p\(.page // "-"): \(.message)\n  fix: \(.hint)"' build/verify.json
-# fix each finding at its key, run prov-pdf verify again, until .ok is true
+# fix each finding at its key, run mpdf verify again, until .ok is true
 ```
 
-`prov-pdf gate --json` runs only the checks, writes the report to stdout (the human
-messages go to stderr), or with `--json=FILE` to a file. `prov-pdf verify` and
-`prov-pdf accept` always write `build/verify.json`. **`prov-pdf verify` runs the
+`mpdf gate --json` runs only the checks, writes the report to stdout (the human
+messages go to stderr), or with `--json=FILE` to a file. `mpdf verify` and
+`mpdf accept` always write `build/verify.json`. **`mpdf verify` runs the
 build itself**, so a failure at any stage still ends in that file with a
 finding saying what to fix. That covers a dataset that breaks its contract,
 a reference that does not match the registry, malformed metric limits and a
@@ -623,7 +623,7 @@ against a failed build.
 
 ```json
 {
-  "schema": "prov-pdf/verify-v1",
+  "schema": "merklepdf/verify-v1",
   "document": "manuscript/paper.typ",
   "ok": false,
   "summary": { "citations": 18, "figures": 2, "claims": 3, "lint": { ... }, ... },
@@ -663,7 +663,7 @@ findings, not one list), with:
 
 Empty fields are left out. When the paper does not compile, the `compile`
 finding is keyed by the `file:line:col` of the call in the manuscript (not
-inside `prov.typ`).
+inside `mpdf.typ`).
 
 ### Unknown keys
 
@@ -672,7 +672,7 @@ place a key is looked up lists the valid keys when one is missing. The
 compile error reads
 
 ```
-prov: unknown metric 'slope_alfa' (not in build/provenance.json); did you mean 'slope_alpha'?; known: intercept, mean, n_days, ..., slope_alpha, slope_beta, slope_gamma
+mpdf: unknown metric 'slope_alfa' (not in build/provenance.json); did you mean 'slope_alpha'?; known: intercept, mean, n_days, ..., slope_alpha, slope_beta, slope_gamma
 ```
 
 and the finding repeats it in structured form, so an agent does not have to
@@ -680,7 +680,7 @@ parse the message:
 
 ```json
 { "severity": "error", "check": "compile", "key": "manuscript/paper.typ:68:27",
-  "message": "prov: unknown metric 'slope_alfa' ...",
+  "message": "mpdf: unknown metric 'slope_alfa' ...",
   "expected": "one of: intercept, mean, n_days, ..., slope_gamma", "actual": "slope_alfa",
   "hint": "replace 'slope_alfa' with 'slope_alpha' (the closest known key) at manuscript/paper.typ:68:27, or use another key from expected" }
 ```
@@ -701,7 +701,7 @@ The cases that give this kind of error are:
 "Did you mean" is a guess based on edit distance. A suggestion is given only
 when a key is close (at most max(2, a third of its length) edits away);
 otherwise the hint says to choose from `expected`. Labels for `@` references
-are found by searching the document source. If `prov-pdf verify` stops because
+are found by searching the document source. If `mpdf verify` stops because
 the Typst compile step failed, verify still evaluates the document, so the
 report holds this finding rather than the step's raw error output.
 
@@ -718,13 +718,13 @@ The check ids are:
   `reference-retracted`, `reference-concern`, `reference-updated`,
   `reference-unused`
 * build: `data-contract`, `manifest`, `step`, `build`, `setup`, and `config`
-  (a mistake in `prov.toml`)
+  (a mistake in `mpdf.toml`)
 
 ## The writing loop: watch and verify
 
 There are two speeds, and only the slower one counts:
 
-| | `prov-pdf watch` | `prov-pdf verify` |
+| | `mpdf watch` | `mpdf verify` |
 |---|---|---|
 | What runs | one process, kept open: the document and fonts stay in memory. Steps that need it run again in the background | the build (only the steps whose inputs changed), the known-answer tests and every check |
 | After an edit to the paper | about 0.1 s (0.3 s in the browser) | about 1 s |
@@ -736,8 +736,8 @@ The times were measured in this repository's container on the sample paper
 result:
 
 ```sh
-prov-pdf watch                   # http://127.0.0.1:3000 and build/preview/paper.pdf
-prov-pdf watch --port 8080       # or --no-serve: files only, no web page
+mpdf watch                   # http://127.0.0.1:3000 and build/preview/paper.pdf
+mpdf watch --port 8080       # or --no-serve: files only, no web page
 ```
 
 The page shows the paper with the findings above it. An agent can read the same
@@ -746,7 +746,7 @@ store: nothing about it is recorded, and its pages carry a banner, so it cannot
 be mistaken for the verified paper. See [rust/PORT.md](rust/PORT.md) for the
 details.
 
-What makes `prov-pdf verify` fast:
+What makes `mpdf verify` fast:
 
 * **Parallel steps.** Independent steps run at once, by default as many as there
   are CPUs (`-j 1` runs one at a time). The PDF, the HTML and the evaluation of
@@ -762,18 +762,18 @@ What makes `prov-pdf verify` fast:
 
 ## Checking the record independently: `bin/audit`
 
-`prov-pdf verify` is run by the author, and is the program that writes the
+`mpdf verify` is run by the author, and is the program that writes the
 record. `bin/audit` is a separate script that shares none. It is for anyone
 who wants to check a project, or a crate they were sent, without rebuilding it:
 
 ```sh
 bin/audit                 # this project
-bin/audit path/to/crate   # a crate made by `prov-pdf crate`
+bin/audit path/to/crate   # a crate made by `mpdf crate`
 ```
 
 It needs `sh`, `awk`, `sqlite3` 3.37 or newer, and the hash tool of the store
 (`b3sum`, or `sha256sum`/`shasum`). It does not need Typst, gnuplot or
-`prov-pdf`. It only reads. It starts at the two papers, follows the steps back to the
+`mpdf`. It only reads. It starts at the two papers, follows the steps back to the
 data, and checks that:
 
 * every stored file has the hash it is recorded under;

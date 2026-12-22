@@ -1,7 +1,7 @@
-// prov.typ: provenance-aware helpers for Provenance PDF manuscripts.
+// mpdf.typ: provenance-aware helpers for merklepdf manuscripts.
 //
 // Every value or figure placed with these helpers emits a `<prov-ref>`
-// metadata marker. The gate (prov-pdf verify) queries those markers after the
+// metadata marker. The gate (mpdf verify) queries those markers after the
 // build and fails if any citation is stale, unverified, corrupted, or traces
 // back to a different dataset root.
 //
@@ -32,7 +32,7 @@
 // ("queries/summary_stats.sql", "fig1.gp"), in text or raw, record
 // <prov-path> unless named with #source() or #computed-by(). #literal[]
 // exempts deliberate text from all of these. The gate fails on the markers
-// (PROV_LINT=warn reports them only, PROV_LINT=off skips the lint).
+// (MPDF_LINT=warn reports them only, MPDF_LINT=off skips the lint).
 //
 // The same source compiles to PDF (paged) and HTML (--features html). In HTML
 // the citations carry data-* attributes holding their hashes.
@@ -45,7 +45,7 @@
 // and lists them all, so the writer (or an agent reading the verify report)
 // can correct it without searching. The format is fixed, because
 // the gate reads it back into the finding's expected/actual/hint:
-//   prov: unknown <what> 'KEY' (<where>); did you mean 'BEST'?; known: A, B, C
+//   mpdf: unknown <what> 'KEY' (<where>); did you mean 'BEST'?; known: A, B, C
 
 // Edit distance between two strings (insertions, deletions, substitutions).
 #let _lev(a, b) = {
@@ -75,7 +75,7 @@
 
 #let _unknown(what, key, keys, where: "not in build/provenance.json") = {
   let near = _nearest(key, keys)
-  ("prov: unknown " + what + " '" + key + "' (" + where + ")"
+  ("mpdf: unknown " + what + " '" + key + "' (" + where + ")"
     + (if near != none { "; did you mean '" + near + "'?" } else { "" })
     + "; known: " + (if keys.len() == 0 { "(none)" } else { keys.sorted().join(", ") }))
 }
@@ -173,12 +173,12 @@
   dataset_root: entry.dataset_root,
 ))<prov-ref>]
 
-// Declare the registered datasets (their keys in prov.toml) that this
+// Declare the registered datasets (their keys in mpdf.toml) that this
 // paper may cite. Without it, the gate requires every citation to
 // trace back to one single dataset root. With it, a citation may combine
 // several datasets, but each of its roots must be one of those listed.
 #let allow-datasets(..keys) = {
-  assert(keys.pos().len() > 0, message: "prov: allow-datasets needs at least one dataset key")
+  assert(keys.pos().len() > 0, message: "mpdf: allow-datasets needs at least one dataset key")
   [#metadata((keys: keys.pos()))<prov-datasets>]
 }
 
@@ -207,10 +207,10 @@
   if unit == none or unit == false { return none }
   let u = m.at("unit", default: "")
   if unit == auto {
-    assert(u != "", message: "prov: metric '" + key + "' has no unit in " + m.source + " (add one, or drop unit: auto)")
+    assert(u != "", message: "mpdf: metric '" + key + "' has no unit in " + m.source + " (add one, or drop unit: auto)")
   } else {
-    assert(type(unit) == str, message: "prov: metric unit: expects auto or a string")
-    assert(u == unit, message: "prov: metric '" + key + "' is in '" + (if u == "" { "(no unit)" } else { u }) + "', not '" + unit + "' (" + m.source + ")")
+    assert(type(unit) == str, message: "mpdf: metric unit: expects auto or a string")
+    assert(u == unit, message: "mpdf: metric '" + key + "' is in '" + (if u == "" { "(no unit)" } else { u }) + "', not '" + unit + "' (" + m.source + ")")
   }
   u
 }
@@ -226,7 +226,7 @@
 // An integer from 0 to 99 in English words ("three", "twenty-one").
 #let _words(key, v) = {
   assert(v.match(regex("^\\d{1,2}$")) != none,
-    message: "prov: metric '" + key + "' = '" + v + "' cannot be written as a word (words: needs an integer from 0 to 99)")
+    message: "mpdf: metric '" + key + "' = '" + v + "' cannot be written as a word (words: needs an integer from 0 to 99)")
   let n = int(v)
   let ones = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
     "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
@@ -242,8 +242,8 @@
   let m = manifest.metrics.at(key, default: none)
   assert(m != none, message: _unknown("metric", key, manifest.metrics.keys()))
   assert(field in m, message: _unknown("field", field, m.keys(), where: "metric '" + key + "' has no such field"))
-  assert(words in (false, true, "cap"), message: "prov: metric words: expects false, true or \"cap\"")
-  assert(words == false or unit == none, message: "prov: metric '" + key + "': use words: or unit:, not both")
+  assert(words in (false, true, "cap"), message: "mpdf: metric words: expects false, true or \"cap\"")
+  assert(words == false or unit == none, message: "mpdf: metric '" + key + "': use words: or unit:, not both")
   let u = _unit-of(key, m, unit)
   let shown = if words != false {
     let w = _words(key, str(m.at(field)))
@@ -300,7 +300,7 @@
 }
 
 // --- Verified bibliography ------------------------------------------------
-// The bibliography generated by prov-pdf from DOI registry
+// The bibliography generated by mpdf from DOI registry
 // metadata (manuscript/references.tsv + references.json). Cite entries with
 // @key as usual. It emits a <prov-ref> marker, so the gate checks the
 // generated file like any other artifact, and requires every bibliography in
@@ -308,11 +308,11 @@
 //
 // `extra` adds a hand-written Hayagriva or BibTeX file (root-relative path,
 // e.g. "/manuscript/extra.yml") for works without a DOI. Its entries are not
-// verified: make verify counts and lists them (PROV_UNVERIFIED_REFS=error
+// verified: make verify counts and lists them (MPDF_UNVERIFIED_REFS=error
 // fails instead).
 #let verified-bibliography(title: auto, style: "ieee", full: false, extra: none) = {
   let a = manifest.artifacts.at("references", default: none)
-  assert(a != none, message: "prov: no verified bibliography in the manifest (add manuscript/references.tsv, then run make references and make)")
+  assert(a != none, message: "mpdf: no verified bibliography in the manifest (add manuscript/references.tsv, then run mpdf references and mpdf build)")
   _marker("bibliography", "references", "references", a)
   let sources = ("/" + a.path,) + if extra == none { () } else { (extra,) }
   [#metadata((extra: extra != none, full: full))<prov-bibliography>]
@@ -331,15 +331,15 @@
 // a cross if its test fails (verify also fails then). Off by default.
 #let _claim-marks = {
   let v = sys.inputs.at("claim-marks", default: "off")
-  assert(v in ("on", "off"), message: "prov: claim-marks must be on or off, not '" + v + "'")
+  assert(v in ("on", "off"), message: "mpdf: claim-marks must be on or off, not '" + v + "'")
   v == "on"
 }
-// A preview (`prov-pdf watch`, outside the provenance store) is a
+// A preview (`mpdf watch`, outside the provenance store) is a
 // draft view, not a verified build. `--input preview=on` marks every page
 // and the HTML so a preview is never mistaken for the verified paper.
 #let _preview = {
   let v = sys.inputs.at("preview", default: "off")
-  assert(v in ("on", "off"), message: "prov: preview must be on or off, not '" + v + "'")
+  assert(v in ("on", "off"), message: "mpdf: preview must be on or off, not '" + v + "'")
   v == "on"
 }
 #let _preview-note = [Preview: not verified (run make verify)]
@@ -362,7 +362,7 @@
 #let _numeric = regex("^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$")
 
 #let claim(expr, body) = {
-  assert(type(expr) == str, message: "prov: claim expects its test as a string, e.g. \"slope > 0\"")
+  assert(type(expr) == str, message: "mpdf: claim expects its test as a string, e.g. \"slope > 0\"")
   let scope = (:)
   for (k, m) in manifest.metrics {
     if not k.contains(".") and m.value.match(_numeric) != none { scope.insert(k, float(m.value)) }
@@ -377,14 +377,14 @@
     if m.text in scope { continue }
     let mm = manifest.metrics.at(m.text, default: none)
     if mm != none {
-      assert(false, message: "prov: claim \"" + expr + "\": metric '" + m.text + "' = '" + str(mm.value) + "' is not a number, so a test cannot use it")
+      assert(false, message: "mpdf: claim \"" + expr + "\": metric '" + m.text + "' = '" + str(mm.value) + "' is not a number, so a test cannot use it")
     }
     assert(false, message: _unknown("metric", m.text, scope.keys(), where: "in claim \"" + expr + "\"; only numeric metrics can be tested"))
   }
   let used = scope.keys().filter(k => expr.match(regex("(^|[^A-Za-z0-9_-])" + k + "($|[^A-Za-z0-9_-])")) != none)
-  assert(used.len() > 0, message: "prov: claim \"" + expr + "\" names no numeric metric; known: " + scope.keys().sorted().join(", "))
+  assert(used.len() > 0, message: "mpdf: claim \"" + expr + "\" names no numeric metric; known: " + scope.keys().sorted().join(", "))
   let holds = eval(expr, scope: scope)
-  assert(type(holds) == bool, message: "prov: claim \"" + expr + "\" is not a boolean test")
+  assert(type(holds) == bool, message: "mpdf: claim \"" + expr + "\" is not a boolean test")
   for k in used {
     let m = manifest.metrics.at(k)
     _marker("metric", k, m.source, m)
@@ -454,7 +454,7 @@
   assert(a != none, message: _unknown("artifact", key, manifest.artifacts.keys()))
   let fmt = if format != auto { format } else {
     let f = _image-formats.at(a.media_type, default: none)
-    assert(f != none, message: "prov: artifact '" + key + "' has media type '" + a.media_type
+    assert(f != none, message: "mpdf: artifact '" + key + "' has media type '" + a.media_type
       + "', which is not an image format Typst can embed (give the step -m image/svg+xml, "
       + "image/png, image/jpeg, image/gif, image/webp or application/pdf, or pass format:)")
     f
@@ -505,13 +505,13 @@
 
 #let _exists(path, who) = {
   assert(type(path) == str and path != "" and not path.starts-with("/"),
-    message: "prov: " + who + " needs a project-relative path, e.g. \"queries/summary_stats.sql\"")
+    message: "mpdf: " + who + " needs a project-relative path, e.g. \"queries/summary_stats.sql\"")
   let _ = read("/" + path, encoding: none)  // fails the compile if the file does not exist
 }
 
 #let computed-by(keys, path) = {
   let keys = if type(keys) == str { (keys,) } else { keys }
-  assert(type(keys) == array and keys.len() > 0, message: "prov: computed-by needs a metric or artifact key, or a list of them")
+  assert(type(keys) == array and keys.len() > 0, message: "mpdf: computed-by needs a metric or artifact key, or a list of them")
   _exists(path, "computed-by")
   let steps = ()
   for key in keys {
@@ -520,9 +520,9 @@
     let a = manifest.artifacts.at(ref, default: none)
     assert(a != none, message: _unknown("metric or artifact", key, (manifest.metrics + manifest.artifacts).keys()))
     let step = a.at("step", default: "")
-    assert(step != "", message: "prov: computed-by: '" + key + "' is a registered input, not computed by a step")
+    assert(step != "", message: "mpdf: computed-by: '" + key + "' is a registered input, not computed by a step")
     let inputs = a.at("inputs", default: ())
-    assert(path in inputs, message: "prov: '" + key + "' was not computed by " + path + ": its step "
+    assert(path in inputs, message: "mpdf: '" + key + "' was not computed by " + path + ": its step "
       + step + " used " + (if inputs.len() == 0 { "no recorded inputs" } else { inputs.join(", ") }))
     [#metadata((kind: "computed-by", key: key, path: path, ref: ref, step: step,
       hash: a.hash, action_hash: a.action_hash))<prov-method>]

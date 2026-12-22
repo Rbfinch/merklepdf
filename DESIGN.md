@@ -1,13 +1,13 @@
-# Provenance PDF: design
+# merklepdf: design
 
-This document explains how Provenance PDF (`prov-pdf`) works and why it is
+This document explains how merklepdf works and why it is
 built this way. For commands, options and worked examples, see
 [README.md](README.md).
 
 ## Purpose
 
 A paper's numbers and figures are usually copied into it by hand, so they can
-drift from the analysis, or never have come from it. Provenance removes the
+drift from the analysis, or never have come from it. merklepdf removes the
 copying step. The manuscript names a result by key, the build inserts the
 value, and a gate fails when the result cannot be traced through successful
 steps to a registered dataset.
@@ -35,11 +35,11 @@ the agent can act on.
 flowchart TB
   data[("Dataset")] --> contract["Check the data contract"]
   contract --> register["Register the dataset root"]
-  register --> steps["Run the analysis steps<br/>prov.toml"]
+  register --> steps["Run the analysis steps<br/>mpdf.toml"]
   code["Analysis code and<br/>DOI reference snapshot"] --> steps
   steps --> manifest["Publish keys, values and hashes<br/>build/provenance.json"]
   manifest --> typst["Compile and evaluate the paper<br/>typst"]
-  paper["Manuscript<br/>paper.typ + prov.typ"] --> typst
+  paper["Manuscript<br/>paper.typ + mpdf.typ"] --> typst
   typst --> verify{"Do all checks pass?<br/>the gate"}
   expected["Known-answer tests<br/>and results lock"] --> verify
   verify -->|yes| good["Verified paper<br/>PDF + HTML"]
@@ -56,7 +56,7 @@ readable, it leaves out three details:
 
 - Registering a dataset and compiling the paper are recorded in the store too.
 - A failure at any earlier stage, such as a broken data contract, also ends in
-  `build/verify.json` when the build is run by `prov-pdf verify`.
+  `build/verify.json` when the build is run by `mpdf verify`.
 - The PDF and HTML are written before the gate runs. Passing the gate is what
   makes them verified.
 
@@ -64,18 +64,18 @@ readable, it leaves out three details:
 
 | Component | Responsibility |
 |---|---|
-| `prov.toml` | Describes the project: the paper, its datasets, tools and steps. The order follows from the paths each step reads and writes. |
-| `manuscript/prov.typ` | Provides the citation helpers and the prose lint, and leaves a marker for each citation. |
+| `mpdf.toml` | Describes the project: the paper, its datasets, tools and steps. The order follows from the paths each step reads and writes. |
+| `manuscript/mpdf.typ` | Provides the citation helpers and the prose lint, and leaves a marker for each citation. |
 | `kat/` | Small datasets with answers worked out by hand, and a second implementation of the metrics in awk. |
-| `bin/audit` | Checks a project or a crate independently. Shares no code with `prov-pdf`. |
+| `bin/audit` | Checks a project or a crate independently. Shares no code with `mpdf`. |
 | `bin/toolchain` | Installs the pinned tools and fonts, and compares them with `toolchain.lock`. |
 | `Makefile` | Short names for the commands. Optional. |
 
-Everything else is one program, `prov-pdf`. Its parts are in `rust/src/`:
+Everything else is one program, `mpdf`. Its parts are in `rust/src/`:
 
 | Part | Responsibility |
 |---|---|
-| `config.rs`, `runner.rs` | Read `prov.toml`, and decide what runs and when. |
+| `config.rs`, `runner.rs` | Read `mpdf.toml`, and decide what runs and when. |
 | `contract.rs` | Checks a CSV against its contract before it is registered. |
 | `put.rs`, `action.rs` | Run a step, store its outputs by hash and record the execution. The only way into the store for datasets and steps. |
 | `store.rs`, `../schema.sql` | The store, its tables and lineage views. |
@@ -158,7 +158,7 @@ document once, collects the markers and checks them in these groups:
 - **Output:** no Typst warnings, missing alt text, unreferenced figures or
   unembedded fonts.
 - **Results lock:** what the reader sees is what was last accepted with
-  `prov-pdf accept`.
+  `mpdf accept`.
 
 Findings from the build and the gate go to `build/verify.json`. Each has a
 stable check id and a message and, where they apply, a key, page, expected and
@@ -166,7 +166,7 @@ actual values, and a hint. An unknown key also lists the valid keys.
 
 ## Two loops
 
-| | `prov-pdf watch` | `prov-pdf verify` |
+| | `mpdf watch` | `mpdf verify` |
 |---|---|---|
 | Purpose | Fast feedback while writing | The authoritative result |
 | Runs | One open process: a draft and every check after each save | The build, known-answer tests and every check |
@@ -182,11 +182,11 @@ authority.
 |---|---|---|
 | One compiled program, and SQLite | Fast, and it behaves the same everywhere | It must be compiled, and is harder to read than a script. `bin/audit` stays a script that anyone can read |
 | Content hashes for identity | Detects any change, and allows results to be reused | The same records in another order count as different data |
-| One description, `prov.toml` | Mistakes are found before anything runs, and the order cannot disagree with the paths | Less freedom than a general build language |
+| One description, `mpdf.toml` | Mistakes are found before anything runs, and the order cannot disagree with the paths | Less freedom than a general build language |
 | Manifest between store and Typst | Typst reads one plain JSON file and needs no database access | One more generated file to keep current |
 | Checks after compiling, as well as during it | Typst cannot query the store or hash objects | The document is evaluated once more, in parallel with the compile |
-| Network only in `prov-pdf references` | Builds work offline and do not change with a registry | Retractions are found only when the snapshot is refreshed |
-| A separate `prov-pdf accept` | A person confirms that changed results are intended | An extra step after a real change |
+| Network only in `mpdf references` | Builds work offline and do not change with a registry | Retractions are found only when the snapshot is refreshed |
+| A separate `mpdf accept` | A person confirms that changed results are intended | An extra step after a real change |
 
 ## Determinism
 
@@ -224,7 +224,7 @@ plan for addressing them.
 
 ## Extending it
 
-- **Add a step:** add an entry to `prov.toml`. See "Adding an analysis step" in
+- **Add a step:** add an entry to `mpdf.toml`. See "Adding an analysis step" in
   the README.
 - **Add a dataset:** add a `[dataset.KEY]` table. If the paper cites more than
   one dataset, declare them with `#allow-datasets(...)`.

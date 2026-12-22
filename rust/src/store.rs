@@ -122,7 +122,7 @@ impl Store {
             let found = if found.is_empty() { "?" } else { &found };
             return Err(format!(
                 "{name} uses schema v{found}, this version needs v{VERSION}; \
-                 remove it and .cas, and run 'prov-pdf build'"
+                 remove it and .cas, and run 'mpdf build'"
             ));
         }
         let algorithm = choose_algorithm(&conn, &name.to_string())?;
@@ -379,7 +379,7 @@ fn migrate(db: &mut Connection) -> rusqlite::Result<()> {
     change.commit()
 }
 
-/// The store's hash algorithm, chosen once: BLAKE3, unless `PROV_HASH` says
+/// The store's hash algorithm, chosen once: BLAKE3, unless `MPDF_HASH` says
 /// otherwise. The papers show hashes, so this must not depend on the computer.
 fn choose_algorithm(db: &Connection, name: &str) -> Result<String> {
     let read = || {
@@ -392,11 +392,11 @@ fn choose_algorithm(db: &Connection, name: &str) -> Result<String> {
     let algorithm = match read()? {
         Some(algorithm) => algorithm,
         None => {
-            let wanted = std::env::var("PROV_HASH").unwrap_or_default();
+            let wanted = std::env::var("MPDF_HASH").unwrap_or_default();
             let wanted = match wanted.as_str() {
                 "blake3" | "sha256" => wanted.as_str(),
                 "" => "blake3",
-                _ => return Err("PROV_HASH must be blake3 or sha256".into()),
+                _ => return Err("MPDF_HASH must be blake3 or sha256".into()),
             };
             db.execute(
                 "INSERT OR IGNORE INTO meta(key, value) VALUES ('hash_algo', ?1)",

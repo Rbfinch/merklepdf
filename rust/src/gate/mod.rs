@@ -15,21 +15,21 @@
 //! 6. every image figure is a cited artifact;
 //! 7. every `#claim()` is true;
 //! 8. no number, number word, comparison or file path in the text goes around
-//!    the helpers (`PROV_LINT`);
+//!    the helpers (`MPDF_LINT`);
 //! 9. the bibliography is the generated one, no cited work is retracted
-//!    (`PROV_RETRACTED`), and works without a DOI are counted
-//!    (`PROV_UNVERIFIED_REFS`). `PROV_REFS_SNAP` names the snapshot;
-//! 10. the known-answer tests passed and cover every cited metric (`PROV_KAT`;
+//!    (`MPDF_RETRACTED`), and works without a DOI are counted
+//!    (`MPDF_UNVERIFIED_REFS`). `MPDF_REFS_SNAP` names the snapshot;
+//! 10. the known-answer tests passed and cover every cited metric (`MPDF_KAT`;
 //!     `KAT_REPORT` names their report);
-//! 11. what the paper shows is what its results lock says (`PROV_LOCK`;
-//!     `PROV_LOCK_FILE` names the lock). `require` also fails without a lock,
+//! 11. what the paper shows is what its results lock says (`MPDF_LOCK`;
+//!     `MPDF_LOCK_FILE` names the lock). `require` also fails without a lock,
 //!     and `update` writes it when every other check passes;
 //! 12. the scripts named in the Methods text are the ones that ran, and have not
 //!     changed since;
 //! 13. every metric is within its declared limits;
 //! 14. Typst gave no warnings, images have alt text, figures and tables are
-//!     referred to, and the PDF (`PROV_PDF`) has its fonts embedded
-//!     (`PROV_HYGIENE`).
+//!     referred to, and the PDF (`MPDF_PDF`) has its fonts embedded
+//!     (`MPDF_HYGIENE`).
 //!
 //! A setting is `error`, `warn` or `off`. Findings of the steps that ran before
 //! the gate (`--findings`, `--build-log`) join the report. When the build
@@ -102,34 +102,34 @@ impl Settings {
         let stem = stem.strip_suffix(".typ").unwrap_or(&stem).to_string();
         let lock = document.strip_suffix(".typ").unwrap_or(document);
         Ok(Self {
-            lint: policy("PROV_LINT", "error", THREE.0, THREE.1)?,
-            kat: policy("PROV_KAT", "warn", THREE.0, THREE.1)?,
+            lint: policy("MPDF_LINT", "error", THREE.0, THREE.1)?,
+            kat: policy("MPDF_KAT", "warn", THREE.0, THREE.1)?,
             lock: policy(
-                "PROV_LOCK",
+                "MPDF_LOCK",
                 "error",
                 &["require", "error", "warn", "off", "update"],
                 "require, error, warn, off or update",
             )?,
             retracted: policy(
-                "PROV_RETRACTED",
+                "MPDF_RETRACTED",
                 "error",
                 &["error", "warn"],
                 "error or warn",
             )?,
-            hygiene: policy("PROV_HYGIENE", "error", THREE.0, THREE.1)?,
+            hygiene: policy("MPDF_HYGIENE", "error", THREE.0, THREE.1)?,
             unverified: policy(
-                "PROV_UNVERIFIED_REFS",
+                "MPDF_UNVERIFIED_REFS",
                 "warn",
                 &["error", "warn"],
                 "warn or error",
             )?,
-            db: place("PROV_DB", "provenance.db"),
-            cas: place("PROV_CAS", ".cas"),
+            db: place("MPDF_DB", "provenance.db"),
+            cas: place("MPDF_CAS", ".cas"),
             manifest: place("MANIFEST", "build/provenance.json"),
             root: place("TYPST_ROOT", ".").to_string_lossy().into_owned(),
-            pdf: place("PROV_PDF", &format!("build/{stem}.pdf")),
-            lock_file: place("PROV_LOCK_FILE", &format!("{lock}.lock")),
-            snapshot: place("PROV_REFS_SNAP", "manuscript/references.json"),
+            pdf: place("MPDF_PDF", &format!("build/{stem}.pdf")),
+            lock_file: place("MPDF_LOCK_FILE", &format!("{lock}.lock")),
+            snapshot: place("MPDF_REFS_SNAP", "manuscript/references.json"),
             kat_report: place("KAT_REPORT", "build/kat.json"),
             document: document.into(),
             findings: None,
@@ -294,7 +294,7 @@ fn check(settings: &Settings, facts: Facts, report: &mut Report) -> Result<Optio
             let path = path.display();
             return report.stop(
                 "setup",
-                format!("no {what} at {path}; run 'prov-pdf build' first"),
+                format!("no {what} at {path}; run 'mpdf build' first"),
             );
         }
     }

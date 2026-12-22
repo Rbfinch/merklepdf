@@ -1,4 +1,4 @@
-//! `prov-pdf check-data`: the messages, the findings and the exit code are
+//! `mpdf check-data`: the messages, the findings and the exit code are
 //! the saved answers (see `common::Answers`), which `bin/check-data` gave.
 
 mod common;
@@ -14,7 +14,7 @@ struct Folder(PathBuf, Answers);
 
 impl Folder {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("prov-contract-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mpdf-contract-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir, Answers::open(&format!("contract/{name}")))
     }
@@ -28,7 +28,7 @@ impl Folder {
             .arg("check-data")
             .args(args)
             .current_dir(&self.0)
-            .envs([("LC_ALL", "C"), ("PROV_FINDINGS", "found")])
+            .envs([("LC_ALL", "C"), ("MPDF_FINDINGS", "found")])
             .output()
             .unwrap();
         (

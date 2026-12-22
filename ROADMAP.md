@@ -1,6 +1,6 @@
-# Provenance PDF: roadmap
+# merklepdf: roadmap
 
-This document lists what Provenance cannot do today, then sets out a
+This document lists what merklepdf cannot do today, then sets out a
 prioritised plan to address it. [README.md](README.md) covers what exists now,
 and [DESIGN.md](DESIGN.md) covers how it works.
 
@@ -9,12 +9,12 @@ commands, helpers and options are proposals.
 
 ## Objective
 
-Provenance is for manuscripts that AI agents help to write and a human author
+merklepdf is for manuscripts that AI agents help to write and a human author
 is responsible for. It should drive a loop in which each round of agent work
 is checked, and each failure tells the agent how to improve.
 
 The wording an AI model produces is not deterministic, and no tool can make it
-so. What Provenance can do is make sure every statement is **deterministic,
+so. What merklepdf can do is make sure every statement is **deterministic,
 anchored to something deterministic, or openly marked as the author's
 judgement**:
 
@@ -48,9 +48,9 @@ The last column shows the roadmap phase that addresses each one.
 
 | Limitation | Consequence | Phase |
 |---|---|---|
-| Anyone, including an agent, can run `prov-pdf accept` | Changed results can be accepted without the author knowing | 3 |
+| Anyone, including an agent, can run `mpdf accept` | Changed results can be accepted without the author knowing | 3 |
 | Nothing records who approved what | The author's responsibility is assumed, not shown | 3 |
-| Environment variables such as `PROV_LINT=off` relax checks | The gate still reports success, and the paper does not show that a check was off | 1 |
+| Environment variables such as `MPDF_LINT=off` relax checks | The gate still reports success, and the paper does not show that a check was off | 1 |
 
 ### Pipeline integrity
 
@@ -84,8 +84,8 @@ The last column shows the roadmap phase that addresses each one.
 | There is no continuous integration | The test suites run only when someone remembers | 0 |
 | There is no agent guide | Each agent must work out the rules from the README | 0 |
 | There is no licence | Others cannot safely reuse the project | 0 |
-| `prov.toml` describes one paper | One repository holds one paper | 7 |
-| `prov-pdf` must be compiled, which takes some minutes | It is harder to try than a download would be | 0 |
+| `mpdf.toml` describes one paper | One repository holds one paper | 7 |
+| `mpdf` must be compiled, which takes some minutes | It is harder to try than a download would be | 0 |
 | Only Linux is tested | It may fail on macOS or Windows | 0 |
 | The store is never cleaned up | `.cas/` only grows | 7 |
 | HTML export is still experimental in Typst | HTML output may change with a Typst upgrade | Outside our control |
@@ -112,7 +112,7 @@ limited**, because they serve the objective directly. Phase 4 needs only phase
 
 ### Phase 0: Foundations
 
-**Goal:** make it safe to change Provenance, and easy for agents to use it.
+**Goal:** make it safe to change merklepdf, and easy for agents to use it.
 
 | Item | Priority | Size |
 |---|---|---|
@@ -135,8 +135,8 @@ sound.
 | Cache a step again after it was rerun with a different result. Today a step that is not repeatable, once rerun because an object was lost, always runs again | P2 | S |
 | Notice an input that changes while its step is running | P2 | S |
 | Detect undeclared inputs: run each step in a directory that holds only its declared inputs | P1 | M |
-| `prov-pdf reproduce`: run every step twice without the cache and compare the bytes | P1 | M |
-| Canonicaliser option in `prov.toml`: store records in a standard order and keep the original file's hash | P1 | M |
+| `mpdf reproduce`: run every step twice without the cache and compare the bytes | P1 | M |
+| Canonicaliser option in `mpdf.toml`: store records in a standard order and keep the original file's hash | P1 | M |
 | Strict profile: record every relaxed check in `verify.json` and the results lock, and mark the paper | P1 | S |
 
 An isolated directory does not stop a step from using an absolute path or the
@@ -176,13 +176,13 @@ in for it.
 
 | Item | Priority | Size |
 |---|---|---|
-| `prov-pdf review`: show what needs judgement since the last signature, with each claim beside its test, and each literal, interpretation and citation | P1 | M |
-| `prov-pdf sign`: sign that record, the lock and the paper's hashes with the author's SSH or GPG key | P1 | M |
+| `mpdf review`: show what needs judgement since the last signature, with each claim beside its test, and each literal, interpretation and citation | P1 | M |
+| `mpdf sign`: sign that record, the lock and the paper's hashes with the author's SSH or GPG key | P1 | M |
 | Check signatures in the gate, against a list of authors | P1 | M |
 | Show the state in the paper: draft, or signed by whom | P1 | S |
 | Several authors, each signing the whole paper or a section | P2 | M |
 
-`prov-pdf accept` keeps its role for results. A signature is a separate and
+`mpdf accept` keeps its role for results. A signature is a separate and
 stronger statement, and any later change to what was signed makes it stale.
 This works only if the agent cannot reach the key, so the setup guide should
 recommend a key that needs a passphrase or a hardware touch. The list of
@@ -207,7 +207,7 @@ it. Each adapter ships with a fixture, a known-answer test and a broken file
 that must be rejected.
 
 The tools below are candidates to evaluate. None has been tested with
-Provenance yet.
+merklepdf yet.
 
 | Format | Candidate tool | Standard form | Main risk |
 |---|---|---|---|
@@ -323,7 +323,7 @@ should always be reported together with author effort.
 - **An AI model as a pass or fail check.** Its answers are not deterministic.
   A model may suggest problems for the author to consider, outside the gate.
 - **Judging scientific merit,** or whether an analysis suits the question.
-- **A hosted service.** Provenance stays a set of files that can be run and
+- **A hosted service.** merklepdf stays a set of files that can be run and
   read locally.
 
 ## Open questions

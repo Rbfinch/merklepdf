@@ -254,7 +254,7 @@
           "value": "0.496"
         }
       },
-      "schema": "prov-pdf/manifest-v1"
+      "schema": "merklepdf/manifest-v1"
     },
     "messages": "manifest: wrote build/case.json (dag_root <root>, 7 artifacts, 15 metrics)\n",
     "metrics": [
@@ -379,7 +379,7 @@
       "dag_root": "<root>",
       "hash_algo": "blake3",
       "metrics": {},
-      "schema": "prov-pdf/manifest-v1"
+      "schema": "merklepdf/manifest-v1"
     },
     "messages": "manifest: wrote build/case.json (dag_root <root>, 7 artifacts, 0 metrics)\n",
     "metrics": []
@@ -549,7 +549,7 @@
           "value": "0.496"
         }
       },
-      "schema": "prov-pdf/manifest-v1"
+      "schema": "merklepdf/manifest-v1"
     },
     "messages": "manifest: wrote build/case.json (dag_root <root>, 7 artifacts, 6 metrics)\n",
     "metrics": [
@@ -659,7 +659,7 @@
           "value": "0.496"
         }
       },
-      "schema": "prov-pdf/manifest-v1"
+      "schema": "merklepdf/manifest-v1"
     },
     "messages": "manifest: wrote build/case.json (dag_root db229a0c6dd2, 2 artifacts, 6 metrics)\n",
     "metrics": [
@@ -708,7 +708,7 @@
       "dag_root": "284e4f92cf7f40bd1778c2a1a1cbd09011426c4f2c6375681517ce97feedb881",
       "hash_algo": "blake3",
       "metrics": {},
-      "schema": "prov-pdf/manifest-v1"
+      "schema": "merklepdf/manifest-v1"
     },
     "messages": "manifest: wrote build/case.json (dag_root 284e4f92cf7f, 1 artifacts, 0 metrics)\n",
     "metrics": []

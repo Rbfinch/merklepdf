@@ -1,4 +1,4 @@
-# Build outputs and the local provenance store (all reproducible with `prov-pdf build`)
+# Build outputs and the local provenance store (all reproducible with `mpdf build`)
 /build/
 /dist/
 /.cas/

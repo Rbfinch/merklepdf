@@ -152,7 +152,7 @@ pub fn compile_finding(messages: &str, document: &str, manifest: &Path) -> Findi
             format!("unknown reference or label '{actual}' (@{actual}){guess}; known: {names}");
         expected = format!("one of: {names}");
     } else if let Some((before, names)) = message.rsplit_once("; known: ") {
-        if let Some((_, unknown)) = before.rsplit_once("prov: unknown ") {
+        if let Some((_, unknown)) = before.rsplit_once("mpdf: unknown ") {
             expected = format!("one of: {names}");
             let mut quoted = unknown.split('\'').skip(1);
             actual = quoted.next().unwrap_or_default().into();

@@ -1,4 +1,4 @@
-//! `prov-pdf references`: the snapshot, the messages, the findings and the
+//! `mpdf references`: the snapshot, the messages, the findings and the
 //! exit code are the saved answers (see `common::Answers`), which
 //! `bin/references` gave. `curl` reads a folder of answers, so nothing
 //! uses the network.
@@ -17,7 +17,7 @@ type Outcome = (Option<i32>, String, Option<String>, String);
 
 impl Folder {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("prov-refs-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mpdf-refs-{}-{name}", std::process::id()));
         std::fs::create_dir_all(dir.join("doi/10.1")).unwrap();
         Self(dir, Answers::open(&format!("references/{name}")))
     }
@@ -39,9 +39,9 @@ impl Folder {
             .arg("references")
             .args(args)
             .current_dir(&self.0)
-            .envs([("LC_ALL", "C"), ("PROV_FINDINGS", "found")])
+            .envs([("LC_ALL", "C"), ("MPDF_FINDINGS", "found")])
             .env(
-                "PROV_DOI_RESOLVER",
+                "MPDF_DOI_RESOLVER",
                 format!("file://{}/doi", self.0.display()),
             )
             .output()
@@ -89,7 +89,7 @@ fn fixtures() {
         .status();
     assert!(copied.unwrap().success());
     let list = std::fs::read_to_string(fixtures.join("references.tsv")).unwrap()
-        + " \n\nretro\t10.5555/prov-pdf.test.3\tBabbage\t2018\tx";
+        + " \n\nretro\t10.5555/merklepdf.test.3\tBabbage\t2018\tx";
     let (code, messages, snapshot, _) = folder.same(&list, &[], None);
     assert_eq!(code, Some(0), "{messages}");
     assert!(
@@ -112,7 +112,7 @@ fn fixtures() {
     );
     // An older entry, one that is no longer listed, and another layout.
     let mut old: Value = serde_json::from_str(&snapshot).unwrap();
-    old["10.5555/prov-pdf.test.1"]
+    old["10.5555/merklepdf.test.1"]
         .as_object_mut()
         .unwrap()
         .remove("updates");

@@ -1,11 +1,11 @@
-//! Provenance PDF: papers whose every number and figure can be traced.
+//! merklepdf: papers whose every number and figure can be traced.
 //!
 //! - [`action`], [`put`], [`store`], [`findings`]: the provenance store and
 //!   the steps recorded in it.
 //! - [`manifest`], [`gate`]: the file the paper reads its values from, and the
 //!   checks that decide whether the paper is verified.
 //! - [`config`], [`project`], [`runner`]: build and verify a project described
-//!   by `prov.toml`.
+//!   by `mpdf.toml`.
 //! - [`watch`], [`compile`], [`facts`], [`world`] (feature `paper`): show a
 //!   draft of the paper and check it after every save, with Typst linked as a
 //!   library.

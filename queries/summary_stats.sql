@@ -1,7 +1,7 @@
 -- summary_stats.sql: scalar statistics cited inline in the manuscript.
 -- Output: headerless `key<TAB>value<TAB>unit<TAB>description<TAB>limits` rows,
 -- sorted by key ('-' marks a dimensionless value or a count, or no limits).
--- limits are bounds verify-manuscript checks on every build (int, >=0, [0,1]).
+-- limits are bounds mpdf verify checks on every build (int, >=0, [0,1]).
 -- The square root uses Newton's method in a recursive CTE, so the query
 -- does not depend on SQLite being built with the optional math functions.
 .headers off

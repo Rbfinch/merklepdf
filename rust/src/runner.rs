@@ -1,4 +1,4 @@
-//! Builds and verifies a project described by `prov.toml`.
+//! Builds and verifies a project described by `mpdf.toml`.
 //!
 //! What runs is decided by content, never by file times: each step's action
 //! hash is computed every time, and a stored result is reused. Data contracts
@@ -33,22 +33,22 @@ const STAMPS: &str = "build/.runner";
 const FACTS: &str = "build/facts.json";
 pub(crate) const KAT: &str = "build/kat.json";
 const REPORT: &str = "build/verify.json";
-/// Folders of a project, besides those that prov.toml names.
+/// Folders of a project, besides those that mpdf.toml names.
 const FOLDERS: [&str; 5] = ["bin", "data", "queries", "plots", "analysis"];
 
 pub const USAGE: &str = "\
-usage: prov-pdf build [OPTION]... [PATH]...   make everything, or only PATH and what it needs
-       prov-pdf verify [OPTION]...            build, run the known-answer tests and the full gate
-       prov-pdf watch [OPTION]...             show a draft of the paper and check it after every
-                                              save (see prov-pdf watch -h)
-       prov-pdf accept [OPTION]...            verify, then record what the paper now shows as its lock
-       prov-pdf list steps|published|metrics  show what prov.toml describes
-       prov-pdf references [--refresh]        ask the DOI registry about new references, or
-                                              with --refresh about all (needs network access)
-       prov-pdf crate [OPTION]... [FOLDER]    build, then package the paper with its lineage
-                                              as an RO-Crate (default: dist/crate)
+usage: mpdf build [OPTION]... [PATH]...   make everything, or only PATH and what it needs
+       mpdf verify [OPTION]...            build, run the known-answer tests and the full gate
+       mpdf watch [OPTION]...             show a draft of the paper and check it after every
+                                          save (see mpdf watch -h)
+       mpdf accept [OPTION]...            verify, then record what the paper now shows as its lock
+       mpdf list steps|published|metrics  show what mpdf.toml describes
+       mpdf references [--refresh]        ask the DOI registry about new references, or
+                                          with --refresh about all (needs network access)
+       mpdf crate [OPTION]... [FOLDER]    build, then package the paper with its lineage
+                                          as an RO-Crate (default: dist/crate)
 
-Run from the project's root, where prov.toml is.
+Run from the project's root, where mpdf.toml is.
 
   -j N               run N steps at once (default: the number of CPUs)
   --data [KEY=]FILE  use FILE for the dataset KEY (default: the first one)
@@ -109,7 +109,7 @@ pub fn main(command: &str, args: &[String]) -> u8 {
         _ => start(Goal::Build, &options, None),
     });
     result.unwrap_or_else(|message| {
-        eprint!("prov-pdf: {message}\n{USAGE}");
+        eprint!("mpdf: {message}\n{USAGE}");
         2
     })
 }
@@ -155,7 +155,7 @@ fn package(options: &Options) -> Result<u8, String> {
     };
     let (mut db, mut cas) = (PathBuf::from(DB), PathBuf::from(CAS));
     if options.no_build {
-        (db, cas) = (put::place("PROV_DB", DB), put::place("PROV_CAS", CAS));
+        (db, cas) = (put::place("MPDF_DB", DB), put::place("MPDF_CAS", CAS));
     } else {
         let build = Options {
             jobs: options.jobs,
@@ -185,7 +185,7 @@ fn package(options: &Options) -> Result<u8, String> {
     Ok(crate_::main(destination, &folders, &db, &cas))
 }
 
-/// The first part of every path that prov.toml names, other than results.
+/// The first part of every path that mpdf.toml names, other than results.
 fn named(config: &Config) -> BTreeSet<String> {
     let paper = &config.paper;
     let steps = config.steps.iter().flat_map(Step::reads);
@@ -258,7 +258,7 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
         ));
     }
     let failed = |message: String| {
-        eprintln!("prov-pdf: error: {message}");
+        eprintln!("mpdf: error: {message}");
         Ok(1)
     };
     let _lock = match lock() {
@@ -318,7 +318,7 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
             eprint!("{text}");
             let _ = (&log).write_all(text.as_bytes());
             eprintln!(
-                "prov-pdf: {} problem(s) in {FILE}; nothing was run",
+                "mpdf: {} problem(s) in {FILE}; nothing was run",
                 problems.len()
             );
             (false, "manuscript/paper.typ".into(), None)
@@ -346,7 +346,7 @@ fn lock() -> std::io::Result<File> {
     match file.try_lock() {
         Ok(()) => {}
         Err(TryLockError::WouldBlock) => {
-            eprintln!("prov-pdf: waiting for another build in this project to finish");
+            eprintln!("mpdf: waiting for another build in this project to finish");
             file.lock()?;
         }
         Err(TryLockError::Error(e)) => return Err(e),
@@ -364,7 +364,7 @@ pub(crate) fn settings(
     (settings.db, settings.cas) = (DB.into(), CAS.into());
     settings.manifest = MANIFEST.into();
     settings.environment = environment;
-    if std::env::var_os("PROV_LOCK").is_none_or(|v| v.is_empty()) {
+    if std::env::var_os("MPDF_LOCK").is_none_or(|v| v.is_empty()) {
         settings.lock = "require".into();
     }
     Ok(settings)
@@ -609,7 +609,7 @@ impl<'a> Build<'a> {
         }));
         let result = result.unwrap_or_else(|_| Err(Failure::Error("internal error".into())));
         if let Err(Failure::Error(message) | Failure::Usage(message)) = &result {
-            let _ = writeln!(said, "prov-pdf: error: {}: {message}", job.name);
+            let _ = writeln!(said, "mpdf: error: {}: {message}", job.name);
             let message = format!("{}: {message}", job.name);
             let finding = Finding {
                 check: "build",
@@ -728,7 +728,7 @@ impl<'a> Build<'a> {
         let snapshot = snapshot_of(list);
         if !Path::new(&snapshot).is_file() {
             return Err(Failure::Error(format!(
-                "{snapshot} is missing; run 'prov-pdf references' (needs access to doi.org)"
+                "{snapshot} is missing; run 'mpdf references' (needs access to doi.org)"
             )));
         }
         let request = Request {
@@ -740,7 +740,7 @@ impl<'a> Build<'a> {
             step: "bib:references".into(),
             inputs: bibliography_reads(list).into(),
             params: vec![bibliography::FORMAT.into()],
-            args: ["prov-pdf", "bibliography", list, &snapshot]
+            args: ["mpdf", "bibliography", list, &snapshot]
                 .map(String::from)
                 .into(),
             ..Request::default()
@@ -883,16 +883,16 @@ impl<'a> Build<'a> {
         let mut text = String::new();
         for &i in wanted {
             match states[i] {
-                State::Failed => text += &format!("prov-pdf: FAILED {}\n", jobs[i].name),
+                State::Failed => text += &format!("mpdf: FAILED {}\n", jobs[i].name),
                 State::Skipped(cause) => {
                     let (name, cause) = (&jobs[i].name, &jobs[cause].name);
-                    text += &format!("prov-pdf: skipped {name}: it needs {cause}, which failed\n");
+                    text += &format!("mpdf: skipped {name}: it needs {cause}, which failed\n");
                 }
                 _ => {}
             }
         }
         let good = cached + ran == wanted.len();
-        text += &format!("prov-pdf: {ran} run, {cached} already up to date");
+        text += &format!("mpdf: {ran} run, {cached} already up to date");
         if !good {
             let failed = count(&|s| s == State::Failed);
             text += &format!(
@@ -1007,7 +1007,7 @@ fn known_answers() -> Vec<String> {
     tests
 }
 
-/// What `prov-pdf kat` needs: the settings for these tests, or for all when
+/// What `mpdf kat` needs: the settings for these tests, or for all when
 /// none are named, whether or not anything changed.
 pub(crate) fn known_answers_alone(
     report: PathBuf,
@@ -1035,7 +1035,7 @@ fn known_settings(
     let program =
         std::env::current_exe().map_err(|e| format!("could not find this program: {e}"))?;
     // The tests build in a copy of the project, which holds these folders and
-    // whatever else prov.toml names.
+    // whatever else mpdf.toml names.
     let mut copy = named(config);
     copy.retain(|top| !FOLDERS.contains(&top.as_str()));
     let environment = surroundings.environment.iter();
@@ -1058,7 +1058,7 @@ fn processors() -> usize {
 }
 
 /// Every source file that the steps and the known-answer tests read, and
-/// prov.toml.
+/// mpdf.toml.
 pub(crate) fn sources(config: &Config) -> BTreeSet<String> {
     let mut reads: BTreeSet<String> = config
         .steps

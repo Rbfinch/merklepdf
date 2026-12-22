@@ -1,6 +1,6 @@
-# Short names for the commands of prov-pdf, which does all the work. The steps
-# of the pipeline are in prov.toml. Nothing here is needed: `make verify` is
-# `prov-pdf verify`.
+# Short names for the commands of mpdf, which does all the work. The steps
+# of the pipeline are in mpdf.toml. Nothing here is needed: `make verify` is
+# `mpdf verify`.
 #
 #   make              build everything: data, figures, manifest, PDF and HTML
 #   make verify       build, run the known-answer tests and check the paper
@@ -21,66 +21,66 @@
 # Options: CLAIM_MARKS=on (a tick after each #claim in the paper; default off)
 #          JOBS=N (steps at once; default: the number of CPUs)
 #          DATA=FILE (another file for the first dataset)
-#          PROV_RS=PATH (the program, when it is not found below)
+#          MPDF_RS=PATH (the program, when it is not found below)
 
 # The program: built here, or installed.
-PROV_RS ?= $(or $(wildcard rust/target/release/prov-pdf),$(shell command -v prov-pdf 2>/dev/null))
+MPDF_RS ?= $(or $(wildcard rust/target/release/mpdf),$(shell command -v mpdf 2>/dev/null))
 CLAIM_MARKS ?= off
 OPTIONS = $(if $(JOBS),-j $(JOBS)) $(if $(DATA),--data '$(DATA)') $(if $(filter on,$(CLAIM_MARKS)),--claim-marks)
 
 # Settings of earlier versions, which must not be ignored in silence.
 OLD_RULES := $(wildcard data/*.mk queries/*.mk plots/*.mk analysis/*.mk)
 wrong = $(if $(filter-out rust,$(ENGINE) $(GATE)),\
-  $(error ENGINE=sh and GATE=sh are gone: prov-pdf runs every step and check now))$(if $(OLD_RULES),\
-  $(error $(OLD_RULES): steps are described in prov.toml now; see "Converting a project" in rust/PORT.md))$(if $(filter on off,$(CLAIM_MARKS)),,\
+  $(error ENGINE=sh and GATE=sh are gone: mpdf runs every step and check now))$(if $(OLD_RULES),\
+  $(error $(OLD_RULES): steps are described in mpdf.toml now; see "Converting a project" in rust/PORT.md))$(if $(filter on off,$(CLAIM_MARKS)),,\
   $(error CLAIM_MARKS must be on or off, not '$(CLAIM_MARKS)'))
-PROV = $(wrong)$(if $(wildcard $(PROV_RS)),$(PROV_RS),\
-  $(error no prov-pdf program$(if $(PROV_RS), at $(PROV_RS)). Build it with: (cd rust && cargo build --release)))
+MPDF = $(wrong)$(if $(wildcard $(MPDF_RS)),$(MPDF_RS),\
+  $(error no mpdf program$(if $(MPDF_RS), at $(MPDF_RS)). Build it with: (cd rust && cargo build --release)))
 
 .PHONY: all verify accept watch watch-paper preview kat references references-refresh \
         crate audit test doctor toolchain-check toolchain-commands clean distclean
-# prov-pdf runs steps in parallel itself. The goals of one command take turns.
+# mpdf runs steps in parallel itself. The goals of one command take turns.
 .NOTPARALLEL:
 
 all:
-	$(PROV) build $(OPTIONS)
+	$(MPDF) build $(OPTIONS)
 
 verify accept:
-	$(PROV) $@ $(OPTIONS)
+	$(MPDF) $@ $(OPTIONS)
 
 watch watch-paper preview:
-	$(PROV) watch $(OPTIONS)
+	$(MPDF) watch $(OPTIONS)
 
 kat:
-	$(PROV) kat
+	$(MPDF) kat
 
 references:
-	$(PROV) references
+	$(MPDF) references
 
 references-refresh:
-	$(PROV) references --refresh
+	$(MPDF) references --refresh
 
 crate:
-	$(PROV) crate $(OPTIONS)
+	$(MPDF) crate $(OPTIONS)
 
 # One output and what it needs, such as `make build/fig1.svg`.
 build/%: FORCE
-	$(PROV) build $(OPTIONS) $@
+	$(MPDF) build $(OPTIONS) $@
 FORCE:
 
 audit:
 	bin/audit
 
 test:
-	PROV_RS='$(abspath $(PROV))' sh tests/test_e2e.sh
+	MPDF_RS='$(abspath $(MPDF))' sh tests/test_e2e.sh
 
 doctor:
-	@echo "  prov-pdf   $(or $(wildcard $(PROV_RS)),MISSING: build it with (cd rust && cargo build --release))"
+	@echo "  mpdf   $(or $(wildcard $(MPDF_RS)),MISSING: build it with (cd rust && cargo build --release))"
 	@for t in $(TOOLS); do \
 	  if command -v $$t >/dev/null 2>&1; then printf '  %-10s %s\n' $$t "$$(command -v $$t)"; \
 	  else printf '  %-10s MISSING\n' $$t; fi; done
 	@if [ -f provenance.db ]; then echo "  hash       $$(sqlite3 provenance.db "SELECT value FROM meta WHERE key='hash_algo'")"; \
-	  else echo "  hash       (no store yet: blake3, or PROV_HASH=sha256)"; fi
+	  else echo "  hash       (no store yet: blake3, or MPDF_HASH=sha256)"; fi
 	@echo "pinned toolchain (toolchain.lock):"; bin/toolchain check || true
 # typst makes the paper, the sample's steps use sqlite3 and gnuplot, verify
 # lists the PDF's fonts with pdffonts, and bin/audit needs sqlite3 and b3sum.

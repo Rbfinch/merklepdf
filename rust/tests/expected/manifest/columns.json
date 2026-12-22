@@ -195,7 +195,7 @@
           "value": "it's not a number"
         }
       },
-      "schema": "prov-pdf/manifest-v1"
+      "schema": "merklepdf/manifest-v1"
     },
     "messages": "manifest: wrote build/case.json (dag_root 4248fcffd813, 8 artifacts, 8 metrics)\n",
     "metrics": [
@@ -324,7 +324,7 @@
           "value": "it's not a number"
         }
       },
-      "schema": "prov-pdf/manifest-v1"
+      "schema": "merklepdf/manifest-v1"
     },
     "messages": "manifest: wrote build/case.json (dag_root 14427ed007bc, 2 artifacts, 8 metrics)\n",
     "metrics": [

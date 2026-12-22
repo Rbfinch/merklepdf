@@ -79,11 +79,11 @@ pub fn build(
     out: &mut dyn Write,
 ) -> Result<(), String> {
     if !db.is_file() {
-        return Err("no provenance store; run 'prov-pdf build' first".into());
+        return Err("no provenance store; run 'mpdf build' first".into());
     }
     for file in [PDF, HTML, MANIFEST] {
         if !Path::new(file).exists() {
-            return Err(format!("missing {file}; run 'prov-pdf build' first"));
+            return Err(format!("missing {file}; run 'mpdf build' first"));
         }
     }
     let store = Store::open_at(db, cas)?;
@@ -152,13 +152,13 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
     }
     let mut sources = Vec::new();
     for (file, name) in [
-        ("Makefile", "Short names for the commands of prov-pdf"),
+        ("Makefile", "Short names for the commands of mpdf"),
         (
             "toolchain.lock",
             "Pinned typst/gnuplot/font versions and checksums",
         ),
         (
-            "prov.toml",
+            "mpdf.toml",
             "Pipeline description (datasets, steps and paper)",
         ),
     ] {
@@ -292,7 +292,7 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
         }),
         json!({
             "@id": "./", "@type": "Dataset",
-            "name": "Provenance PDF manuscript crate",
+            "name": "merklepdf manuscript crate",
             "description": format!(
                 "Reproducible manuscript with its content-addressed provenance DAG \
                  (root {root}, {}).", store.algorithm),

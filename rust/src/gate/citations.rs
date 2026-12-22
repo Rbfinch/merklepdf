@@ -277,7 +277,7 @@ fn unknown(key: &str, known: &[String]) -> Finding {
     let guess = near.map_or(String::new(), |n| format!("; did you mean '{n}'?"));
     let hint = match near {
         Some(near) => format!("replace '{key}' with '{near}'"),
-        None => "use a dataset key registered in prov.toml".into(),
+        None => "use a dataset key registered in mpdf.toml".into(),
     };
     let message =
         format!("#allow-datasets: '{key}' is not a registered dataset{guess}; known: {names}");

@@ -1,10 +1,10 @@
-//! `prov-pdf gate` on papers with something wrong.
+//! `mpdf gate` on papers with something wrong.
 //!
 //! Each case breaks a copy of the project in one way. The report, the
 //! messages, the lock file and the exit code must then be the saved answers
 //! (see `common::Answers`), which `bin/gate` gave. Together the
 //! cases must trigger every check there is. They need a built project
-//! (`prov-pdf verify`), so they are ignored by default:
+//! (`mpdf verify`), so they are ignored by default:
 //!
 //!     cargo test --release --test gate -- --include-ignored
 //!
@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use common::{Answers, Copy, MANIFEST, PAPER, PROGRAM, project};
-use prov_pdf::gate::report;
+use merklepdf::gate::report;
 use serde_json::{Value, json};
 
 const LOCK: &str = "manuscript/paper.lock";
@@ -199,23 +199,23 @@ const CASES: &[Case] = cases! {
     // 7 and 8: claims and lint
     "false claim" ["claim lock"] "" FALSE_CLAIM;
     "all lint" ["lint-number lint-number-word lint-comparison lint-path"] "" LINT;
-    "all lint, warn" ["lint-number lint-number-word lint-comparison lint-path"] "PROV_LINT=warn" LINT;
-    "all lint, off" [""] "PROV_LINT=off" LINT;
+    "all lint, warn" ["lint-number lint-number-word lint-comparison lint-path"] "MPDF_LINT=warn" LINT;
+    "all lint, off" [""] "MPDF_LINT=off" LINT;
     "lint not active" ["lint-inactive"] "" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
-    "lint not active, warn" ["lint-inactive"] "PROV_LINT=warn" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
-    "lint not active, off" [""] "PROV_LINT=off" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
+    "lint not active, warn" ["lint-inactive"] "MPDF_LINT=warn" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
+    "lint not active, off" [""] "MPDF_LINT=off" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
 
     // 9: references
     "plain bibliography" ["bibliography"] "" |c| c.change("build/facts.json", |f| f["bibs"] = json!(3));
     "unverified reference" ["reference-unverified lock"] "" EXTRA;
-    "unverified reference, error" ["reference-unverified lock"] "PROV_UNVERIFIED_REFS=error" EXTRA;
+    "unverified reference, error" ["reference-unverified lock"] "MPDF_UNVERIFIED_REFS=error" EXTRA;
     "retracted" ["reference-retracted lock"] "" |c| notice(c, "retraction", json!([2020, 6, 1]));
-    "retracted, warn" ["reference-retracted lock"] "PROV_RETRACTED=warn" |c| notice(c, "retraction", json!([2020, 6, 1]));
+    "retracted, warn" ["reference-retracted lock"] "MPDF_RETRACTED=warn" |c| notice(c, "retraction", json!([2020, 6, 1]));
     "withdrawn, no date" ["reference-retracted lock"] "" |c| notice(c, "withdrawal", json!([]));
     "partly retracted" ["reference-retracted lock"] "" |c| notice(c, "partial-retraction", json!(["2020"]));
     "expression of concern" ["reference-concern"] "" |c| notice(c, "expression-of-concern", json!([2021]));
     "correction" ["reference-updated"] "" |c| notice(c, "correction", json!([2021, 2]));
-    "no snapshot" [""] "PROV_REFS_SNAP=nowhere.json" same;
+    "no snapshot" [""] "MPDF_REFS_SNAP=nowhere.json" same;
     "never cited" ["reference-unused lock"] "" |c| c.edit(PAPER, "reproducible computational work @sandve2013,", "reproducible computational work,");
     "never cited, full list" ["lock"] "" |c| {
         c.edit(PAPER, "reproducible computational work @sandve2013,", "reproducible computational work,");
@@ -225,28 +225,28 @@ const CASES: &[Case] = cases! {
 
     // 10: known answers
     "known answers failed" ["kat"] "" KAT_FAILED;
-    "known answers failed, off" [""] "PROV_KAT=off" KAT_FAILED;
+    "known answers failed, off" [""] "MPDF_KAT=off" KAT_FAILED;
     "known answers failed, no list" ["kat"] "" |c| c.change("build/kat.json", |k| { k["failures"] = json!(1); k["checks"] = json!([]); });
     "no known-answer report" ["kat-report"] "" |c| c.remove("build/kat.json");
-    "no known-answer report, error" ["kat-report"] "PROV_KAT=error" |c| c.remove("build/kat.json");
+    "no known-answer report, error" ["kat-report"] "MPDF_KAT=error" |c| c.remove("build/kat.json");
     "known-answer report elsewhere" [""] "KAT_REPORT=elsewhere.json" |c| std::fs::rename(c.path("build/kat.json"), c.path("elsewhere.json")).unwrap();
     "not covered" ["kat-coverage"] "" COVERAGE;
-    "not covered, error" ["kat-coverage"] "PROV_KAT=error" COVERAGE;
+    "not covered, error" ["kat-coverage"] "MPDF_KAT=error" COVERAGE;
 
     // 11: the lock
     "no lock" ["lock"] "" |c| c.remove(LOCK);
-    "no lock, required" ["lock"] "PROV_LOCK=require" |c| c.remove(LOCK);
-    "no lock, warn" ["lock"] "PROV_LOCK=warn" |c| c.remove(LOCK);
-    "no lock, off" [""] "PROV_LOCK=off" |c| c.remove(LOCK);
-    "no lock, update" [""] "PROV_LOCK=update" |c| c.remove(LOCK);
-    "lock required and present" [""] "PROV_LOCK=require" same;
-    "lock elsewhere" ["lock"] "PROV_LOCK_FILE=elsewhere.lock" same;
-    "lock elsewhere, update" [""] "PROV_LOCK=update PROV_LOCK_FILE=elsewhere.lock" same;
+    "no lock, required" ["lock"] "MPDF_LOCK=require" |c| c.remove(LOCK);
+    "no lock, warn" ["lock"] "MPDF_LOCK=warn" |c| c.remove(LOCK);
+    "no lock, off" [""] "MPDF_LOCK=off" |c| c.remove(LOCK);
+    "no lock, update" [""] "MPDF_LOCK=update" |c| c.remove(LOCK);
+    "lock required and present" [""] "MPDF_LOCK=require" same;
+    "lock elsewhere" ["lock"] "MPDF_LOCK_FILE=elsewhere.lock" same;
+    "lock elsewhere, update" [""] "MPDF_LOCK=update MPDF_LOCK_FILE=elsewhere.lock" same;
     "lock changed, added and removed" ["lock"] "" LOCK_CHANGED;
-    "lock changed, warn" ["lock"] "PROV_LOCK=warn" LOCK_CHANGED;
-    "lock changed, update" [""] "PROV_LOCK=update" LOCK_CHANGED;
-    "lock up to date, update" [""] "PROV_LOCK=update" same;
-    "update with a problem" ["claim"] "PROV_LOCK=update" |c| { FALSE_CLAIM(c); LOCK_CHANGED(c) };
+    "lock changed, warn" ["lock"] "MPDF_LOCK=warn" LOCK_CHANGED;
+    "lock changed, update" [""] "MPDF_LOCK=update" LOCK_CHANGED;
+    "lock up to date, update" [""] "MPDF_LOCK=update" same;
+    "update with a problem" ["claim"] "MPDF_LOCK=update" |c| { FALSE_CLAIM(c); LOCK_CHANGED(c) };
 
     // 12: Methods
     "file not found" ["method lock"] "" |c| std::fs::remove_file(c.path("plots/fig2.gp")).unwrap();
@@ -266,18 +266,18 @@ const CASES: &[Case] = cases! {
     // 14: hygiene
     "no alt text" ["figure-alt"] "" NO_ALT;
     "all hygiene" ["figure-alt figure-unreferenced typst-warning"] "" HYGIENE;
-    "all hygiene, warn" ["figure-alt figure-unreferenced typst-warning"] "PROV_HYGIENE=warn" HYGIENE;
-    "all hygiene, off" [""] "PROV_HYGIENE=off" HYGIENE;
-    "font not embedded" ["font-embedding"] "PROV_PDF=unembedded.pdf" |c| { std::fs::copy(project().join("tests/fixtures/unembedded.pdf"), c.path("unembedded.pdf")).unwrap(); };
-    "font not embedded, warn" ["font-embedding"] "PROV_PDF=unembedded.pdf PROV_HYGIENE=warn" |c| { std::fs::copy(project().join("tests/fixtures/unembedded.pdf"), c.path("unembedded.pdf")).unwrap(); };
-    "no PDF" [""] "PROV_PDF=nowhere.pdf" same;
-    "damaged PDF" [""] "PROV_PDF=Makefile" same;
+    "all hygiene, warn" ["figure-alt figure-unreferenced typst-warning"] "MPDF_HYGIENE=warn" HYGIENE;
+    "all hygiene, off" [""] "MPDF_HYGIENE=off" HYGIENE;
+    "font not embedded" ["font-embedding"] "MPDF_PDF=unembedded.pdf" |c| { std::fs::copy(project().join("tests/fixtures/unembedded.pdf"), c.path("unembedded.pdf")).unwrap(); };
+    "font not embedded, warn" ["font-embedding"] "MPDF_PDF=unembedded.pdf MPDF_HYGIENE=warn" |c| { std::fs::copy(project().join("tests/fixtures/unembedded.pdf"), c.path("unembedded.pdf")).unwrap(); };
+    "no PDF" [""] "MPDF_PDF=nowhere.pdf" same;
+    "damaged PDF" [""] "MPDF_PDF=Makefile" same;
 
     // Set-up and the build's findings
     "no store" ["setup"] "" |c| c.remove("provenance.db");
     "no manifest" ["setup"] "" |c| c.remove(MANIFEST);
     "manifest elsewhere" [""] "MANIFEST=elsewhere.json" |c| { std::fs::copy(c.path(MANIFEST), c.path("elsewhere.json")).unwrap(); };
-    "store elsewhere" [""] "PROV_DB=other.db" |c| std::fs::rename(c.path("provenance.db"), c.path("other.db")).unwrap();
+    "store elsewhere" [""] "MPDF_DB=other.db" |c| std::fs::rename(c.path("provenance.db"), c.path("other.db")).unwrap();
     "no citations" ["setup"] "" |c| c.change("build/facts.json", |f| f["refs"] = json!([]));
     "build findings" ["data-contract reference-list manifest"] "" |c| {
         left(c, "a", ["error", "data-contract", "data.csv:3", "bad value"]);
@@ -324,17 +324,17 @@ insert(c, "#literal[5 é 100% (x)] and #literal[  3  ] and é14.79–15 and it's
     "backslash in a limit" ["metric-limit"] "" |c| metric(c, "mean", "limits", "a\\b");
 
     // Settings that are refused
-    "bad lint setting" ["-"] "PROV_LINT=maybe" same;
-    "bad known-answer setting" ["-"] "PROV_KAT=maybe" same;
-    "bad lock setting" ["-"] "PROV_LOCK=maybe" same;
-    "bad retraction setting" ["-"] "PROV_RETRACTED=off" same;
-    "bad hygiene setting" ["-"] "PROV_HYGIENE=maybe" same;
-    "bad reference setting" ["-"] "PROV_UNVERIFIED_REFS=off" same;
+    "bad lint setting" ["-"] "MPDF_LINT=maybe" same;
+    "bad known-answer setting" ["-"] "MPDF_KAT=maybe" same;
+    "bad lock setting" ["-"] "MPDF_LOCK=maybe" same;
+    "bad retraction setting" ["-"] "MPDF_RETRACTED=off" same;
+    "bad hygiene setting" ["-"] "MPDF_HYGIENE=maybe" same;
+    "bad reference setting" ["-"] "MPDF_UNVERIFIED_REFS=off" same;
 
     "SHA-256 store" [""] "" |c| {
         std::fs::remove_dir_all(c.path(".cas")).unwrap();
         c.remove("provenance.db");
-        let output = c.command(PROGRAM).arg("build").env("PROV_HASH", "sha256").output().unwrap();
+        let output = c.command(PROGRAM).arg("build").env("MPDF_HASH", "sha256").output().unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         c.remove("build/facts.json");
     };
@@ -363,7 +363,7 @@ fn gate(copy: &Copy, case: &Case) -> Outcome {
         match setting.split_once('=') {
             Some((name, value)) => {
                 command.env(name, value);
-                if name == "PROV_LOCK_FILE" {
+                if name == "MPDF_LOCK_FILE" {
                     lock = value.into();
                 }
             }
@@ -597,7 +597,7 @@ fn a_long_literal_is_one_item_in_the_lock() {
     );
     for policy in ["update", "require"] {
         let mut command = copy.command(PROGRAM);
-        let output = command.arg("gate").env("PROV_LOCK", policy).output();
+        let output = command.arg("gate").env("MPDF_LOCK", policy).output();
         let output = output.unwrap();
         let said = String::from_utf8_lossy(&output.stderr);
         assert!(output.status.success(), "{policy}: {said}");

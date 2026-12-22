@@ -1,7 +1,7 @@
-//! `prov-pdf manifest`: the file, the table of metrics in the store, the
+//! `mpdf manifest`: the file, the table of metrics in the store, the
 //! messages, the findings and the exit code are the saved answers (see
 //! `common::Answers`), which `bin/manifest` gave. Needs a built project
-//! (`prov-pdf verify`):
+//! (`mpdf verify`):
 //!
 //!     cargo test --release --test manifest -- --include-ignored
 
@@ -31,7 +31,7 @@ fn run(copy: &Copy, args: &[&str]) -> Outcome {
     command
         .args(["manifest", "-o", "build/case.json"])
         .args(args)
-        .env("PROV_FINDINGS", "found");
+        .env("MPDF_FINDINGS", "found");
     let output = command.output().unwrap();
     let db = Connection::open(copy.path("provenance.db")).unwrap();
     let mut query = db

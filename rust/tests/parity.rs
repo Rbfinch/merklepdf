@@ -1,14 +1,14 @@
 //! The PDF, the HTML and the facts made with Typst linked as a library are
 //! those of the `typst` program. (The tests of `watch` compare the gate's
-//! reports.) Needs a built project (`prov-pdf verify`):
+//! reports.) Needs a built project (`mpdf verify`):
 //!
 //!     cargo test --release --test parity -- --include-ignored
 
 mod common;
 
 use common::{Copy, PAPER};
-use prov_pdf::world::{Options, ProjectWorld};
-use prov_pdf::{compile, facts};
+use merklepdf::world::{Options, ProjectWorld};
+use merklepdf::{compile, facts};
 use serde_json::Value;
 
 #[test]
@@ -18,7 +18,7 @@ fn output_is_byte_identical() {
     let options = Options {
         root: copy.0.clone(),
         document: PAPER.into(),
-        font_dir: prov_pdf::project::font_dir(&copy.0),
+        font_dir: merklepdf::project::font_dir(&copy.0),
         claim_marks: false,
         preview: false,
     };

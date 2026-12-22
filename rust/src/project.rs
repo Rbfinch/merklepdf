@@ -65,9 +65,9 @@ impl Surroundings {
             ("LC_ALL", "C".into()),
             ("TZ", "UTC".into()),
             ("SOURCE_DATE_EPOCH", "0".into()),
-            ("PROV_DB", DB.into()),
-            ("PROV_CAS", CAS.into()),
-            ("PROV_FINDINGS", FINDINGS.into()),
+            ("MPDF_DB", DB.into()),
+            ("MPDF_CAS", CAS.into()),
+            ("MPDF_FINDINGS", FINDINGS.into()),
         ];
         if let Ok(bin) = std::path::absolute(toolchain.join("bin"))
             && bin.is_dir()
@@ -158,7 +158,7 @@ pub fn report(problems: &[Problem]) -> String {
             expected: &problem.expected,
             actual: &problem.actual,
             detail: "",
-            hint: "fix the line of prov.toml named in key",
+            hint: "fix the line of mpdf.toml named in key",
         };
         crate::findings::report(Some(Path::new(FINDINGS)), "config", &finding);
     }

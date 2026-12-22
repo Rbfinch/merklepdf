@@ -158,10 +158,10 @@ pub fn place(name: &str, default: &str) -> PathBuf {
 /// Run from the command line. Returns the exit code.
 pub fn main(args: &[String]) -> u8 {
     let result = Request::parse(args).and_then(|request| {
-        let (db, cas) = (place("PROV_DB", "provenance.db"), place("PROV_CAS", ".cas"));
+        let (db, cas) = (place("MPDF_DB", "provenance.db"), place("MPDF_CAS", ".cas"));
         let mut store = Store::open_or_create(&db, &cas)?;
         let mut context = Context {
-            environment: &[("PROV_DB", &db), ("PROV_CAS", &cas)],
+            environment: &[("MPDF_DB", &db), ("MPDF_CAS", &cas)],
             findings: findings::directory(),
             out: &mut std::io::stderr(),
         };
@@ -305,7 +305,7 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
 
     let mut environment = context.environment.to_vec();
     let algorithm = PathBuf::from(&store.algorithm);
-    environment.push(("PROV_ALGO", &algorithm));
+    environment.push(("MPDF_ALGO", &algorithm));
     let filled: Vec<String> = args.iter().map(|a| action::fill(a, &temporary)).collect();
     let started = store.now()?;
     let (mut code, errors) = if uses_placeholders {
@@ -451,7 +451,7 @@ pub(crate) fn execute(
     // version that happens to be on the path.
     let own;
     let program = match args[0].as_str() {
-        "prov-pdf" => {
+        "mpdf" => {
             own = std::env::current_exe().map_err(doing("find this program"))?;
             own.to_string_lossy()
         }

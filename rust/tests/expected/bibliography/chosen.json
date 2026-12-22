@@ -56,14 +56,14 @@
   "009": [
     1,
     "",
-    "bibliography: r.tsv: line 1: a: DOI 10.1000/none is not in the registry snapshot; run 'prov-pdf references'\n",
-    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: DOI 10.1000/none is not in the registry snapshot; run 'prov-pdf references'\tin the snapshot\tmissing\t\t\n"
+    "bibliography: r.tsv: line 1: a: DOI 10.1000/none is not in the registry snapshot; run 'mpdf references'\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: DOI 10.1000/none is not in the registry snapshot; run 'mpdf references'\tin the snapshot\tmissing\t\t\n"
   ],
   "010": [
     1,
     "",
-    "bibliography: r.tsv: line 1: a: DOI 10.1000/null is not in the registry snapshot; run 'prov-pdf references'\n",
-    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: DOI 10.1000/null is not in the registry snapshot; run 'prov-pdf references'\tin the snapshot\tmissing\t\t\n"
+    "bibliography: r.tsv: line 1: a: DOI 10.1000/null is not in the registry snapshot; run 'mpdf references'\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: DOI 10.1000/null is not in the registry snapshot; run 'mpdf references'\tin the snapshot\tmissing\t\t\n"
   ],
   "011": [
     1,

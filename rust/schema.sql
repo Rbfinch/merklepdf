@@ -1,4 +1,4 @@
--- Provenance PDF: single-file provenance store.
+-- merklepdf: single-file provenance store.
 --
 -- Every hash is a raw 32-byte BLOB (BLAKE3 or SHA-256, pinned per store in
 -- meta.hash_algo). Write them as X'<64 hex>' literals and read them back

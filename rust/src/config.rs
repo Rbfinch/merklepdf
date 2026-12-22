@@ -1,4 +1,4 @@
-//! Reads `prov.toml`, which describes a project's datasets, steps and paper.
+//! Reads `mpdf.toml`, which describes a project's datasets, steps and paper.
 //!
 //! Everything that can be wrong with the description is found before any step
 //! runs, and reported together, each with its line and the nearest valid name.
@@ -12,7 +12,7 @@ use toml_edit::{ImDocument, Item, TableLike, Value};
 use crate::action::{self, Output};
 use crate::nearest::nearest;
 
-pub const FILE: &str = "prov.toml";
+pub const FILE: &str = "mpdf.toml";
 /// What the build itself makes.
 pub const MANIFEST: &str = "build/provenance.json";
 pub const BIBLIOGRAPHY: &str = "build/references.yml";
@@ -21,7 +21,7 @@ const DEFAULT_TYPE: &str = "application/octet-stream";
 /// A mistake in the description.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Problem {
-    /// Line in `prov.toml`, from 1.
+    /// Line in `mpdf.toml`, from 1.
     pub line: usize,
     pub message: String,
     pub expected: String,
@@ -157,7 +157,7 @@ impl Config {
         let dataset = self
             .datasets
             .get_mut(at)
-            .ok_or("--data: prov.toml has no dataset")?;
+            .ok_or("--data: mpdf.toml has no dataset")?;
         if !Path::new(file).is_file() {
             return Err(format!("--data: no such file: {file}"));
         }

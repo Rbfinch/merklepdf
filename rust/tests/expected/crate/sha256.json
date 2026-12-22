@@ -4,32 +4,32 @@
       "100644 Makefile a copy",
       "100755 bin/audit a copy",
       "100755 bin/toolchain a copy",
-      "100644 cas/0742031e6826f97c030f3977efa2a309f70be1fd7111da94fc1d9b699f79b0c9 a copy",
-      "100644 cas/<action of build/paper.pdf> a copy",
       "100644 cas/<action of build/references.yml> a copy",
-      "100644 cas/37f012112c85d69e19a8c255b2647cdade1ca645ee8cf62c21def10b7e954d37 a copy",
+      "100644 cas/<action of build/paper.html> a copy",
+      "100644 cas/<action of build/summary_stats.tsv> a copy",
+      "100644 cas/3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034 a copy",
       "100644 cas/<build/fig1.svg> a copy",
-      "100644 cas/49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca a copy",
-      "100644 cas/52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5 a copy",
+      "100644 cas/<action of build/paper.pdf> a copy",
       "100644 cas/<build/fig1.tsv> a copy",
       "100644 cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8 a copy",
       "100644 cas/<action of build/fig2.svg> a copy",
       "100644 cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863 a copy",
-      "100644 cas/<action of build/paper.html> a copy",
+      "100644 cas/8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3 a copy",
       "100644 cas/<build/sensor_stats.tsv> a copy",
-      "100644 cas/<action of build/summary_stats.tsv> a copy",
       "100644 cas/a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016 a copy",
       "100644 cas/<build/summary_stats.tsv> a copy",
       "100644 cas/b4acb8f9953e8e8e44797c4dda49d86426d2db6805f08978ab60b0b49dd50765 a copy",
       "100644 cas/b4b76a7e56499314f1c8a286b96c639a5f9dea6795b118c1e2a41910f93ac708 a copy",
+      "100644 cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
       "100644 cas/<build/references.yml> a copy",
-      "100644 cas/e3e8ddf0a36616c0c5fe30301c42b7602d33a3362cfbf2f9eabe2d764cc403de a copy",
-      "100644 cas/e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71 a copy",
+      "100644 cas/d8b579d105dcc35a95e2923d45d6e0a24172922c98a9877ba86bf007b42031f9 a copy",
       "100644 cas/<action of build/sensor_stats.tsv> a copy",
+      "100644 cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81 a copy",
       "100644 cas/<build/fig2.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
       "100644 cas/f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d a copy",
+      "100644 cas/ff302bc19f5400b3263fd283704b98427f05e26a09d4db7ccb8f24d7d91924eb a copy",
       "100644 data/sample_readings.csv a copy",
       "100644 data/sample_readings.schema a copy",
       "100644 kat/line/data.csv a copy",
@@ -37,17 +37,17 @@
       "100644 kat/line/metrics.tsv a copy",
       "100644 kat/oracle.awk a copy",
       "100644 kat/sample-data/metrics.tsv a copy",
+      "100644 manuscript/mpdf.typ a copy",
       "100644 manuscript/paper.lock a copy",
       "100644 manuscript/paper.typ a copy",
-      "100644 manuscript/prov.typ a copy",
       "100644 manuscript/references.json a copy",
       "100644 manuscript/references.tsv a copy",
       "100644 manuscript/style.css a copy",
+      "100644 mpdf.toml a copy",
       "100444 paper.html a copy",
       "100444 paper.pdf a copy",
       "100644 plots/fig1.gp a copy",
       "100644 plots/fig2.gp a copy",
-      "100644 prov.toml a copy",
       "100644 provenance.db the database",
       "100644 provenance.json a copy",
       "100644 queries/fig1_summary.sql a copy",
@@ -95,7 +95,7 @@
               "@id": "toolchain.lock"
             },
             {
-              "@id": "prov.toml"
+              "@id": "mpdf.toml"
             },
             {
               "@id": "bin/"
@@ -116,19 +116,10 @@
               "@id": "queries/"
             },
             {
-              "@id": "cas/0742031e6826f97c030f3977efa2a309f70be1fd7111da94fc1d9b699f79b0c9"
-            },
-            {
-              "@id": "cas/37f012112c85d69e19a8c255b2647cdade1ca645ee8cf62c21def10b7e954d37"
+              "@id": "cas/3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034"
             },
             {
               "@id": "cas/<build/fig1.svg>"
-            },
-            {
-              "@id": "cas/49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca"
-            },
-            {
-              "@id": "cas/52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5"
             },
             {
               "@id": "cas/<build/fig1.tsv>"
@@ -138,6 +129,9 @@
             },
             {
               "@id": "cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863"
+            },
+            {
+              "@id": "cas/8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3"
             },
             {
               "@id": "cas/<build/sensor_stats.tsv>"
@@ -155,19 +149,25 @@
               "@id": "cas/b4b76a7e56499314f1c8a286b96c639a5f9dea6795b118c1e2a41910f93ac708"
             },
             {
+              "@id": "cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f"
+            },
+            {
               "@id": "cas/<build/references.yml>"
             },
             {
-              "@id": "cas/e3e8ddf0a36616c0c5fe30301c42b7602d33a3362cfbf2f9eabe2d764cc403de"
+              "@id": "cas/d8b579d105dcc35a95e2923d45d6e0a24172922c98a9877ba86bf007b42031f9"
             },
             {
-              "@id": "cas/e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71"
+              "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81"
             },
             {
               "@id": "cas/<build/fig2.svg>"
             },
             {
               "@id": "cas/f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d"
+            },
+            {
+              "@id": "cas/ff302bc19f5400b3263fd283704b98427f05e26a09d4db7ccb8f24d7d91924eb"
             },
             {
               "@id": "cas/<action of build/references.yml>"
@@ -221,12 +221,12 @@
               "@id": "#action-<action of build/paper.pdf>"
             }
           ],
-          "name": "Provenance PDF manuscript crate"
+          "name": "merklepdf manuscript crate"
         },
         {
           "@id": "paper.pdf",
           "@type": "File",
-          "contentSize": "110642",
+          "contentSize": "110679",
           "encodingFormat": "application/pdf",
           "identifier": "sha256:<build/paper.pdf>",
           "name": "Manuscript (PDF)"
@@ -234,7 +234,7 @@
         {
           "@id": "paper.html",
           "@type": "File",
-          "contentSize": "71912",
+          "contentSize": "71902",
           "encodingFormat": "text/html",
           "identifier": "sha256:<build/paper.html>",
           "name": "Manuscript (HTML5)"
@@ -255,7 +255,7 @@
         {
           "@id": "Makefile",
           "@type": "File",
-          "name": "Short names for the commands of prov-pdf"
+          "name": "Short names for the commands of mpdf"
         },
         {
           "@id": "toolchain.lock",
@@ -263,7 +263,7 @@
           "name": "Pinned typst/gnuplot/font versions and checksums"
         },
         {
-          "@id": "prov.toml",
+          "@id": "mpdf.toml",
           "@type": "File",
           "name": "Pipeline description (datasets, steps and paper)"
         },
@@ -298,22 +298,13 @@
           "name": "SQL extraction queries"
         },
         {
-          "@id": "cas/0742031e6826f97c030f3977efa2a309f70be1fd7111da94fc1d9b699f79b0c9",
+          "@id": "cas/3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "2955",
+          "contentSize": "2342",
           "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:0742031e6826f97c030f3977efa2a309f70be1fd7111da94fc1d9b699f79b0c9",
-          "name": "queries/summary_stats.sql"
-        },
-        {
-          "@id": "cas/37f012112c85d69e19a8c255b2647cdade1ca645ee8cf62c21def10b7e954d37",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "11084",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:37f012112c85d69e19a8c255b2647cdade1ca645ee8cf62c21def10b7e954d37",
-          "name": "build/provenance.json"
+          "identifier": "sha256:3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034",
+          "name": "manuscript/style.css"
         },
         {
           "@id": "cas/<build/fig1.svg>",
@@ -323,24 +314,6 @@
           "encodingFormat": "image/svg+xml",
           "identifier": "sha256:<build/fig1.svg>",
           "name": "build/fig1.svg"
-        },
-        {
-          "@id": "cas/49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "975",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca",
-          "name": "plots/fig2.gp"
-        },
-        {
-          "@id": "cas/52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "27299",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5",
-          "name": "manuscript/prov.typ"
         },
         {
           "@id": "cas/<build/fig1.tsv>",
@@ -368,6 +341,15 @@
           "encodingFormat": "text/csv",
           "identifier": "sha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863",
           "name": "build/data.csv"
+        },
+        {
+          "@id": "cas/8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "27288",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3",
+          "name": "manuscript/mpdf.typ"
         },
         {
           "@id": "cas/<build/sensor_stats.tsv>",
@@ -415,6 +397,15 @@
           "name": "queries/fig1_summary.sql"
         },
         {
+          "@id": "cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "972",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f",
+          "name": "plots/fig2.gp"
+        },
+        {
           "@id": "cas/<build/references.yml>",
           "@type": "File",
           "additionalType": "derived",
@@ -424,21 +415,21 @@
           "name": "build/references.yml"
         },
         {
-          "@id": "cas/e3e8ddf0a36616c0c5fe30301c42b7602d33a3362cfbf2f9eabe2d764cc403de",
+          "@id": "cas/d8b579d105dcc35a95e2923d45d6e0a24172922c98a9877ba86bf007b42031f9",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "2342",
+          "contentSize": "2949",
           "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:e3e8ddf0a36616c0c5fe30301c42b7602d33a3362cfbf2f9eabe2d764cc403de",
-          "name": "manuscript/style.css"
+          "identifier": "sha256:d8b579d105dcc35a95e2923d45d6e0a24172922c98a9877ba86bf007b42031f9",
+          "name": "queries/summary_stats.sql"
         },
         {
-          "@id": "cas/e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71",
+          "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "5259",
+          "contentSize": "5250",
           "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71",
+          "identifier": "sha256:e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81",
           "name": "manuscript/paper.typ"
         },
         {
@@ -460,10 +451,19 @@
           "name": "plots/fig1.gp"
         },
         {
+          "@id": "cas/ff302bc19f5400b3263fd283704b98427f05e26a09d4db7ccb8f24d7d91924eb",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "11085",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:ff302bc19f5400b3263fd283704b98427f05e26a09d4db7ccb8f24d7d91924eb",
+          "name": "build/provenance.json"
+        },
+        {
           "@id": "cas/<action of build/references.yml>",
           "@type": "File",
           "additionalType": "action",
-          "contentSize": "362",
+          "contentSize": "358",
           "encodingFormat": "text/plain",
           "identifier": "sha256:<action of build/references.yml>",
           "name": "Action text of step bib:references"
@@ -537,9 +537,9 @@
           "name": "gnuplot"
         },
         {
-          "@id": "#tool-prov-pdf",
+          "@id": "#tool-mpdf",
           "@type": "SoftwareApplication",
-          "name": "prov-pdf"
+          "name": "mpdf"
         },
         {
           "@id": "#tool-sqlite3",
@@ -564,10 +564,10 @@
               "value": "1"
             }
           ],
-          "description": "prov-pdf bibliography manuscript/references.tsv manuscript/references.json",
+          "description": "mpdf bibliography manuscript/references.tsv manuscript/references.json",
           "identifier": "sha256:<action of build/references.yml>",
           "instrument": {
-            "@id": "#tool-prov-pdf"
+            "@id": "#tool-mpdf"
           },
           "name": "bib:references",
           "object": [
@@ -647,7 +647,7 @@
               "@id": "cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863"
             },
             {
-              "@id": "cas/49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca"
+              "@id": "cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f"
             }
           ],
           "result": [
@@ -755,7 +755,7 @@
               "@id": "cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863"
             },
             {
-              "@id": "cas/0742031e6826f97c030f3977efa2a309f70be1fd7111da94fc1d9b699f79b0c9"
+              "@id": "cas/d8b579d105dcc35a95e2923d45d6e0a24172922c98a9877ba86bf007b42031f9"
             }
           ],
           "result": [
@@ -805,7 +805,7 @@
               "@id": "cas/<build/fig2.svg>"
             },
             {
-              "@id": "cas/37f012112c85d69e19a8c255b2647cdade1ca645ee8cf62c21def10b7e954d37"
+              "@id": "cas/ff302bc19f5400b3263fd283704b98427f05e26a09d4db7ccb8f24d7d91924eb"
             },
             {
               "@id": "cas/<build/references.yml>"
@@ -817,13 +817,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71"
+              "@id": "cas/8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3"
             },
             {
-              "@id": "cas/52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5"
+              "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81"
             },
             {
-              "@id": "cas/e3e8ddf0a36616c0c5fe30301c42b7602d33a3362cfbf2f9eabe2d764cc403de"
+              "@id": "cas/3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034"
             }
           ],
           "result": [
@@ -873,7 +873,7 @@
               "@id": "cas/<build/fig2.svg>"
             },
             {
-              "@id": "cas/37f012112c85d69e19a8c255b2647cdade1ca645ee8cf62c21def10b7e954d37"
+              "@id": "cas/ff302bc19f5400b3263fd283704b98427f05e26a09d4db7ccb8f24d7d91924eb"
             },
             {
               "@id": "cas/<build/references.yml>"
@@ -885,13 +885,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/e43c7fcc28a564c7a219984853b4906e50825fb4a96fdc063d13119d88a23b71"
+              "@id": "cas/8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3"
             },
             {
-              "@id": "cas/52875b2f972ea418d22db45783ab608dba816e7bf9214a42c6650ed04090f9b5"
+              "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81"
             },
             {
-              "@id": "cas/e3e8ddf0a36616c0c5fe30301c42b7602d33a3362cfbf2f9eabe2d764cc403de"
+              "@id": "cas/3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034"
             }
           ],
           "result": [

@@ -1,6 +1,6 @@
 //! Tests `bin/audit`, the independent verifier: it accepts what either version
 //! wrote, and names each thing that was changed afterwards. Needs a built
-//! project (`prov-pdf verify`) and sqlite3, awk and the hash tools:
+//! project (`mpdf verify`) and sqlite3, awk and the hash tools:
 //!
 //!     cargo test --release --test audit -- --include-ignored
 
@@ -27,7 +27,7 @@ const STATS: &str = "build/summary_stats.tsv";
 impl Place {
     /// Another copy of the same place.
     fn again(&self, name: &str) -> Self {
-        let to = std::env::temp_dir().join(format!("prov-audit-{}-{name}", std::process::id()));
+        let to = std::env::temp_dir().join(format!("mpdf-audit-{}-{name}", std::process::id()));
         let mut copy = Command::new("cp");
         copy.arg("-a").arg(&self.files.0).arg(&to);
         assert!(copy.status().unwrap().success());
@@ -140,7 +140,7 @@ impl Place {
 fn places(name: &str) -> [Place; 2] {
     let copy = Copy::new(&format!("audit-{name}"));
     copy.run(PROGRAM, &["crate", "--no-build", "dist/crate"]);
-    let to = std::env::temp_dir().join(format!("prov-audit-{}-{name}-crate", std::process::id()));
+    let to = std::env::temp_dir().join(format!("mpdf-audit-{}-{name}-crate", std::process::id()));
     std::fs::rename(copy.path("dist/crate"), &to).unwrap();
     [
         Place {
@@ -487,7 +487,7 @@ fn both_hashes() {
                 }
                 copy.remove("provenance.db");
                 let mut command = copy.command(PROGRAM);
-                let output = command.args(["crate"]).env("PROV_HASH", hash).output();
+                let output = command.args(["crate"]).env("MPDF_HASH", hash).output();
                 let output = output.unwrap();
                 let said = String::from_utf8_lossy(&output.stderr);
                 assert!(output.status.success(), "{hash}: {said}");
@@ -618,9 +618,9 @@ fn a_complete_forgery_passes() {
 #[ignore = "needs a built project"]
 fn hostile_crates() {
     let [_, original] = places("hostile");
-    let secret = std::env::temp_dir().join(format!("prov-audit-secret-{}", std::process::id()));
+    let secret = std::env::temp_dir().join(format!("mpdf-audit-secret-{}", std::process::id()));
     std::fs::write(&secret, "secret").unwrap();
-    let ran = std::env::temp_dir().join(format!("prov-audit-ran-{}", std::process::id()));
+    let ran = std::env::temp_dir().join(format!("mpdf-audit-ran-{}", std::process::id()));
 
     // Paths that leave the folder are not opened: their files do not match,
     // so opening one would be reported.
@@ -729,7 +729,7 @@ fn few_tools_and_a_read_only_crate() {
     let tools = place
         .files
         .path("../")
-        .join(format!("prov-audit-tools-{}", std::process::id()));
+        .join(format!("mpdf-audit-tools-{}", std::process::id()));
     std::fs::create_dir_all(&tools).unwrap();
     for tool in ["sh", "awk", "sed", "grep", "sqlite3", "b3sum"] {
         let found = std::env::split_paths(&std::env::var_os("PATH").unwrap())
@@ -776,7 +776,7 @@ fn few_tools_and_a_read_only_crate() {
 #[test]
 fn it_is_independent() {
     let text = std::fs::read_to_string(project().join("bin/audit")).unwrap();
-    for word in ["v_lineage", "v_roots", "v_upstream", "prov-pdf", "jq "] {
+    for word in ["v_lineage", "v_roots", "v_upstream", "mpdf", "jq "] {
         assert!(!text.contains(word), "bin/audit uses {word}");
     }
     assert!(text.lines().count() <= 320);

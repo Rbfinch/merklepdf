@@ -543,7 +543,7 @@
         "slope_gamma"
       ],
       "failures": 0,
-      "schema": "prov-pdf/kat-v1"
+      "schema": "merklepdf/kat-v1"
     },
     ""
   ],
@@ -1091,7 +1091,7 @@
         "slope_gamma"
       ],
       "failures": 0,
-      "schema": "prov-pdf/kat-v1"
+      "schema": "merklepdf/kat-v1"
     },
     ""
   ]

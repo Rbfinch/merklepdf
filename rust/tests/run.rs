@@ -1,4 +1,4 @@
-//! Tests of `prov-pdf build` and `prov-pdf verify`, each in its own copy of
+//! Tests of `mpdf build` and `mpdf verify`, each in its own copy of
 //! this project.
 //!
 //! They need the tools of the sample pipeline and `jq`, so they are ignored by
@@ -18,7 +18,7 @@ use common::Answers;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
-const PROGRAM: &str = env!("CARGO_BIN_EXE_prov-pdf");
+const PROGRAM: &str = env!("CARGO_BIN_EXE_mpdf");
 const OUTPUTS: [&str; 3] = [
     "build/paper.pdf",
     "build/paper.html",
@@ -53,11 +53,11 @@ impl Done {
 
 impl Project {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("prov-run-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mpdf-run-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         for part in [
-            "prov.toml",
+            "mpdf.toml",
             "toolchain.lock",
             "bin",
             "data",
@@ -80,11 +80,11 @@ impl Project {
         let mut command = Command::new(program);
         command.args(args).current_dir(&self.0);
         for name in [
-            "PROV_DB",
-            "PROV_CAS",
-            "PROV_HASH",
-            "PROV_FINDINGS",
-            "PROV_LOCK",
+            "MPDF_DB",
+            "MPDF_CAS",
+            "MPDF_HASH",
+            "MPDF_FINDINGS",
+            "MPDF_LOCK",
             "TOOLCHAIN",
             "FONT_DIR",
         ] {
@@ -102,7 +102,7 @@ impl Project {
         }
     }
 
-    fn prov(&self, args: &[&str]) -> Done {
+    fn mpdf(&self, args: &[&str]) -> Done {
         self.call(PROGRAM, args)
     }
 
@@ -245,7 +245,7 @@ fn same_steps(name: &str, options: &[&str], prepare: impl Fn(&Project)) {
     let project = Project::new(name);
     prepare(&project);
     let answers = Answers::open(&format!("steps/{name}"));
-    project.prov(&[&["build"], options].concat()).good();
+    project.mpdf(&[&["build"], options].concat()).good();
     answers.same("steps", steps(&project));
 }
 
@@ -284,12 +284,12 @@ fn a_pinned_toolchain_is_used() {
         project.write(".toolchain/bin/gnuplot", script);
         let path = project.0.join(".toolchain/bin/gnuplot");
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
-        if let Some(fonts) = prov_pdf::project::font_dir(Path::new("/nonexistent")) {
+        if let Some(fonts) = merklepdf::project::font_dir(Path::new("/nonexistent")) {
             std::fs::create_dir(project.0.join(".toolchain/fonts")).unwrap();
             symlink(fonts, project.0.join(".toolchain/fonts/dejavu-test")).unwrap();
         }
     }
-    project.prov(&["build"]).good();
+    project.mpdf(&["build"]).good();
     Answers::open("steps/toolchain").same("steps", steps(&project));
     let query = "SELECT DISTINCT value FROM params WHERE name = 'gnuplot'";
     assert_eq!(project.rows(query), ["gnuplot pinned 1"]);
@@ -299,11 +299,11 @@ fn a_pinned_toolchain_is_used() {
 #[ignore = "needs the pipeline's tools"]
 fn an_unknown_key_is_reported_at_its_line() {
     let project = Project::new("verify");
-    project.prov(&["verify"]).good().says("verify: OK");
+    project.mpdf(&["verify"]).good().says("verify: OK");
     // An unknown key in the paper stops the paper, and is reported at its line.
     project.append("manuscript/paper.typ", "\n#metric(\"slope_alhpa\")\n");
     {
-        assert_eq!(project.prov(&["verify"]).code, 1);
+        assert_eq!(project.mpdf(&["verify"]).code, 1);
         let findings = project.findings();
         assert_eq!(findings.len(), 1, "{findings:?}");
         let (key, message) = findings.first_key_value().unwrap();
@@ -316,21 +316,21 @@ fn an_unknown_key_is_reported_at_its_line() {
 #[ignore = "needs the pipeline's tools"]
 fn only_changed_content_runs_again() {
     let project = Project::new("edits");
-    project.prov(&["build"]).good();
+    project.mpdf(&["build"]).good();
     let nothing: [&str; 0] = [];
 
     project
-        .prov(&["build"])
+        .mpdf(&["build"])
         .good()
         .says("0 run, 10 already up to date");
-    let touch = "find data queries plots manuscript bin prov.toml build -type f -exec touch {} +";
+    let touch = "find data queries plots manuscript bin mpdf.toml build -type f -exec touch {} +";
     project.call("sh", &["-c", touch]).good();
-    project.append("prov.toml", "# a comment\n");
-    project.prov(&["build"]).good();
+    project.append("mpdf.toml", "# a comment\n");
+    project.mpdf(&["build"]).good();
     assert_eq!(project.ran(), nothing);
 
     project.append("queries/sensor_stats.sql", "-- a comment\n");
-    project.prov(&["build"]).good();
+    project.mpdf(&["build"]).good();
     assert_eq!(
         project.ran(),
         ["manifest", "query:sensor_stats", "typst:html", "typst:pdf"]
@@ -340,11 +340,11 @@ fn only_changed_content_runs_again() {
     project.append("plots/fig1.gp", "# a comment\n");
     project.append("plots/fig2.gp", "# a comment\n");
     project
-        .prov(&["build", "build/fig1.svg"])
+        .mpdf(&["build", "build/fig1.svg"])
         .good()
         .says("1 run, 2 already up to date");
     assert_eq!(project.ran(), ["plot:fig1"]);
-    project.prov(&["build"]).good();
+    project.mpdf(&["build"]).good();
     assert_eq!(
         project.ran(),
         ["manifest", "plot:fig2", "typst:html", "typst:pdf"]
@@ -355,12 +355,12 @@ fn only_changed_content_runs_again() {
 #[ignore = "needs the pipeline's tools"]
 fn skipped_scripts_notice_every_change() {
     let project = Project::new("stamps");
-    project.prov(&["verify"]).good();
-    project.prov(&["verify"]).good();
+    project.mpdf(&["verify"]).good();
+    project.mpdf(&["verify"]).good();
     assert!(project.ran().is_empty(), "{:?}", project.ran());
     let check = |change: &dyn Fn(), wanted: &[&str]| {
         change();
-        project.prov(&["verify"]).good();
+        project.mpdf(&["verify"]).good();
         let ran = project.ran();
         assert!(
             wanted.iter().all(|w| ran.iter().any(|r| r == w)),
@@ -391,11 +391,11 @@ fn skipped_scripts_notice_every_change() {
     // The known-answer tests.
     check(&comment("kat/line/metrics.tsv"), &["kat"]);
     check(&comment("kat/oracle.awk"), &["kat"]);
-    check(&comment("prov.toml"), &["kat"]);
+    check(&comment("mpdf.toml"), &["kat"]);
     check(&|| project.append("build/kat.json", " "), &["kat"]);
     // A script. The gate then refuses, because the results lock names it.
     project.append("plots/fig1.gp", "# a comment\n");
-    let done = project.prov(&["verify"]);
+    let done = project.mpdf(&["verify"]);
     assert_eq!(done.code, 1);
     done.says("results lock: changed: source plots/fig1.gp");
     assert_eq!(
@@ -404,9 +404,9 @@ fn skipped_scripts_notice_every_change() {
     );
     // The data itself: a row that breaks the contract. A field too many counts.
     project.append("data/sample_readings.csv", "alpha,3,14,72\n");
-    let done = project.prov(&["verify"]);
+    let done = project.mpdf(&["verify"]);
     done.says("line 128: has 4 fields; the header has 3");
-    assert_eq!(project.prov(&["verify"]).code, 1);
+    assert_eq!(project.mpdf(&["verify"]).code, 1);
     assert!(
         project
             .findings()
@@ -421,12 +421,12 @@ fn failures_are_all_reported() {
     let project = Project::new("failures");
     project.append("queries/sensor_stats.sql", "SELECT nothing FROM nowhere;\n");
     project.append("plots/fig2.gp", "plot nonsense(\n");
-    let done = project.prov(&["verify"]);
+    let done = project.mpdf(&["verify"]);
     assert_eq!(done.code, 1);
-    done.says("prov-pdf: FAILED query:sensor_stats\n");
-    done.says("prov-pdf: FAILED plot:fig2\n");
-    done.says("prov-pdf: skipped manifest: it needs query:sensor_stats, which failed\n");
-    done.says("prov-pdf: skipped typst:pdf: it needs query:sensor_stats, which failed\n");
+    done.says("mpdf: FAILED query:sensor_stats\n");
+    done.says("mpdf: FAILED plot:fig2\n");
+    done.says("mpdf: skipped manifest: it needs query:sensor_stats, which failed\n");
+    done.says("mpdf: skipped typst:pdf: it needs query:sensor_stats, which failed\n");
     assert!(
         project.ran().contains(&"plot:fig1".to_string()),
         "independent steps finish"
@@ -447,7 +447,7 @@ fn failures_before_the_steps_are_reported() {
     let break_and_check = |file: &str, from: &str, to: &str, key: &str, message: &str| {
         let before = project.read(file);
         project.replace(file, from, to);
-        assert_eq!(project.prov(&["verify"]).code, 1);
+        assert_eq!(project.mpdf(&["verify"]).code, 1);
         let findings = project.findings();
         let found = findings.iter().find(|(k, _)| k.starts_with(key));
         assert!(
@@ -484,20 +484,20 @@ fn failures_before_the_steps_are_reported() {
         "Nobody",
     );
     break_and_check(
-        "prov.toml",
+        "mpdf.toml",
         "stdin = \"build/fig1.tsv\"",
         "stdin = \"build/fig1.csv\"",
-        "config prov.toml:",
+        "config mpdf.toml:",
         "no step makes \"build/fig1.csv\"; did you mean \"build/fig1.tsv\"?",
     );
     break_and_check(
-        "prov.toml",
+        "mpdf.toml",
         "[\"gnuplot\", \"--version\"]",
         "[\"gunplot\"]",
-        "config prov.toml:",
+        "config mpdf.toml:",
         "'gunplot' did not print a version; is it installed?",
     );
-    project.prov(&["verify"]).good();
+    project.mpdf(&["verify"]).good();
 }
 
 #[test]
@@ -509,13 +509,13 @@ fn more_steps_and_datasets() {
         "tr a-z A-Z < \"$1\" > \"$2\"; wc -l < \"$1\" | tr -d ' ' > \"$3\"\n",
     );
     project.write("data/second.csv", "x,y\n1,2\n");
-    let before = project.read("prov.toml");
+    let before = project.read("mpdf.toml");
     project.append(
-        "prov.toml",
+        "mpdf.toml",
         "\n[dataset.second]\nfile = \"data/second.csv\"\nout = \"build/second.csv\"\n",
     );
     project.append(
-        "prov.toml",
+        "mpdf.toml",
         &add_step(
             "make:two",
             "[\"sh\", \"scripts/two.sh\", \"build/second.csv\", \"{out1}\", \"{out2}\"]",
@@ -523,12 +523,12 @@ fn more_steps_and_datasets() {
          out = [{ path = \"build/upper.csv\", key = \"upper\" }, { path = \"build/lines\" }]",
         ),
     );
-    project.append("prov.toml", &add_step(
+    project.append("mpdf.toml", &add_step(
         "make:metric", "[\"awk\", \"{ print \\\"second_lines\\\\t\\\" $1 }\"]",
         "stdin = \"build/lines\"\nout = { path = \"build/m.tsv\", key = \"m\", metrics = true }",
     ));
     // Known-answer tests build in a copy, which must have scripts/ too.
-    let done = project.prov(&["verify"]).good();
+    let done = project.mpdf(&["verify"]).good();
     done.says("known-answer checks passed");
     assert_eq!(project.read("build/upper.csv"), "X,Y\n1,2\n");
     let metric =
@@ -545,8 +545,8 @@ fn more_steps_and_datasets() {
         ["seed=7"]
     );
 
-    project.write("prov.toml", &before);
-    project.prov(&["verify"]).good();
+    project.write("mpdf.toml", &before);
+    project.mpdf(&["verify"]).good();
     assert_eq!(ask(&metric), "null\nfalse\n7\n");
 }
 
@@ -554,10 +554,10 @@ fn more_steps_and_datasets() {
 #[ignore = "needs the pipeline's tools"]
 fn order_and_number_of_workers_change_nothing() {
     let project = Project::new("workers");
-    project.prov(&["build", "-j", "1"]).good();
+    project.mpdf(&["build", "-j", "1"]).good();
     let (refs, files) = (project.refs(), project.bytes(&OUTPUTS));
     project.clear();
-    project.prov(&["build", "-j8"]).good();
+    project.mpdf(&["build", "-j8"]).good();
     assert_eq!(project.refs(), refs);
     assert!(project.bytes(&OUTPUTS) == files);
 }
@@ -567,7 +567,7 @@ fn order_and_number_of_workers_change_nothing() {
 fn two_runs_take_turns_and_a_killed_one_does_no_harm() {
     let project = Project::new("turns");
     project.append(
-        "prov.toml",
+        "mpdf.toml",
         &add_step(
             "slow",
             "[\"sh\", \"-c\", \"sleep 1; echo done\"]",
@@ -627,14 +627,14 @@ fn wrong_commands() {
         (&["build", "--no-build"], "--no-build is for crate"),
         (&["crate", "a", "b"], "crate takes one FOLDER"),
         (&["list", "all"], "list steps, published or metrics"),
-        (&["bulid"], "usage: prov-pdf build"),
+        (&["bulid"], "usage: mpdf build"),
     ] {
-        let done = project.prov(args);
+        let done = project.mpdf(args);
         assert_eq!(done.code, 2, "{args:?}: {}", done.text);
         done.says(wanted);
     }
-    std::fs::remove_file(project.0.join("prov.toml")).unwrap();
-    let done = project.prov(&["build"]);
+    std::fs::remove_file(project.0.join("mpdf.toml")).unwrap();
+    let done = project.mpdf(&["build"]);
     assert_eq!(done.code, 2);
     done.says("run this from the project's root");
 }
@@ -647,20 +647,20 @@ fn accept_writes_the_lock() {
     let original = project.read(lock);
     project.append("manuscript/paper.typ", "\nAt most #literal[7] units.\n");
     project
-        .prov(&["verify"])
+        .mpdf(&["verify"])
         .says("results lock: added: literal 7: 1");
     project
-        .prov(&["accept"])
+        .mpdf(&["accept"])
         .good()
         .says("verify: accepted: added: literal 7: 1");
     let ours = project.read(lock);
     assert_ne!(ours, original);
     assert!(ours.contains("literal\t7\t1\n"), "{ours}");
-    project.prov(&["verify"]).good();
+    project.mpdf(&["verify"]).good();
 
     // A paper with a problem changes nothing.
     project.append("manuscript/paper.typ", "\nA typed 14.79 and #literal[8].\n");
-    assert_eq!(project.prov(&["accept"]).code, 1);
+    assert_eq!(project.mpdf(&["accept"]).code, 1);
     assert_eq!(project.read(lock), ours);
 }
 
@@ -669,7 +669,7 @@ fn accept_writes_the_lock() {
 #[ignore = "needs the pipeline's tools"]
 fn manifest_and_gate_need_no_jq_sqlite_or_hash_tool() {
     let project = Project::new("tools");
-    project.prov(&["verify"]).good();
+    project.mpdf(&["verify"]).good();
     for tool in [
         "jq",
         "sqlite3",
@@ -721,18 +721,18 @@ fn manifest_and_gate_need_no_jq_sqlite_or_hash_tool() {
 #[ignore = "needs the pipeline's tools"]
 fn references_and_crate() {
     let project = Project::new("crate");
-    let done = project.prov(&["references"]).good();
+    let done = project.mpdf(&["references"]).good();
     done.says("manuscript/references.json unchanged");
     // It builds first.
     project
-        .prov(&["crate"])
+        .mpdf(&["crate"])
         .good()
         .says("crate: wrote dist/crate");
     let metadata = "dist/crate/ro-crate-metadata.json";
     let made = std::fs::read_to_string(project.0.join(metadata)).unwrap();
     // A failed build leaves the crate as it was.
     project.append("data/sample_readings.csv", "alpha,3,14,72\n");
-    assert_eq!(project.prov(&["crate"]).code, 1);
+    assert_eq!(project.mpdf(&["crate"]).code, 1);
     assert_eq!(
         std::fs::read_to_string(project.0.join(metadata)).unwrap(),
         made

@@ -45,22 +45,22 @@ const PATIENCE: Duration = Duration::from_millis(500);
 const STACK: usize = 32 << 20;
 
 const USAGE: &str = "\
-usage: prov-pdf watch [OPTION]...
+usage: mpdf watch [OPTION]...
 
 Show a draft of the paper, and check it after every save with the checks of
-prov-pdf verify. When data, a script or prov.toml changes, the steps that need
+mpdf verify. When data, a script or mpdf.toml changes, the steps that need
 it run again in the background. Ctrl-C stops.
 
 The draft is build/preview/paper.pdf and .html, marked as not verified. The
 findings are shown here, in the browser and in build/preview/draft.json. Only
-prov-pdf verify can verify the paper.
+mpdf verify can verify the paper.
 
   --port N           serve the page on port N of this computer (default: the
                      first free one from 3000)
   --no-serve         do not serve the page
   --no-build         never run a step
   --claim-marks      put a tick after each claim
-  -j N, --data [KEY=]FILE   as for prov-pdf build
+  -j N, --data [KEY=]FILE   as for mpdf build
 ";
 
 #[derive(Debug, Default)]
@@ -123,14 +123,14 @@ pub fn main(args: &[String]) -> u8 {
     let options = match Options::parse(args) {
         Ok(options) => options,
         Err(message) => {
-            eprint!("prov-pdf: {message}\n{USAGE}");
+            eprint!("mpdf: {message}\n{USAGE}");
             return 2;
         }
     };
     match run(options) {
         Ok(()) => 0,
         Err(message) => {
-            eprintln!("prov-pdf: error: {message}");
+            eprintln!("mpdf: error: {message}");
             1
         }
     }
@@ -170,7 +170,7 @@ fn only_one() -> Result<File, String> {
     match file.try_lock() {
         Ok(()) => Ok(file),
         Err(TryLockError::WouldBlock) => {
-            Err("another prov-pdf watch is already open in this project".into())
+            Err("another mpdf watch is already open in this project".into())
         }
         Err(TryLockError::Error(e)) => Err(wrong(e)),
     }
@@ -347,7 +347,7 @@ impl Draft {
         }
     }
 
-    /// Read prov.toml again. With mistakes in it the last good one stays in
+    /// Read mpdf.toml again. With mistakes in it the last good one stays in
     /// use, and the build reports them.
     fn read_config(&mut self) {
         if let Ok(mut config) = Config::load()
@@ -415,7 +415,7 @@ impl Draft {
             let good = match built {
                 Ok(Ok(good)) => good,
                 Ok(Err(message)) => {
-                    eprintln!("prov-pdf: error: {message}");
+                    eprintln!("mpdf: error: {message}");
                     false
                 }
                 Err(_) => false,
@@ -519,9 +519,9 @@ impl Draft {
     /// The state as JSON, for programs.
     fn state(&self, state: &str) -> String {
         json::pretty(&json!({
-            "schema": "prov-pdf/draft-v1",
+            "schema": "merklepdf/draft-v1",
             "state": state,
-            // Whatever the report says: only `prov-pdf verify` verifies.
+            // Whatever the report says: only `mpdf verify` verifies.
             "verified": false,
             "current": self.current,
             "files": self.checked,

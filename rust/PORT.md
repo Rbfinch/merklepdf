@@ -1,19 +1,19 @@
-# prov-pdf: reference, and history of the port
+# mpdf: reference, and history of the port
 
-`prov-pdf` is one Rust program. It replaced a set of shell scripts and Make rules
+`mpdf` is one Rust program. It replaced a set of shell scripts and Make rules
 with the same results. This document has the file format, the live draft and the
 tests, and then the history of the port. For everything else, see the
 [README](../README.md).
 
 ```sh
-cd rust && cargo build --release    # rust/target/release/prov-pdf
+cd rust && cargo build --release    # rust/target/release/mpdf
 ```
 
 It needs Rust 1.92 or newer and a C compiler, and takes 5 to 6 minutes the first
 time. `--no-default-features` makes a program of about 4 MB in about a minute. It
 lacks only `watch`, which needs Typst linked as a library.
 
-## `prov.toml`
+## `mpdf.toml`
 
 | Table | Field | Meaning |
 |---|---|---|
@@ -45,7 +45,7 @@ its line and the nearest valid name. They are also findings (`config`) in
 Earlier versions described each step in a `.mk` file. `make` refuses to run while
 one is left in `data/`, `queries/`, `plots/` or `analysis/`. For each file:
 
-| In the `.mk` file | In `prov.toml` |
+| In the `.mk` file | In `mpdf.toml` |
 |---|---|
 | `-s plot:fig2` | `[step."plot:fig2"]` |
 | the command after `--` | `run`, one list item per word, without the shell's quotes |
@@ -62,10 +62,26 @@ The store stays as it is. A converted step whose words, inputs and settings are
 the same as before is reported as cached, and does not run again. The exceptions
 are the bibliography and the two papers, which run once more.
 
+## Renaming an older project
+
+Before version 0.1.0 the program was called `prov-pdf` and the project
+Provenance PDF. `mpdf` stops when it finds one of these old names:
+
+| Was | Is now |
+|---|---|
+| `prov.toml` | `mpdf.toml` |
+| `manuscript/prov.typ` | `manuscript/mpdf.typ`, from this version |
+| `#import "prov.typ"` in the paper | `#import "mpdf.typ"` |
+| `"manuscript/prov.typ"` in `inputs` of `[paper]` | `"manuscript/mpdf.typ"` |
+| settings such as `PROV_LINT` | `MPDF_LINT`, and so on |
+
+The store, `provenance.db` and `.cas/`, stays as it is. Only the bibliography and
+the two papers are made again.
+
 ## The live draft
 
 ```sh
-prov-pdf watch                      # http://127.0.0.1:3000 and build/preview/paper.pdf
+mpdf watch                      # http://127.0.0.1:3000 and build/preview/paper.pdf
 ```
 
 `watch` keeps the paper, the fonts and Typst's results in memory. After every
@@ -75,7 +91,7 @@ facts for the gate. The browser page shows the paper with the findings above it.
 | You change | What happens |
 |---|---|
 | The text, the styles, the lock or the DOI snapshot | The paper is laid out and checked again |
-| Data, a script, `prov.toml` or the reference list | The steps that need it, the manifest and the known-answer tests run in the background, then the paper is checked again |
+| Data, a script, `mpdf.toml` or the reference list | The steps that need it, the manifest and the known-answer tests run in the background, then the paper is checked again |
 | Nothing (the same text saved again) | Nothing: content decides |
 
 Options: `--port N`, `--no-serve`, `--no-build` (never run a step),
@@ -83,7 +99,7 @@ Options: `--port N`, `--no-serve`, `--no-build` (never run a step),
 
 - **A draft is never verified.** It is marked on every page and stays in
   `build/preview/`. The store, `build/verify.json` and the results lock are not
-  touched by it. Only `prov-pdf verify` can verify the paper.
+  touched by it. Only `mpdf verify` can verify the paper.
 - **When the paper does not compile,** the page keeps the last good draft and
   says that it is older.
 - **When the build fails,** its findings are shown, and also an error in the
@@ -107,18 +123,18 @@ It is replaced in one step after each check:
 ### Limits of `watch`
 
 - **A Typst package must already be on the computer.** `watch` downloads
-  nothing: run `prov-pdf verify` once after adding a package.
+  nothing: run `mpdf verify` once after adding a package.
 - The draft always uses the pinned fonts. The gate's own evaluation in `verify`
   can also see the system's fonts, so a font that only the system has is a
   warning in the draft alone.
-- If the installed `typst` is not the version linked into `prov-pdf`, `watch`
+- If the installed `typst` is not the version linked into `mpdf`, `watch`
   says so at the start.
 - Network drives may not report changes.
 
 ## Tests
 
 ```sh
-prov-pdf verify                              # the tests copy the built project
+mpdf verify                              # the tests copy the built project
 cd rust
 cargo test --release -- --include-ignored
 GATE_CASE=lock cargo test --release --test gate -- --include-ignored   # some cases
@@ -132,18 +148,20 @@ gave to every case, before they were deleted. The tests compare the program with
 them. After a change that is meant to alter a message or a result:
 
 ```sh
+make distclean verify                        # a store without earlier runs
 cd rust && RECORD=1 cargo test --release -- --include-ignored
 git diff tests/expected                      # every line must be intended
 ```
 
-A changed `manuscript/`, `bin/` or `prov.toml` also changes the saved answers for
+A changed `manuscript/`, `bin/` or `mpdf.toml` also changes the saved answers for
 the RO-Crate, which lists those files.
 
 # History of the port
 
 The scripts are in the git history up to the merge of pull request #3. In this
 part, "the shell version" and names such as `cas-put` mean those scripts, and the
-commands are those of the time.
+commands are those of the time. So are the names: `prov-pdf` is now `mpdf`,
+`prov.toml` is `mpdf.toml`, and Provenance PDF is merklepdf.
 
 | Stage | State |
 |---|---|

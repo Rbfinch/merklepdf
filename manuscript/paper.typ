@@ -1,14 +1,14 @@
 // paper.typ: a sample reproducible manuscript.
 //
 // Every number and figure below is read from build/provenance.json, which
-// prov-pdf generates from provenance.db. Nothing is typed in by
+// mpdf generates from provenance.db. Nothing is typed in by
 // hand, so the text cannot drift from the data. `make verify` checks this.
 
-#import "prov.typ": metric, cited-values, verified-bibliography, verified-fig, allow-datasets, claim, literal, computed-by, source, paper, manifest, short
+#import "mpdf.typ": metric, cited-values, verified-bibliography, verified-fig, allow-datasets, claim, literal, computed-by, source, paper, manifest, short
 
 #show: paper.with(
   title: [Linear drift in a three-sensor array: a reproducible worked example],
-  authors: ("Provenance PDF example",),
+  authors: ("merklepdf example",),
   abstract: [
     We characterise slow drift in a small array of #metric("n_sensors")
     co-located sensors sampled for #metric("n_days") days

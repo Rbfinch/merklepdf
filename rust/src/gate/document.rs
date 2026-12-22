@@ -36,7 +36,7 @@ pub fn lint(gate: &mut Gate) {
     };
     if number(gate.facts, "lint") == 0 {
         let message = format!(
-            "number lint is not active in {} (use the paper template or #show: lint-numbers; PROV_LINT=off skips it)",
+            "number lint is not active in {} (use the paper template or #show: lint-numbers; MPDF_LINT=off skips it)",
             gate.settings.document
         );
         gate.report
@@ -220,7 +220,7 @@ FROM m ORDER BY m.ord",
             }
             if !before.is_empty() && before != now {
                 let message = format!(
-                    "{label}: {path} has changed since the pipeline used it (#{} now); rebuild with 'prov-pdf build'",
+                    "{label}: {path} has changed since the pipeline used it (#{} now); rebuild with 'mpdf build'",
                     short(now)
                 );
                 Finding::new("method-stale", path, message).values(now, before)
@@ -257,7 +257,7 @@ FROM m ORDER BY m.ord",
                 Finding::new("method", &id, message).values(path, used)
             } else if recorded != now {
                 let message = format!(
-                    "{label}: {path} has changed since step {step} ran with it (#{} then, #{} now); rebuild with 'prov-pdf build'",
+                    "{label}: {path} has changed since step {step} ran with it (#{} then, #{} now); rebuild with 'mpdf build'",
                     short(recorded),
                     short(now)
                 );

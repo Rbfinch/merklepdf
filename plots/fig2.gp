@@ -1,7 +1,7 @@
 # fig2.gp: distribution of all readings per sensor (box plot).
 #
 # Input:  the raw dataset CSV on stdin (header: sensor,day,value).
-# Output: an SVG written to the path in the variable `out`, which cas-put
+# Output: an SVG written to the path in the variable `out`, which mpdf
 #         fills in through its {out} placeholder:
 #           gnuplot -e "out='{out}'" plots/fig2.gp
 # Deterministic: fixed size, pinned font, no timestamps, paths or JS.

@@ -252,7 +252,7 @@ fn make(store: &mut Store, request: &Request) -> Result<Manifest> {
     let dag_root = store.hash_text(&lines);
     let counts = (artifacts.len(), values.len());
     let manifest = json!({
-        "schema": "prov-pdf/manifest-v1",
+        "schema": "merklepdf/manifest-v1",
         "hash_algo": store.algorithm,
         "artifacts": artifacts.into_iter().collect::<Map<_, _>>(),
         "metrics": values,

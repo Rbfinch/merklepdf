@@ -1,6 +1,6 @@
-//! `prov-pdf crate`: every file is a copy of the project's, and the metadata,
+//! `mpdf crate`: every file is a copy of the project's, and the metadata,
 //! the messages and the list of files are the saved answers (see
-//! `common::Answers`). Needs a built project (`prov-pdf verify`):
+//! `common::Answers`). Needs a built project (`mpdf verify`):
 //!
 //!     cargo test --release --test crate -- --include-ignored
 
@@ -120,7 +120,7 @@ fn same_crate() {
     assert!(text.contains("\"datePublished\": \"1970-01-01T00:00:00Z\""));
     // Again, over the first one, with another date and fewer sources.
     copy.remove("toolchain.lock");
-    copy.remove("prov.toml");
+    copy.remove("mpdf.toml");
     let text = same(&copy, &answers, &[("SOURCE_DATE_EPOCH", "1700000000")]);
     assert!(text.contains("\"datePublished\": \"2023-11-14T22:13:20Z\""));
     // The usual folders, when none are given.
@@ -144,7 +144,7 @@ fn sha256_store() {
     let output = copy
         .command(PROGRAM)
         .args(["build"])
-        .env("PROV_HASH", "sha256")
+        .env("MPDF_HASH", "sha256")
         .output()
         .unwrap();
     assert!(
@@ -187,11 +187,11 @@ fn refusals() {
     std::fs::remove_file(copy.path("build/paper.html")).unwrap();
     fails(
         "out",
-        "crate: error: missing build/paper.html; run 'prov-pdf build' first",
+        "crate: error: missing build/paper.html; run 'mpdf build' first",
     );
     copy.remove("provenance.db");
     fails(
         "out",
-        "crate: error: no provenance store; run 'prov-pdf build' first",
+        "crate: error: no provenance store; run 'mpdf build' first",
     );
 }
