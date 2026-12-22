@@ -1,12 +1,22 @@
-//! Provenance PDF in Rust: a trial.
+//! Provenance PDF in Rust, in progress.
 //!
-//! It answers whether the engine can be ported with Typst linked as a
-//! library. It reads an existing project and never writes to its store. See
-//! `TRIAL.md` for the results. The shell version remains the real gate.
+//! - [`action`], [`put`], [`store`], [`findings`]: the provenance store and
+//!   `cas-put`. They share stores and cached results with the shell version.
+//! - The other modules (feature `paper`) compile and check the paper with
+//!   Typst linked as a library. They are still a trial: see `TRIAL.md`.
 
-pub mod compile;
-pub mod facts;
-pub mod sentences;
+pub mod action;
+pub mod findings;
+pub mod put;
 pub mod store;
+
+#[cfg(feature = "paper")]
+pub mod compile;
+#[cfg(feature = "paper")]
+pub mod facts;
+#[cfg(feature = "paper")]
+pub mod sentences;
+#[cfg(feature = "paper")]
 pub mod verify;
+#[cfg(feature = "paper")]
 pub mod world;

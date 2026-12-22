@@ -3,26 +3,40 @@ name = "prov-pdf"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.92"
-description = "Trial: Provenance PDF in Rust, with Typst linked as a library"
+description = "Provenance PDF in Rust (in progress): the provenance store and cas-put, and a trial of the checks"
 publish = false
 
+[features]
+default = ["paper"]
+# Compile and check the paper. Without it the package is the store and `put`
+# only: a much smaller and faster build.
+paper = [
+    "dep:typst", "dep:typst-kit", "dep:typst-pdf", "dep:typst-html", "dep:typst-layout",
+    "dep:typst-syntax", "dep:typst-eval", "dep:serde", "dep:serde_json",
+    "dep:flate2", "dep:miniz_oxide", "dep:zlib-rs",
+]
+
 [dependencies]
-typst = "=0.15.1"
-typst-kit = { version = "=0.15.1", features = ["embedded-fonts", "scan-fonts", "datetime", "emit-diagnostics"] }
-typst-pdf = "=0.15.1"
-typst-html = "=0.15.1"
-typst-layout = "=0.15.1"
-typst-syntax = "=0.15.1"
-typst-eval = "=0.15.1"
+typst = { version = "=0.15.1", optional = true }
+typst-kit = { version = "=0.15.1", features = ["embedded-fonts", "scan-fonts", "datetime", "emit-diagnostics"], optional = true }
+typst-pdf = { version = "=0.15.1", optional = true }
+typst-html = { version = "=0.15.1", optional = true }
+typst-layout = { version = "=0.15.1", optional = true }
+typst-syntax = { version = "=0.15.1", optional = true }
+typst-eval = { version = "=0.15.1", optional = true }
 rusqlite = { version = "0.44", features = ["bundled"] }
 blake3 = "1.8"
 sha2 = "0.10"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
 
 # The compressor decides the exact bytes of the PDF. These are the versions in
 # Typst 0.15.1's official build. Pinning them here, not only in Cargo.lock,
 # keeps the output identical for anyone who uses this package as a library.
-flate2 = "=1.1.2"
-miniz_oxide = "=0.8.5"
-zlib-rs = "=0.5.1"
+flate2 = { version = "=1.1.2", optional = true }
+miniz_oxide = { version = "=0.8.5", optional = true }
+zlib-rs = { version = "=0.5.1", optional = true }
+
+[[test]]
+name = "parity"
+required-features = ["paper"]

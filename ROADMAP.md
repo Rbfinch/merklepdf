@@ -129,6 +129,8 @@ sound.
 
 | Item | Priority | Size |
 |---|---|---|
+| Cache a step again after it was rerun with a different result. Today a step that is not repeatable, once rerun because an object was lost, always runs again | P2 | S |
+| Notice an input that changes while its step is running | P2 | S |
 | Detect undeclared inputs: run each step in a directory that holds only its declared inputs | P1 | M |
 | `make reproduce`: run every step twice without the cache and compare the bytes | P1 | M |
 | Canonicaliser option, `cas-put -c`: store records in a standard order and keep the original file's hash | P1 | M |

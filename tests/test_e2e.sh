@@ -72,6 +72,16 @@ done
 [ ! -d "$src/.toolchain" ] || ln -s "$src/.toolchain" "$work/.toolchain"
 cd "$work"
 
+# ENGINE=rust runs every step with the Rust program instead of bin/cas-put.
+ENGINE=${ENGINE:-sh}
+PROV_RS=${PROV_RS:-$src/rust/target/release/prov-pdf}
+export ENGINE PROV_RS
+case $ENGINE in
+  sh) CASPUT=bin/cas-put ;;
+  rust) CASPUT="$PROV_RS put"; [ -x "$PROV_RS" ] || { echo "no Rust program at $PROV_RS" >&2; exit 1; } ;;
+  *) echo "ENGINE must be sh or rust" >&2; exit 1 ;;
+esac
+
 pass=0 failn=0
 ok()   { pass=$((pass + 1)); printf '  ok   %s\n' "$*"; }
 bad()  { failn=$((failn + 1)); printf '  FAIL %s\n' "$*"; sed 's/^/       | /' "$log" | tail -15; }
@@ -145,7 +155,7 @@ expect_fail "artifact without a producing execution fails verify" "no successful
 expect_ok "restore after lineage tampering" sh -c 'make distclean && make all verify'
 
 # 7. A failing step publishes nothing
-if run bin/cas-put -o build/broken.txt -s broken -i build/data.csv -- sh -c 'echo partial; exit 3'; then
+if run $CASPUT -o build/broken.txt -s broken -i build/data.csv -- sh -c 'echo partial; exit 3'; then
   bad "failing step should exit non-zero"
 else
   rc=$(sql "SELECT exit_code FROM executions WHERE step = 'broken';")
@@ -204,22 +214,22 @@ expect_fail "unsupported OS is refused" "unsupported" bin/toolchain install-comm
 # 11. Placeholders and multi-output steps
 run make distclean
 run make build/data.csv
-if run bin/cas-put -o build/p.svg -s t:ext -- sh -c 'case $1 in *.svg) printf "<svg/>" > "$1" ;; *) exit 9 ;; esac' sh '{out}'
+if run $CASPUT -o build/p.svg -s t:ext -- sh -c 'case $1 in *.svg) printf "<svg/>" > "$1" ;; *) exit 9 ;; esac' sh '{out}'
 then ok "{out} is a temporary path with the extension of -o"; else bad "{out} placeholder"; fi
-if run bin/cas-put -o build/m1.txt -k m1 -o build/m2.txt -k m2 -s t:multi -- \
+if run $CASPUT -o build/m1.txt -k m1 -o build/m2.txt -k m2 -s t:multi -- \
      sh -c 'printf one > "$1"; printf two > "$2"' sh '{out1}' '{out2}' &&
    [ "$(cat build/m1.txt)$(cat build/m2.txt)" = onetwo ] &&
-   run bin/cas-put -o build/m1.txt -k m1 -o build/m2.txt -k m2 -s t:multi -- \
+   run $CASPUT -o build/m1.txt -k m1 -o build/m2.txt -k m2 -s t:multi -- \
      sh -c 'printf one > "$1"; printf two > "$2"' sh '{out1}' '{out2}' && grep -q cached "$log"
 then ok "multi-output step publishes both outputs and is cached as a unit"; else bad "multi-output step"; fi
 expect_fail "unwritten placeholder output fails" "did not write {out2}" \
-  bin/cas-put -o build/u1.txt -o build/u2.txt -s t:unwritten -- sh -c 'printf x > "$1"' sh '{out1}' '{out2}'
+  $CASPUT -o build/u1.txt -o build/u2.txt -s t:unwritten -- sh -c 'printf x > "$1"' sh '{out1}' '{out2}'
 if [ ! -e build/u1.txt ]; then ok "nothing published by the failed multi-output step"
 else : > "$log"; bad "partial publish"; fi
 expect_fail "placeholder without a matching -o fails" "no matching -o" \
-  bin/cas-put -o build/r.txt -s t:range -- sh -c ':' sh '{out2}'
+  $CASPUT -o build/r.txt -s t:range -- sh -c ':' sh '{out2}'
 expect_fail "several outputs without placeholders fail" "must write them through" \
-  bin/cas-put -o build/a.txt -o build/b.txt -s t:nostdout -- echo hi
+  $CASPUT -o build/a.txt -o build/b.txt -s t:nostdout -- echo hi
 
 # 12. A new rule file: multi-output PNG + PDF figures and a metrics table.
 # (The test owns this scratch copy; analysis/ is created and removed here.)
@@ -262,10 +272,10 @@ if run make all verify && [ "$(jq -r '.artifacts | has("swatch_png")' build/prov
 then ok "removing the rule file drops its outputs from the manifest"; else bad "stale outputs after removing rule file"; fi
 
 # 13. Declared datasets: a second dataset with its own key and figure.
-run bin/cas-put -r -o build/alt.csv -k alt -m text/csv tests/fixtures/alt_readings.csv
-run bin/cas-put -o build/alt.tsv -k alt_data -m text/tab-separated-values -s query:alt -i build/alt.csv \
+run $CASPUT -r -o build/alt.csv -k alt -m text/csv tests/fixtures/alt_readings.csv
+run $CASPUT -o build/alt.tsv -k alt_data -m text/tab-separated-values -s query:alt -i build/alt.csv \
   -I queries/fig1_summary.sql -- sqlite3 -batch -bail -cmd '.import --csv build/alt.csv readings' :memory:
-run bin/cas-put -o build/alt.svg -k altfig -m image/svg+xml -s plot:alt -I build/alt.tsv -i plots/fig1.gp -- gnuplot plots/fig1.gp
+run $CASPUT -o build/alt.svg -k altfig -m image/svg+xml -s plot:alt -I build/alt.tsv -i plots/fig1.gp -- gnuplot plots/fig1.gp
 run make manifest PUBLISHED="build/data.csv build/fig1.svg build/fig1.tsv build/fig2.svg build/summary_stats.tsv build/sensor_stats.tsv build/references.yml build/alt.svg"
 for v in none ok narrow; do
   { cat manuscript/paper.typ; printf '\nSee @fig:alt.\n#verified-fig("altfig", [Second campaign.], alt: "Daily means, second campaign.") <fig:alt>\n'
@@ -333,7 +343,7 @@ then ok "figure tooltips name the step and its inputs"; else bad "figure tooltip
 if grep -q 'title="claim holds: range_gamma .* range_gamma = 7.21 a.u."' build/paper.html
 then ok "claim tooltips show the values tested"; else bad "claim tooltips show the values tested"; fi
 printf 'extra_n\t5\n' > extra_metrics.tsv
-run bin/cas-put -r -o build/extra.tsv -k extra -m text/tab-separated-values extra_metrics.tsv
+run $CASPUT -r -o build/extra.tsv -k extra -m text/tab-separated-values extra_metrics.tsv
 run make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/extra.tsv" \
   PUBLISHED="build/data.csv build/fig1.svg build/fig2.svg build/fig1.tsv build/summary_stats.tsv build/sensor_stats.tsv build/references.yml build/extra.tsv"
 variant undesc '#allow-datasets("dataset", "extra") Extra #metric("extra_n").'
@@ -557,12 +567,12 @@ expect_fail "a malformed schema is rejected" "malformed range '1..x'" bin/check-
 run make all
 DEFAULT_PUB="build/data.csv build/fig1.svg build/fig1.tsv build/fig2.svg build/summary_stats.tsv build/sensor_stats.tsv build/references.yml"
 printf 'extra_r\t1.4\t-\tA ratio that must lie in [0, 1]\t[0,1]\n' > lim_metrics.tsv
-run bin/cas-put -r -o build/lim.tsv -k lim -m text/tab-separated-values lim_metrics.tsv
+run $CASPUT -r -o build/lim.tsv -k lim -m text/tab-separated-values lim_metrics.tsv
 run make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/lim.tsv" PUBLISHED="$DEFAULT_PUB build/lim.tsv"
 jcheck "a metric outside its declared limits fails verify, cited or not" manuscript/paper.typ \
   'any(.findings[]; .check == "metric-limit" and .key == "extra_r" and .expected == "[0,1]" and .actual == "1.4")'
 printf 'extra_r\t0.4\t-\tA ratio\t[0,x]\n' > lim_metrics.tsv
-run bin/cas-put -r -o build/lim.tsv -k lim -m text/tab-separated-values lim_metrics.tsv
+run $CASPUT -r -o build/lim.tsv -k lim -m text/tab-separated-values lim_metrics.tsv
 expect_fail "malformed limits are rejected when the manifest is built" "metric 'extra_r' has malformed limits: \[0,x\]" \
   make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/lim.tsv" PUBLISHED="$DEFAULT_PUB build/lim.tsv"
 run make manifest

@@ -726,6 +726,11 @@ too.
 
 What makes `make verify` fast:
 
+* **Rust engine (optional).** `make ENGINE=rust` runs the steps with the Rust
+  version of `cas-put`, which takes about 4 ms per cached step instead of 45.
+  It shares the store with the shell version, so switching rebuilds nothing.
+  Build it first with `cd rust && cargo build --release`; see
+  [rust/PORT.md](rust/PORT.md).
 * **Parallel steps.** `make` runs independent steps at once, with `JOBS`
   set to the number of CPUs (`make JOBS=1` runs one step at a time). The PDF,
   the HTML and verify's evaluation of the document (`build/facts.json`) are

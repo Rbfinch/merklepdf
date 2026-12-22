@@ -22,6 +22,7 @@
 #
 # Options: CLAIM_MARKS=on (tick after each #claim in the PDF/HTML; default off)
 #          JOBS=N (parallel steps; default: the number of CPUs)
+#          ENGINE=rust (run steps with the Rust program in rust/; default sh)
 
 SHELL := /bin/sh
 .SUFFIXES:
@@ -63,7 +64,24 @@ export PROV_DB := provenance.db
 export PROV_CAS := .cas
 
 DB     := $(PROV_DB)
+
+# What runs the steps: the shell script (sh, the default) or the Rust program
+# (rust; build it with `cd rust && cargo build --release`). Both write the same
+# records to the same store, so switching rebuilds nothing. PROV_RS is an
+# absolute path because the known-answer tests run make in a copy.
+ENGINE ?= sh
+PROV_RS ?= $(abspath rust/target/release/prov-pdf)
+export ENGINE PROV_RS
+ifeq ($(ENGINE),sh)
 CASPUT := bin/cas-put
+else ifeq ($(ENGINE),rust)
+ifeq ($(wildcard $(PROV_RS)),)
+$(error ENGINE=rust needs $(PROV_RS): run 'cd rust && cargo build --release', or set PROV_RS)
+endif
+CASPUT := $(PROV_RS) put
+else
+$(error ENGINE must be sh or rust, not '$(ENGINE)')
+endif
 TOOLS  := bin/cas-put bin/prov-lib.sh
 
 # Pinned toolchain (see toolchain.lock and `bin/toolchain install-commands`).
@@ -322,6 +340,7 @@ test:
 	sh tests/test_e2e.sh
 
 doctor:
+	@echo "  engine     $(ENGINE) ($(CASPUT))"
 	@for t in sh make sqlite3 jq gnuplot typst entr pdffonts b3sum sha256sum shasum; do \
 	  if command -v $$t >/dev/null 2>&1; then printf '  %-10s %s\n' $$t "$$(command -v $$t)"; \
 	  else printf '  %-10s MISSING\n' $$t; fi; done

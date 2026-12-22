@@ -1,9 +1,11 @@
 # Rust trial: results
 
 The trial asked whether Provenance can be ported to Rust with Typst linked as
-a library. This directory holds the code. It reads an existing project, never
-writes to its store, and is not used by the build. The shell version is still
-the real gate.
+a library. The trial's code reads an existing project and never writes to its
+store. The shell version is still the real gate.
+
+The port has since started: see [PORT.md](PORT.md). The results below are
+those of the trial.
 
 **Recommendation: go.** All five criteria were met, and the largest risk,
 different PDF bytes, has a known cause and a tested fix.
