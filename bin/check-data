@@ -20,7 +20,7 @@
 # date, RANGE is LO..HI, inclusive, and either side may be left empty
 # (0.. means at least 0). For text, the values listed are the only ones
 # allowed. The CSV header must list exactly the schema's columns, in order,
-# and no value may be empty.
+# every row must have as many fields as the header, and no value may be empty.
 #
 # Prints every problem with its CSV line (the first 20, then a count) and
 # exits 1, or prints a one-line summary and exits 0.
@@ -150,8 +150,14 @@ fi
     printf "SELECT '-', 'the dataset has ' || n || ' rows; the schema expects %s', '%s rows', n || ' rows' FROM (SELECT count(*) AS n FROM t) WHERE %s;\n" "$want" "$want" "$cond"
   }
   cat "$checks"
-} | sqlite3 -batch -bail :memory: > "$tmpd/problems" 2>"$tmpd/err" ||
+} | sqlite3 -batch -bail :memory: > "$tmpd/found" 2>"$tmpd/err" ||
   { cat "$tmpd/err" >&2; p_die "sqlite3 failed while checking $csv against $schema"; }
+# .import drops extra fields and fills missing ones, with only a warning:
+# "FILE:LINE: expected N columns but found M - ...". Such a row is a problem.
+tab=$(printf '\t')
+sed -n "s/^.*:\([0-9][0-9]*\): expected \([0-9][0-9]*\) columns but found \([0-9][0-9]*\) .*/\1${tab}has \3 fields; the header has \2${tab}\2 fields${tab}\3 fields/p" \
+  "$tmpd/err" > "$tmpd/problems"
+cat "$tmpd/found" >> "$tmpd/problems"
 
 n=$(grep -c . "$tmpd/problems" || true)
 if [ "$n" -gt 0 ]; then

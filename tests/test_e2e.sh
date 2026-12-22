@@ -575,6 +575,13 @@ expect_ok "a row-count range passes" bin/check-data range.schema data/sample_rea
 { cat data/sample_readings.schema; printf 'unique sensor day\n'; } > uniq.schema
 expect_fail "a unique key with duplicates fails" "lines 2, 3, 4: duplicate (sensor, day) = ('alpha', '1')" \
   bin/check-data uniq.schema data/sample_readings.csv
+# SQLite's import drops extra fields: "3,14" with a decimal comma would be read as 3.
+sed '3s/\.[0-9]*$/,14/' data/sample_readings.csv > uneven.csv
+expect_fail "a row with an extra field fails" "uneven.csv: line 3: has 4 fields; the header has 3" \
+  bin/check-data data/sample_readings.schema uneven.csv
+sed '3s/,[^,]*$//' data/sample_readings.csv > uneven.csv
+expect_fail "a row with a missing field fails" "uneven.csv: line 3: has 2 fields; the header has 3" \
+  bin/check-data data/sample_readings.schema uneven.csv
 sed 's/^day .*/day integer 1..x/' data/sample_readings.schema > badrange.schema
 expect_fail "a malformed schema is rejected" "malformed range '1..x'" bin/check-data badrange.schema data/sample_readings.csv
 run make all
