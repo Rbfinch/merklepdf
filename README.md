@@ -10,6 +10,7 @@ The pipeline is POSIX `sh`, a Makefile, `sqlite3`, `jq`, `gnuplot` and
 `typst`. There are no Python or Node toolchains and no daemons.
 
 [DESIGN.md](DESIGN.md) explains how it works, with a diagram.
+[ROADMAP.md](ROADMAP.md) lists the current limitations and what is planned.
 
 ```sh
 make doctor        # check tools, fonts and the store's hash algorithm

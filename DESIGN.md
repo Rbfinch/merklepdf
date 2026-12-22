@@ -187,6 +187,9 @@ ran. Identical bytes on another machine need the pinned toolchain.
 
 ## Limits
 
+These are the main ones. [ROADMAP.md](ROADMAP.md) has the full list, and the
+plan for addressing them.
+
 - **Undeclared inputs are not detected.** Steps are not sandboxed. A step that
   reads a file it does not declare will not rerun when that file changes.
 - **Steps are trusted to be deterministic.** A step whose output order varies,
