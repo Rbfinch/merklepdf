@@ -209,7 +209,11 @@ check() {
 
   font_dir=${FONT_DIR:-}
   if [ -z "$font_dir" ]; then
-    for d in "$tc"/fonts/dejavu*; do [ -f "$d/DejaVuSans.ttf" ] && { font_dir=$d; break; }; done
+    # The same folders, in the same order, as prov-pdf uses.
+    for d in "$tc"/fonts/dejavu* \
+      /usr/share/fonts/truetype/dejavu /usr/share/fonts/dejavu \
+      /usr/share/fonts/TTF /usr/share/fonts/truetype /usr/local/share/fonts \
+      /opt/homebrew/share/fonts /Library/Fonts; do [ -f "$d/DejaVuSans.ttf" ] && { font_dir=$d; break; }; done
   fi
   want=$(lockval DEJAVU_SANS_SHA256)
   if [ -n "$font_dir" ] && [ -f "$font_dir/DejaVuSans.ttf" ]; then

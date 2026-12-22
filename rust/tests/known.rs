@@ -1,6 +1,6 @@
-//! Compares `prov-pdf kat` with `bin/kat`: the report, the messages, the
-//! findings and the exit code, with either program building the copies. Needs
-//! a built project (`make verify`) and the shell version's tools:
+//! `prov-pdf kat`: the report, the messages, the findings and the exit code
+//! are the saved answers (see `common::Answers`), which `bin/kat` gave with
+//! `make`. Needs a built project (`prov-pdf verify`):
 //!
 //!     cargo test --release --test known -- --include-ignored
 
@@ -12,34 +12,24 @@ use serde_json::json;
 /// Exit code, messages, report and findings.
 type Outcome = (Option<i32>, String, String, String);
 
-fn run(copy: &Copy, rust: bool, runner: bool, args: &[&str]) -> Outcome {
+fn run(copy: &Copy, args: &[&str]) -> Outcome {
     let findings = "found/kat.tsv";
     for old in ["build/case.json", findings] {
         let _ = std::fs::remove_file(copy.path(old));
     }
-    let mut command = copy.command(if rust { PROGRAM } else { "bin/kat" });
-    if rust {
-        command.arg("kat");
-    }
-    if runner {
-        command.envs([
-            ("KAT_RUNNER", PROGRAM),
-            ("KAT_JOBS", "3"),
-            ("KAT_COPY", "manuscript\nno-such"),
-        ]);
-    }
-    let output = command
-        .args(["-o", "build/case.json"])
+    let output = copy
+        .command(PROGRAM)
+        .args(["kat", "-o", "build/case.json"])
         .args(args)
         .env("PROV_FINDINGS", "found")
         .output()
         .unwrap();
     let text = |file: &str| std::fs::read_to_string(copy.path(file)).unwrap_or_default();
     let messages = String::from_utf8(output.stderr).unwrap();
-    // The shell itself names an unknown option. Logs hold times and file names.
+    // Logs hold times and file names.
     let messages = messages
         .lines()
-        .filter(|line| !line.starts_with("  | ") && !line.starts_with("Illegal option"))
+        .filter(|line| !line.starts_with("  | "))
         .map(|line| format!("{line}\n"))
         .collect();
     (
@@ -50,33 +40,19 @@ fn run(copy: &Copy, rust: bool, runner: bool, args: &[&str]) -> Outcome {
     )
 }
 
-/// Both do the same, whatever builds the copies. Returns what that was.
+/// Compare with the saved answer. Returns what happened.
 #[track_caller]
 fn same(copy: &Copy, answers: &Answers, args: &[&str]) -> Outcome {
-    let runs = std::thread::scope(|scope| {
-        // Each version writes its own report, so they take turns; the two
-        // builders are compared through one of them.
-        let work = scope.spawn(|| {
-            [(false, false), (true, false), (true, true)]
-                .map(|(rust, runner)| run(copy, rust, runner, args))
-        });
-        work.join().unwrap()
-    });
-    let [shell, rust, runner] = runs;
-    assert_eq!(rust, shell, "Rust (left) and shell (right): {args:?}");
-    assert_eq!(
-        runner, shell,
-        "built by prov-pdf (left), shell (right): {args:?}"
-    );
+    let made = run(copy, args);
     let folder = copy.0.display().to_string();
-    let report: serde_json::Value = serde_json::from_str(&shell.2).unwrap_or_default();
+    let report: serde_json::Value = serde_json::from_str(&made.2).unwrap_or_default();
     answers.next(json!([
-        shell.0,
-        shell.1.replace(&folder, "FOLDER"),
+        made.0,
+        made.1.replace(&folder, "FOLDER"),
         report,
-        shell.3.replace(&folder, "FOLDER")
+        made.3.replace(&folder, "FOLDER")
     ]));
-    rust
+    made
 }
 
 #[test]
@@ -197,17 +173,15 @@ fn failures() {
         copy.path("data/moved.csv"),
     )
     .unwrap();
-    let output = |rust| {
-        let (code, messages, ..) = run(&copy, rust, false, &["kat/sample-data"]);
-        assert_eq!(code, Some(1));
-        messages
-    };
-    let messages = output(true);
-    assert!(
-        messages.contains("sample-data: dataset not found: /"),
-        "{messages}"
-    );
-    assert_eq!(messages, output(false));
+    let (code, messages, ..) = run(&copy, &["kat/sample-data"]);
+    assert_eq!(code, Some(1));
+    // It says so before anything runs: prov.toml names this file.
+    assert!(messages.contains("data/sample_readings.csv"), "{messages}");
+    std::fs::rename(
+        copy.path("data/moved.csv"),
+        copy.path("data/sample_readings.csv"),
+    )
+    .unwrap();
     std::fs::rename(copy.path("kat"), copy.path("moved")).unwrap();
     fails(&[], "no such known-answer test: kat/*");
 }

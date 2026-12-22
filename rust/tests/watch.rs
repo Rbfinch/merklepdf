@@ -1,7 +1,7 @@
 //! Tests of `prov-pdf watch`: after every save its findings must be those of
 //! `prov-pdf verify`, whatever was edited and however it was saved.
 //!
-//! They need a built project (`make verify`) and the pipeline's tools, so they
+//! They need a built project (`prov-pdf verify`) and the pipeline's tools, so they
 //! are ignored by default:
 //!
 //!     cargo test --release --test watch -- --include-ignored
@@ -195,7 +195,7 @@ const EDITS: &[Case] = &[
     ("no alt text", "figure-alt", |c| c.edit(PAPER, "alt: \"Box plots of all readings for sensors alpha, beta and gamma.\",", "")),
     ("unverified reference", "reference-unverified", extra),
     ("never cited", "reference-unused", |c| c.edit(PAPER, "reproducible computational work @sandve2013,", "reproducible computational work,")),
-    ("source not upstream", "method", |c| insert(c, "See #source(\"Makefile\").")),
+    ("source not upstream", "method", |c| insert(c, "See #source(\"toolchain.lock\").")),
     ("source not found", "compile", |c| insert(c, "See #source(\"nowhere.txt\").")),
     ("no lock", "lock", |c| c.remove(LOCK)),
     ("lock changed", "lock", |c| c.edit(LOCK, "metric\tmean\t", "metric\tmean\t9")),
@@ -375,7 +375,9 @@ fn stopping_during_a_step_does_no_harm() {
     session.until("build", |state| state["state"] == "building");
     std::thread::sleep(Duration::from_millis(500));
     let pid = session.watch.id().to_string();
-    session.copy.run("kill", &["-INT", &pid]);
+    // Like Ctrl-C, this ends the program at once. A program started in the
+    // background by a shell ignores the signal of Ctrl-C itself.
+    session.copy.run("kill", &["-TERM", &pid]);
     session.watch.wait().unwrap();
     let report = verify(&session.copy);
     assert_eq!(report["ok"], true, "{report:#}");

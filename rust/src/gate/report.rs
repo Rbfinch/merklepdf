@@ -48,7 +48,6 @@ pub const HINTS: &[(&str, &str)] = &[
     ("manifest", "fix the metrics table or published output named in the message, then run make"),
     ("build", "fix the build error; detail holds the end of the make output"),
     ("setup", "run make first"),
-    ("gate", "the two gates disagree: compare build/verify.json with build/verify.shell.json and report it"),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -127,56 +127,6 @@ pub struct Verdict {
     pub summary: Option<String>,
 }
 
-impl Verdict {
-    /// Compare with the shell version's report and exit code. Two gates that
-    /// disagree mean that one of them is wrong, so the paper then fails, with
-    /// a finding that says what differs.
-    pub fn compare(&mut self, shell: Result<(bool, String), String>, out: &mut dyn Write) {
-        let (difference, detail) = match shell {
-            Err(e) => (format!("could not run the shell gate: {e}"), String::new()),
-            Ok((ok, report)) => {
-                let ours = json::pretty(&self.report);
-                if ok == self.ok && report == ours {
-                    let _ = writeln!(out, "verify: the shell gate agrees");
-                    return;
-                }
-                let word = |ok| if ok { "passes" } else { "fails" };
-                let (rust, shell) = (word(self.ok), word(ok));
-                let line = ours.lines().zip(report.lines()).position(|(a, b)| a != b);
-                let line = line.unwrap_or(ours.lines().count().min(report.lines().count()));
-                let at = |text: &str| {
-                    text.lines()
-                        .nth(line)
-                        .unwrap_or("(nothing)")
-                        .trim()
-                        .to_string()
-                };
-                (
-                    format!(
-                        "the two gates disagree: the paper {rust} in Rust and {shell} in the shell version"
-                    ),
-                    format!(
-                        "first difference, line {}:\nRust:  {}\nshell: {}",
-                        line + 1,
-                        at(&ours),
-                        at(&report)
-                    ),
-                )
-            }
-        };
-        let finding = Finding::new("gate", "", difference).detail(&detail);
-        let _ = writeln!(out, "verify: FAIL: {}", finding.message);
-        for line in detail.lines() {
-            let _ = writeln!(out, "    {line}");
-        }
-        if let Some(findings) = self.report["findings"].as_array_mut() {
-            findings.push(report::fields(Severity::Error, &finding));
-        }
-        self.report["ok"] = false.into();
-        self.ok = false;
-    }
-}
-
 /// Where the document's facts come from.
 pub enum Facts {
     /// Evaluate the document now.

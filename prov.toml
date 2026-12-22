@@ -1,9 +1,6 @@
-# The pipeline of this project: datasets, analysis steps and the paper.
-#
-# `prov-pdf build` and `prov-pdf verify` read this file. `make` does not: it
-# reads the .mk files next to the scripts, which describe the same steps. Until
-# the .mk files are retired, change a step in both places (the Rust tests
-# compare them). See rust/PORT.md.
+# The pipeline of this project: datasets, analysis steps and the paper. This is
+# the only description of it. `prov-pdf build` and `prov-pdf verify` (or `make`
+# and `make verify`) read this file. rust/PORT.md describes every field.
 
 [paper]
 source = "manuscript/paper.typ"

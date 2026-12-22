@@ -1,11 +1,8 @@
-//! Compares `prov-pdf put` with `bin/cas-put`.
+//! `prov-pdf put`: everything it leaves behind.
 //!
-//! Each case runs under both versions in separate directories, and everything
-//! they leave behind must match. Then each version repeats the other's steps
-//! and must find them cached. The tests need the shell version's tools
-//! (sqlite3, b3sum, sha256sum), so most are ignored by default:
-//!
-//!     cargo test --release --test put -- --include-ignored
+//! Each case must give the saved answers (see `common::Answers`), which
+//! `bin/cas-put` gave: the messages, the exit codes and everything in the
+//! store except times. Then the same steps must all be found in the store.
 
 mod common;
 
@@ -20,16 +17,6 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 
 const RUST: &str = env!("CARGO_BIN_EXE_prov-pdf");
-
-fn shell() -> String {
-    concat!(env!("CARGO_MANIFEST_DIR"), "/../bin/cas-put").into()
-}
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Engine {
-    Shell,
-    Rust,
-}
 
 /// A scratch directory, removed at the end.
 struct Dir(PathBuf);
@@ -48,15 +35,10 @@ impl Dir {
         std::fs::write(path, text).unwrap();
     }
 
-    fn command(&self, engine: Engine, args: &[&str]) -> Command {
-        let mut command = match engine {
-            Engine::Shell => Command::new(shell()),
-            Engine::Rust => Command::new(RUST),
-        };
-        if engine == Engine::Rust {
-            command.arg("put");
-        }
+    fn command(&self, args: &[&str]) -> Command {
+        let mut command = Command::new(RUST);
         command
+            .arg("put")
             .args(args)
             .current_dir(&self.0)
             .env("PROV_FINDINGS", "findings");
@@ -66,8 +48,8 @@ impl Dir {
         command
     }
 
-    fn put(&self, engine: Engine, args: &[&str]) -> Output {
-        self.command(engine, args).output().unwrap()
+    fn put(&self, args: &[&str]) -> Output {
+        self.command(args).output().unwrap()
     }
 
     fn db(&self) -> Connection {
@@ -157,111 +139,58 @@ fn walk(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
-/// Leaves out what the shell itself adds: a line number before "not found",
-/// and "Killed" when a signal ended the command.
+/// Leaves out a line number: another version of `sh` may give none.
 fn same_words(line: &str) -> String {
-    let line = &line.replace("\tKilled\t", "\t\t");
     let mut words: Vec<&str> = line.split(' ').collect();
     words.retain(|w| {
         !w.strip_suffix(':')
             .is_some_and(|n| n.parse::<u32>().is_ok())
     });
-    words.join(" ").replace(&shell(), "cas-put")
+    words.join(" ")
 }
 
 fn stderr(output: &Output) -> String {
     let text = String::from_utf8_lossy(&output.stderr);
-    text.lines()
-        .filter(|line| *line != "Killed")
-        .map(same_words)
-        .collect::<Vec<_>>()
-        .join("\n")
+    text.lines().map(same_words).collect::<Vec<_>>().join("\n")
 }
 
-/// Run the same steps under both versions and compare all they leave behind.
-/// `expected` gives each step's exit code.
+/// Run some steps and compare all they leave behind with the saved answers.
+/// Each step comes with its exit code.
 fn same(name: &str, prepare: impl Fn(&Dir), steps: &[(&[&str], i32)]) {
-    let dirs = [Engine::Shell, Engine::Rust].map(|e| (e, Dir::new(&format!("{name}-{e:?}"))));
-    let mut messages = [Vec::new(), Vec::new()];
-    for (i, (engine, dir)) in dirs.iter().enumerate() {
-        prepare(dir);
-        for (args, code) in steps {
-            let output = dir.put(*engine, args);
-            assert_eq!(
-                output.status.code(),
-                Some(*code),
-                "{engine:?} {args:?}: {}",
-                stderr(&output)
-            );
-            // The usage texts differ in how they name the program.
-            messages[i].push(if *code == 2 {
-                String::new()
-            } else {
-                stderr(&output)
-            });
-        }
-    }
-    assert_eq!(
-        messages[1], messages[0],
-        "messages: Rust (left), shell (right)"
-    );
-    let [(_, shell), (_, rust)] = &dirs;
+    let dir = Dir::new(name);
     let answers = Answers::open(&format!("put/{name}"));
-    let folder = shell.0.display().to_string();
-    let lines = |texts: &[String]| -> Vec<Value> {
-        let texts = texts.iter().map(|text| text.replace(&folder, "FOLDER"));
-        texts
-            .map(|text| json!(text.lines().collect::<Vec<_>>()))
-            .collect()
-    };
-    answers.same("messages", lines(&messages[0]).into());
-    // Refused commands: there is nothing to compare. (The shell version may
-    // have created an empty store before it looked at the options.)
-    if !rust.0.join(".cas").exists() {
+    let folder = dir.0.display().to_string();
+    let mut messages: Vec<Value> = Vec::new();
+    prepare(&dir);
+    for (args, code) in steps {
+        let output = dir.put(args);
+        let said = stderr(&output);
+        assert_eq!(output.status.code(), Some(*code), "{args:?}: {said}");
+        // The usage text is not part of this.
+        let said = if *code == 2 { "" } else { said.as_str() };
+        let said = said.replace(&folder, "FOLDER");
+        messages.push(json!(said.lines().collect::<Vec<_>>()));
+    }
+    answers.same("messages", messages.into());
+    // Refused commands leave nothing.
+    if !dir.0.join(".cas").exists() {
         assert!(steps.iter().all(|(_, code)| *code != 0));
         return;
     }
-    let before = shell.contents();
-    let after = rust.contents();
+    let before = dir.contents();
     for (part, rows) in &before {
         answers.same(part, json!(rows));
     }
-    for (part, rows) in &before {
-        assert_eq!(&after[part], rows, "{part}: Rust (left), shell (right)");
-    }
-    // Swap: each version must reuse what the other one stored.
-    for (engine, dir) in [(Engine::Rust, shell), (Engine::Shell, rust)] {
-        for (args, _) in steps
-            .iter()
-            .filter(|(args, code)| *code == 0 && !args.contains(&"-r"))
-        {
-            let output = dir.put(engine, args);
-            let text = stderr(&output);
-            assert!(
-                output.status.success() && text.contains(" cached -> "),
-                "{engine:?} {args:?}: {text}"
-            );
+    for (args, code) in steps {
+        if *code == 0 && !args.contains(&"-r") {
+            let output = dir.put(args);
+            let said = stderr(&output);
+            assert!(said.contains(" cached -> "), "{args:?}: {said}");
         }
     }
-    for part in [
-        "artifacts",
-        "executions",
-        "edges",
-        "params",
-        "refs",
-        "objects",
-        "links",
-    ] {
-        assert_eq!(
-            shell.contents()[part],
-            before[part],
-            "{part} changed when repeated"
-        );
-        assert_eq!(
-            rust.contents()[part],
-            before[part],
-            "{part} changed when repeated"
-        );
+    let after = dir.contents();
+    for (part, rows) in before.iter().filter(|(part, _)| *part != "findings") {
+        assert_eq!(&after[part], rows, "{part} changed when repeated");
     }
 }
 
@@ -271,13 +200,6 @@ fn data(dir: &Dir) {
 }
 
 #[test]
-fn schema_is_the_shell_versions_schema() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../schema/init.sql");
-    assert_eq!(std::fs::read_to_string(path).unwrap(), SCHEMA);
-}
-
-#[test]
-#[ignore = "needs the shell version's tools"]
 fn datasets_and_plain_steps() {
     let register: &[&str] = &[
         "-r",
@@ -366,7 +288,6 @@ fn datasets_and_plain_steps() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn placeholders_and_several_outputs() {
     let two = "test \"${1##*.}\" = svg && printf one > \"$1\"; printf two > \"$2\"; echo to-stderr";
     same(
@@ -440,7 +361,6 @@ fn placeholders_and_several_outputs() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn parameters_and_odd_names() {
     let prepare = |dir: &Dir| {
         for (name, text) in [
@@ -548,7 +468,6 @@ fn parameters_and_odd_names() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn failures() {
     let noisy = "i=0; while [ $i -lt 30 ]; do echo \"line $i\ttab\" >&2; i=$((i+1)); done; exit 3";
     same(
@@ -596,7 +515,6 @@ fn failures() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn wrong_usage() {
     same(
         "usage",
@@ -618,7 +536,6 @@ fn wrong_usage() {
 /// A store that the scripts made still works: nothing runs again, and nothing
 /// that is recorded changes. Also when it is from an earlier version.
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn a_store_made_by_the_scripts() {
     let register: &[&str] = &["-r", "-o", "d.csv", "-k", "d", "-m", "text/csv", "data.csv"];
     let copy: &[&str] = &[
@@ -631,28 +548,6 @@ fn a_store_made_by_the_scripts() {
     ];
     for hash in ["blake3", "sha256"] {
         let answers = Answers::open(&format!("store/{hash}"));
-        if Answers::recording() {
-            let dir = Dir::new(&format!("old-{hash}"));
-            data(&dir);
-            for args in [register, copy, two] {
-                let mut command = dir.command(Engine::Shell, args);
-                assert!(command.env("PROV_HASH", hash).status().unwrap().success());
-            }
-            let mut files = serde_json::Map::new();
-            for file in walk(&dir.0.join(".cas")) {
-                let name = file.strip_prefix(&dir.0).unwrap().to_str().unwrap();
-                let text = std::fs::read_to_string(&file).unwrap();
-                files.insert(name.into(), text.into());
-            }
-            answers.same("files", files.into());
-            let dump = Command::new("sqlite3")
-                .args(["provenance.db", ".dump"])
-                .current_dir(&dir.0)
-                .output();
-            let dump = String::from_utf8(dump.unwrap().stdout).unwrap();
-            answers.same("database", dump.lines().collect::<Vec<_>>().into());
-            continue;
-        }
         for version in ["5", "4", "3", "2"] {
             let dir = Dir::new(&format!("old-{hash}-{version}"));
             data(&dir);
@@ -669,7 +564,7 @@ fn a_store_made_by_the_scripts() {
             let before = dir.contents();
             let parts = ["artifacts", "executions", "edges", "params", "refs", "meta"];
             for args in [register, copy, two] {
-                let output = dir.put(Engine::Rust, args);
+                let output = dir.put(args);
                 let said = stderr(&output);
                 let as_expected =
                     output.status.success() && (args[0] == "-r" || said.contains(" cached -> "));
@@ -686,7 +581,6 @@ fn a_store_made_by_the_scripts() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn sha256_store() {
     let prepare = |dir: &Dir| {
         data(dir);
@@ -749,7 +643,6 @@ fn make_older(dir: &Dir, version: &str) {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn older_stores_are_updated() {
     for version in ["2", "3", "4"] {
         same(
@@ -769,109 +662,92 @@ fn older_stores_are_updated() {
 
 /// Data that a step read before it was registered still counts as data.
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn a_source_registered_later_is_a_dataset() {
     let register: &[&str] = &["-r", "-o", "d.csv", "-k", "d", "-m", "text/csv", "data.csv"];
     let step: &[&str] = &[
         "-o", "a", "-s", "t:a", "-i", "data.csv", "--", "wc", "data.csv",
     ];
     same("late", data, &[(step, 0), (register, 0), (step, 0)]);
-    for engine in [Engine::Shell, Engine::Rust] {
-        let dir = Dir::new(&format!("late-{engine:?}"));
-        data(&dir);
-        // A result stays a result, also when it is registered.
-        let result = ["-r", "-o", "again", "a"];
-        for args in [step, register, &result] {
-            assert!(dir.put(engine, args).status.success());
-        }
-        let db = dir.db();
-        let one = |sql: &str| db.query_row(sql, [], |r| r.get::<_, String>(0)).unwrap();
-        let of = |name: &str| {
-            let from = "FROM artifacts a JOIN refs r ON r.hash = a.hash";
-            one(&format!(
-                "SELECT kind || ' ' || media_type {from} WHERE name = '{name}'"
-            ))
-        };
-        assert_eq!(of("d.csv"), "dataset text/csv");
-        assert_eq!(of("a"), "derived application/octet-stream");
-        let roots = "SELECT count(*) || '' FROM v_roots v JOIN refs r ON r.hash = v.hash
-                     WHERE r.name = 'a'";
-        assert_eq!(one(roots), "1");
+    let dir = Dir::new("late-kinds");
+    data(&dir);
+    // A result stays a result, also when it is registered.
+    let result = ["-r", "-o", "again", "a"];
+    for args in [step, register, &result] {
+        assert!(dir.put(args).status.success());
     }
+    let db = dir.db();
+    let one = |sql: &str| db.query_row(sql, [], |r| r.get::<_, String>(0)).unwrap();
+    let of = |name: &str| {
+        let from = "FROM artifacts a JOIN refs r ON r.hash = a.hash";
+        one(&format!(
+            "SELECT kind || ' ' || media_type {from} WHERE name = '{name}'"
+        ))
+    };
+    assert_eq!(of("d.csv"), "dataset text/csv");
+    assert_eq!(of("a"), "derived application/octet-stream");
+    let roots = "SELECT count(*) || '' FROM v_roots v JOIN refs r ON r.hash = v.hash
+                 WHERE r.name = 'a'";
+    assert_eq!(one(roots), "1");
 }
 
 /// A step whose output is its input makes a loop in the lineage. Following it
 /// must end, also in a store from before that was so.
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn a_loop_in_the_lineage_ends() {
     let view = |dir: &Dir| -> String {
         let query = "SELECT sql FROM sqlite_master WHERE name = 'v_lineage'";
         dir.db().query_row(query, [], |r| r.get(0)).unwrap()
     };
-    for engine in [Engine::Shell, Engine::Rust] {
-        for old in [false, true] {
-            let dir = Dir::new(&format!("loop-{engine:?}-{old}"));
-            data(&dir);
-            if old {
-                older_store(&dir, "4");
-            }
-            let register = ["-r", "-o", "d.csv", "-k", "d", "data.csv"];
-            assert!(dir.put(engine, &register).status.success());
-            let copy = ["-o", "same", "-s", "t:same", "-I", "d.csv", "--", "cat"];
-            assert!(dir.put(engine, &copy).status.success());
-            let new = Connection::open_in_memory().unwrap();
-            new.execute_batch(SCHEMA).unwrap();
-            let query = "SELECT sql FROM sqlite_master WHERE name = 'v_lineage'";
-            let expected: String = new.query_row(query, [], |r| r.get(0)).unwrap();
-            assert_eq!(view(&dir), expected);
-            // Without the fix this would not return.
-            let query = "SELECT count(*) FROM v_roots v JOIN refs r ON r.hash = v.hash
-                         WHERE r.name = 'same' AND v.root = v.hash";
-            let roots: i64 = dir.db().query_row(query, [], |r| r.get(0)).unwrap();
-            assert_eq!(roots, 1);
-            let query = "SELECT count(*) FROM v_upstream_exec";
-            let steps: i64 = dir.db().query_row(query, [], |r| r.get(0)).unwrap();
-            assert_eq!(steps, 1);
-        }
-    }
-}
-
-#[test]
-#[ignore = "needs the shell version's tools"]
-fn a_lost_object_is_made_again() {
-    for engine in [Engine::Shell, Engine::Rust] {
-        let dir = Dir::new(&format!("lost-{engine:?}"));
+    for old in [false, true] {
+        let dir = Dir::new(&format!("loop-{old}"));
         data(&dir);
-        let step = [
-            "-o", "a", "-s", "t:a", "-I", "data.csv", "--", "tr", "x", "z",
-        ];
-        assert!(dir.put(engine, &step).status.success());
-        std::fs::remove_file(dir.0.join("a").canonicalize().unwrap()).unwrap();
-        for other in [Engine::Rust, Engine::Shell] {
-            assert!(dir.put(other, &step).status.success());
-            assert_eq!(
-                std::fs::read_to_string(dir.0.join("a")).unwrap(),
-                "z,y\n1,2\n"
-            );
+        if old {
+            older_store(&dir, "4");
         }
+        let register = ["-r", "-o", "d.csv", "-k", "d", "data.csv"];
+        assert!(dir.put(&register).status.success());
+        let copy = ["-o", "same", "-s", "t:same", "-I", "d.csv", "--", "cat"];
+        assert!(dir.put(&copy).status.success());
+        let new = Connection::open_in_memory().unwrap();
+        new.execute_batch(SCHEMA).unwrap();
+        let query = "SELECT sql FROM sqlite_master WHERE name = 'v_lineage'";
+        let expected: String = new.query_row(query, [], |r| r.get(0)).unwrap();
+        assert_eq!(view(&dir), expected);
+        // Without the fix this would not return.
+        let query = "SELECT count(*) FROM v_roots v JOIN refs r ON r.hash = v.hash
+                     WHERE r.name = 'same' AND v.root = v.hash";
+        let roots: i64 = dir.db().query_row(query, [], |r| r.get(0)).unwrap();
+        assert_eq!(roots, 1);
+        let query = "SELECT count(*) FROM v_upstream_exec";
+        let steps: i64 = dir.db().query_row(query, [], |r| r.get(0)).unwrap();
+        assert_eq!(steps, 1);
     }
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
-fn many_writers_of_both_kinds() {
+fn a_lost_object_is_made_again() {
+    let dir = Dir::new("lost");
+    data(&dir);
+    let step = [
+        "-o", "a", "-s", "t:a", "-I", "data.csv", "--", "tr", "x", "z",
+    ];
+    assert!(dir.put(&step).status.success());
+    std::fs::remove_file(dir.0.join("a").canonicalize().unwrap()).unwrap();
+    assert!(dir.put(&step).status.success());
+    assert_eq!(
+        std::fs::read_to_string(dir.0.join("a")).unwrap(),
+        "z,y\n1,2\n"
+    );
+}
+
+#[test]
+fn many_writers() {
     const PROCESSES: usize = 16;
     let dir = Dir::new("load");
     data(&dir);
     // The store does not exist yet: creating it is part of the race.
     let workers: Vec<_> = (0..PROCESSES)
         .map(|worker| {
-            let engine = if worker % 2 == 0 {
-                Engine::Shell
-            } else {
-                Engine::Rust
-            };
             let commands: Vec<Command> = (0..6)
                 .map(|step| {
                     // Three steps of its own, three that every worker runs.
@@ -882,18 +758,15 @@ fn many_writers_of_both_kinds() {
                     };
                     let out = format!("build/{id}");
                     let name = format!("t:{id}");
-                    dir.command(
-                        engine,
-                        &[
-                            "-o", &out, "-s", &name, "-i", "data.csv", "--", "printf", &id,
-                        ],
-                    )
+                    dir.command(&[
+                        "-o", &out, "-s", &name, "-i", "data.csv", "--", "printf", &id,
+                    ])
                 })
                 .collect();
             std::thread::spawn(move || {
                 for mut command in commands {
                     let output = command.output().unwrap();
-                    assert!(output.status.success(), "{engine:?}: {}", stderr(&output));
+                    assert!(output.status.success(), "{}", stderr(&output));
                 }
             })
         })
@@ -923,8 +796,7 @@ fn many_writers_of_both_kinds() {
     assert_eq!(objects, 2 * (PROCESSES * 3 + 3) + 1);
 }
 
-// The Rust version alone: weak spots of the shell version that it fixes, and
-// how it starts programs.
+// Weak spots of the script that this program fixes, and how it starts programs.
 
 #[test]
 fn a_changing_input_is_recorded_as_stored() {
@@ -954,20 +826,14 @@ fn a_changing_input_is_recorded_as_stored() {
 fn a_run_and_its_refs_are_recorded_together() {
     let dir = Dir::new("atomic");
     data(&dir);
-    assert!(
-        dir.put(Engine::Rust, &["-r", "-o", "d", "data.csv"])
-            .status
-            .success()
-    );
+    assert!(dir.put(&["-r", "-o", "d", "data.csv"]).status.success());
     dir.db()
         .execute_batch(
             "CREATE TRIGGER t BEFORE INSERT ON refs BEGIN SELECT RAISE(ABORT, 'no'); END",
         )
         .unwrap();
     assert_eq!(
-        dir.put(Engine::Rust, &["-o", "a", "-s", "t:a", "true"])
-            .status
-            .code(),
+        dir.put(&["-o", "a", "-s", "t:a", "true"]).status.code(),
         Some(1)
     );
     let runs: i64 = dir
@@ -983,15 +849,12 @@ fn links_work_for_absolute_paths() {
     data(&dir);
     let out = dir.0.join("abs/out.csv");
     assert!(
-        dir.put(
-            Engine::Rust,
-            &["-r", "-o", out.to_str().unwrap(), "data.csv"]
-        )
-        .status
-        .success()
+        dir.put(&["-r", "-o", out.to_str().unwrap(), "data.csv"])
+            .status
+            .success()
     );
     assert_eq!(std::fs::read_to_string(&out).unwrap(), "x,y\n1,2\n");
-    let mut command = dir.command(Engine::Rust, &["-r", "-o", "sub/out.csv", "data.csv"]);
+    let mut command = dir.command(&["-r", "-o", "sub/out.csv", "data.csv"]);
     assert!(
         command
             .env("PROV_CAS", dir.0.join("elsewhere"))
@@ -1002,7 +865,7 @@ fn links_work_for_absolute_paths() {
     let link = std::fs::read_link(dir.0.join("sub/out.csv")).unwrap();
     assert!(link.starts_with(dir.0.join("elsewhere")) && link.is_file());
     assert!(
-        dir.put(Engine::Rust, &["-r", "-o", "sub/../up.csv", "data.csv"])
+        dir.put(&["-r", "-o", "sub/../up.csv", "data.csv"])
             .status
             .success()
     );
@@ -1019,7 +882,7 @@ fn an_older_store_is_updated_once() {
     let children: Vec<_> = (0..12)
         .map(|n| {
             let out = format!("o{n}");
-            let mut command = dir.command(Engine::Rust, &["-r", "-o", &out, "data.csv"]);
+            let mut command = dir.command(&["-r", "-o", &out, "data.csv"]);
             command
                 .stderr(std::process::Stdio::piped())
                 .spawn()
@@ -1047,7 +910,7 @@ fn a_dot_in_the_path_or_a_leading_dash_does_no_harm() {
         "cat",
         "./-dash",
     ];
-    assert!(dir.put(Engine::Rust, &step).status.success());
+    assert!(dir.put(&step).status.success());
     assert_eq!(std::fs::read_to_string(dir.0.join("dot/a")).unwrap(), "6");
 }
 
@@ -1055,10 +918,7 @@ fn a_dot_in_the_path_or_a_leading_dash_does_no_harm() {
 fn ambiguous_input_names_are_refused() {
     let dir = Dir::new("names");
     dir.write("a\tb", "1");
-    let output = dir.put(
-        Engine::Rust,
-        &["-o", "a", "-s", "t:a", "-i", "a\tb", "true"],
-    );
+    let output = dir.put(&["-o", "a", "-s", "t:a", "-i", "a\tb", "true"]);
     assert_eq!(output.status.code(), Some(1));
     assert!(stderr(&output).contains("a tab or a newline"));
 }
@@ -1068,11 +928,11 @@ fn a_script_without_a_first_line_runs_as_in_a_shell() {
     let dir = Dir::new("script");
     dir.write("script", "echo \"ran $1\"\n");
     let path = dir.0.join("script");
-    let not_executable = dir.put(Engine::Rust, &["-o", "a", "-s", "t:a", "./script", "x"]);
+    let not_executable = dir.put(&["-o", "a", "-s", "t:a", "./script", "x"]);
     assert_eq!(not_executable.status.code(), Some(126));
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
     assert!(
-        dir.put(Engine::Rust, &["-o", "a", "-s", "t:a", "./script", "x"])
+        dir.put(&["-o", "a", "-s", "t:a", "./script", "x"])
             .status
             .success()
     );

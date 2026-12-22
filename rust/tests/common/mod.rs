@@ -92,6 +92,16 @@ fn difference(got: &Value, saved: &Value, place: &str) -> Option<String> {
                 "at {place}/, first (got, saved): {lines:#?}\ngot:\n{a}\nsaved:\n{b}"
             ))
         }
+        (Value::Object(a), Value::Object(b)) => {
+            let more: Vec<_> = a.keys().filter(|key| !b.contains_key(*key)).collect();
+            let less: Vec<_> = b.keys().filter(|key| !a.contains_key(*key)).collect();
+            Some(format!("at {place}/, more: {more:?}, less: {less:?}"))
+        }
+        (Value::Array(a), Value::Array(b)) if a.len() > 4 => {
+            let more: Vec<_> = a.iter().filter(|item| !b.contains(item)).collect();
+            let less: Vec<_> = b.iter().filter(|item| !a.contains(item)).collect();
+            Some(format!("at {place}/, more: {more:#?}, less: {less:#?}"))
+        }
         _ => (got != saved).then(|| format!("at {place}/\n  got: {got}\nsaved: {saved}")),
     }
 }
@@ -122,6 +132,13 @@ impl Drop for Answers {
     }
 }
 
+/// The file or folder itself, where the project has a link. A copy of the link
+/// would let a test change the project.
+pub fn real(path: &Path) -> PathBuf {
+    let real = path.canonicalize();
+    real.unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
 /// A disposable copy of the built project.
 pub struct Copy(pub PathBuf);
 
@@ -129,16 +146,18 @@ impl Copy {
     pub fn new(name: &str) -> Self {
         let source = project();
         let built = source.join("build/facts.json").is_file();
-        assert!(built, "run `make verify` first");
+        assert!(built, "run `prov-pdf verify` first");
         let name = name.replace([' ', '/'], "-");
         let copy = std::env::temp_dir().join(format!("prov-copy-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&copy).unwrap();
         let items = "bin manuscript build data queries plots schema kat Makefile toolchain.lock \
                      prov.toml .cas provenance.db";
         let mut command = Command::new("cp");
-        command
-            .arg("-a")
-            .args(items.split_whitespace().map(|item| source.join(item)));
+        command.arg("-a").args(
+            items
+                .split_whitespace()
+                .map(|item| real(&source.join(item))),
+        );
         assert!(
             command.arg(&copy).status().unwrap().success(),
             "could not copy the project"

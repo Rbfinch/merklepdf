@@ -1,14 +1,12 @@
-//! Compares `prov-pdf check-data` with `bin/check-data`: the messages, the
-//! findings and the exit code. Needs the shell version's tools:
-//!
-//!     cargo test --release --test contract -- --include-ignored
+//! `prov-pdf check-data`: the messages, the findings and the exit code are
+//! the saved answers (see `common::Answers`), which `bin/check-data` gave.
 
 mod common;
 
 use std::path::PathBuf;
 use std::process::Command;
 
-use common::{Answers, PROGRAM, project};
+use common::{Answers, PROGRAM};
 use serde_json::json;
 
 /// A folder for one test, which is removed with it.
@@ -21,18 +19,13 @@ impl Folder {
         Self(dir, Answers::open(&format!("contract/{name}")))
     }
 
-    /// Run one version. Returns the exit code, the messages and the findings.
-    fn run(&self, rust: bool, args: &[&str]) -> (Option<i32>, String, String) {
-        let mut command = if rust {
-            let mut command = Command::new(PROGRAM);
-            command.arg("check-data");
-            command
-        } else {
-            Command::new(project().join("bin/check-data"))
-        };
+    /// Returns the exit code, the messages and the findings.
+    fn run(&self, args: &[&str]) -> (Option<i32>, String, String) {
+        let mut command = Command::new(PROGRAM);
         let found = self.0.join("found/check-data.tsv");
         let _ = std::fs::remove_file(&found);
         let output = command
+            .arg("check-data")
             .args(args)
             .current_dir(&self.0)
             .envs([("LC_ALL", "C"), ("PROV_FINDINGS", "found")])
@@ -45,8 +38,8 @@ impl Folder {
         )
     }
 
-    /// Both versions do the same with a dataset. Returns the exit code and
-    /// the messages.
+    /// Compare what happens to a dataset with the saved answer. Returns the
+    /// exit code and the messages.
     #[track_caller]
     fn same(&self, schema: &str, csv: &[u8]) -> (i32, String) {
         std::fs::write(self.0.join("d.schema"), schema).unwrap();
@@ -56,9 +49,8 @@ impl Folder {
 
     #[track_caller]
     fn same_args(&self, args: &[&str]) -> (i32, String) {
-        let (mut shell, mut rust) = (self.run(false, args), self.run(true, args));
-        let said = rust.1.clone();
-        // What SQLite itself says is worded differently.
+        let (code, said, found) = self.run(args);
+        // What SQLite itself says depends on its version.
         let own = |text: &str| -> String {
             let lines = text.lines().filter(|l| l.starts_with("check-data:"));
             lines
@@ -72,27 +64,14 @@ impl Folder {
             Some((start, _)) => start.to_string(),
             None => text.to_string(),
         };
-        (shell.1, rust.1) = (own(&shell.1), own(&rust.1));
-        (shell.2, rust.2) = (cut(&shell.2), cut(&rust.2));
-        let shown = |file: &str| {
-            String::from_utf8_lossy(&std::fs::read(self.0.join(file)).unwrap_or_default())
-                .into_owned()
-        };
-        assert_eq!(
-            rust,
-            shell,
-            "Rust (left) and shell (right) differ for {:?}\n{:?}",
-            shown("d.schema"),
-            shown("d.csv")
-        );
         // The many generated files leave the findings to the other tests.
         let brief = self.0.to_string_lossy().contains("generated");
         self.1.next(if brief {
-            json!([shell.0, shell.1])
+            json!([code, own(&said)])
         } else {
-            json!(shell)
+            json!([code, own(&said), cut(&found)])
         });
-        (rust.0.unwrap(), said)
+        (code.unwrap(), said)
     }
 }
 
@@ -107,7 +86,6 @@ const GOOD: &str = "s,n,r,d\na,1,1.5,2024-01-31\nb,-2,-.5e1,2023-12-01\n";
 const COLUMNS: &str = "s text\nn integer\nr real\nd date\n";
 
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn rules() {
     let folder = Folder::new("rules");
     for rule in [
@@ -260,7 +238,6 @@ fn rules() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn many_problems_and_missing_files() {
     let folder = Folder::new("many");
     for bad in [19, 20, 21, 99, 100, 101, 130] {
@@ -294,7 +271,6 @@ fn many_problems_and_missing_files() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn odd_files() {
     let folder = Folder::new("odd");
     let two = "a integer\nb text x y\n";
@@ -367,7 +343,6 @@ fn odd_files() {
 
 /// Small files made of the characters that matter to a CSV reader.
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn generated_files() {
     const PARTS: [&str; 14] = [
         ",", ",", ",", "\n", "\n", "\r\n", "\"", "\"", "\"\"", "1", "-2.5", " ", "x", "\r",

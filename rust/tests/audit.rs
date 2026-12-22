@@ -1,6 +1,6 @@
 //! Tests `bin/audit`, the independent verifier: it accepts what either version
 //! wrote, and names each thing that was changed afterwards. Needs a built
-//! project (`make verify`) and sqlite3, awk and the hash tools:
+//! project (`prov-pdf verify`) and sqlite3, awk and the hash tools:
 //!
 //!     cargo test --release --test audit -- --include-ignored
 
@@ -474,142 +474,126 @@ fn it_only_reads() {
     }
 }
 
-/// One script for both versions of the program and both kinds of hash.
+/// Both kinds of hash, for a project and its crate.
 #[test]
 #[ignore = "needs a built project"]
-fn both_versions_and_hashes() {
+fn both_hashes() {
     std::thread::scope(|scope| {
-        for (name, build, pack) in [
-            ("sh", &["make", "all"][..], &["make", "crate"][..]),
-            (
-                "rs",
-                &[PROGRAM, "build"][..],
-                &[PROGRAM, "crate", "dist/crate"][..],
-            ),
-        ] {
-            for hash in ["blake3", "sha256"] {
-                scope.spawn(move || {
-                    let copy = Copy::new(&format!("audit-{name}-{hash}"));
-                    for old in ["build", ".cas"] {
-                        std::fs::remove_dir_all(copy.path(old)).unwrap();
-                    }
-                    copy.remove("provenance.db");
-                    for words in [build, pack] {
-                        let mut command = copy.command(words[0]);
-                        let output = command.args(&words[1..]).env("PROV_HASH", hash).output();
-                        let output = output.unwrap();
-                        let said = String::from_utf8_lossy(&output.stderr);
-                        assert!(output.status.success(), "{name} {hash}: {said}");
-                    }
-                    let to = copy.path("dist/crate");
-                    for folder in [&copy.0, &to] {
-                        let output = Command::new(project().join("bin/audit"))
-                            .arg(folder)
-                            .output()
-                            .unwrap();
-                        let said = String::from_utf8_lossy(&output.stdout);
-                        assert!(output.status.success(), "{name} {hash}: {said}");
-                    }
-                });
-            }
+        for hash in ["blake3", "sha256"] {
+            scope.spawn(move || {
+                let copy = Copy::new(&format!("audit-{hash}"));
+                for old in ["build", ".cas"] {
+                    std::fs::remove_dir_all(copy.path(old)).unwrap();
+                }
+                copy.remove("provenance.db");
+                let mut command = copy.command(PROGRAM);
+                let output = command.args(["crate"]).env("PROV_HASH", hash).output();
+                let output = output.unwrap();
+                let said = String::from_utf8_lossy(&output.stderr);
+                assert!(output.status.success(), "{hash}: {said}");
+                for folder in [&copy.0, &copy.path("dist/crate")] {
+                    let output = Command::new(project().join("bin/audit"))
+                        .arg(folder)
+                        .output()
+                        .unwrap();
+                    let said = String::from_utf8_lossy(&output.stdout);
+                    assert!(output.status.success(), "{hash}: {said}");
+                }
+            });
         }
     });
 }
 
-/// Steps with unusual names, arguments and shapes, made by either version.
+/// Steps with unusual names, arguments and shapes.
 #[test]
 #[ignore = "needs a built project"]
 fn unusual_steps() {
-    for shell in [true, false] {
-        let copy = Copy::new(&format!("audit-unusual-{shell}"));
-        let put = |args: &[&str]| {
-            let mut command = copy.command(if shell { "bin/cas-put" } else { PROGRAM });
-            if !shell {
-                command.arg("put");
-            }
-            let output = command.args(args).output().unwrap();
-            let said = String::from_utf8_lossy(&output.stderr);
-            assert!(output.status.success(), "{args:?}: {said}");
-        };
-        copy.write("odd/it's a \"file\".txt", "one\n");
-        copy.write("odd/tail", "no newline");
-        // A copy of its input, spaces, quotes, newlines, several outputs, an
-        // argument that looks like another field, and a setting without '='.
-        put(&[
+    let copy = Copy::new("audit-unusual");
+    let put = |args: &[&str]| {
+        let mut command = copy.command(PROGRAM);
+        command.arg("put");
+        let output = command.args(args).output().unwrap();
+        let said = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{args:?}: {said}");
+    };
+    copy.write("odd/it's a \"file\".txt", "one\n");
+    copy.write("odd/tail", "no newline");
+    // A copy of its input, spaces, quotes, newlines, several outputs, an
+    // argument that looks like another field, and a setting without '='.
+    put(&[
+        "-o",
+        "build/same",
+        "-s",
+        "odd:same",
+        "-i",
+        "odd/it's a \"file\".txt",
+        "--",
+        "cat",
+        "odd/it's a \"file\".txt",
+    ]);
+    put(&[
+        "-o",
+        "build/a b",
+        "-o",
+        "build/c'd",
+        "-s",
+        "odd:two",
+        "-i",
+        "build/same",
+        "-i",
+        "odd/tail",
+        "-p",
+        "z=1",
+        "-p",
+        "a=x = y",
+        "-p",
+        "lines=1\n2",
+        "--",
+        "/bin/sh",
+        "-c",
+        "echo \"$1\" > {out1}\necho '\nin=x' > {out2}",
+        "in=no\narg=no",
+        "",
+        "param=a  b ",
+    ]);
+    // Give the papers these inputs, as a project with such steps would have.
+    let sql = "SELECT group_concat(name, '|') FROM (SELECT name FROM refs WHERE name IN ('build/a b', 'build/c''d') ORDER BY 1)";
+    assert_eq!(copy.sql_text(sql), "build/a b|build/c'd");
+    let paper = ["pdf", "html"];
+    for kind in paper {
+        let out = format!("build/paper.{kind}");
+        let old = copy.sql_text(&format!(
+            "SELECT lower(hex(hash)) FROM refs WHERE name = '{out}'"
+        ));
+        let object = format!(".cas/objects/{}/{old}", &old[..2]);
+        let query = format!(
+            "SELECT group_concat(label, '|') FROM (SELECT e.label FROM edges e JOIN refs r ON r.action_hash = e.dst
+             WHERE r.name = '{out}' AND e.kind = 'in' ORDER BY e.ord)");
+        let inputs = copy.sql_text(&query);
+        let step = format!("odd:{kind}");
+        let mut args = vec![
             "-o",
-            "build/same",
+            &out,
             "-s",
-            "odd:same",
+            &step,
             "-i",
-            "odd/it's a \"file\".txt",
-            "--",
-            "cat",
-            "odd/it's a \"file\".txt",
-        ]);
-        put(&[
-            "-o",
             "build/a b",
-            "-o",
+            "-i",
             "build/c'd",
-            "-s",
-            "odd:two",
-            "-i",
-            "build/same",
-            "-i",
-            "odd/tail",
-            "-p",
-            "z=1",
-            "-p",
-            "a=x = y",
-            "-p",
-            "lines=1\n2",
-            "--",
-            "/bin/sh",
-            "-c",
-            "echo \"$1\" > {out1}\necho '\nin=x' > {out2}",
-            "in=no\narg=no",
-            "",
-            "param=a  b ",
-        ]);
-        // Give the papers these inputs, as a project with such steps would have.
-        let sql = "SELECT group_concat(name, '|') FROM (SELECT name FROM refs WHERE name IN ('build/a b', 'build/c''d') ORDER BY 1)";
-        assert_eq!(copy.sql_text(sql), "build/a b|build/c'd");
-        let paper = ["pdf", "html"];
-        for kind in paper {
-            let out = format!("build/paper.{kind}");
-            let old = copy.sql_text(&format!(
-                "SELECT lower(hex(hash)) FROM refs WHERE name = '{out}'"
-            ));
-            let object = format!(".cas/objects/{}/{old}", &old[..2]);
-            let query = format!(
-                "SELECT group_concat(label, '|') FROM (SELECT e.label FROM edges e JOIN refs r ON r.action_hash = e.dst
-                 WHERE r.name = '{out}' AND e.kind = 'in' ORDER BY e.ord)");
-            let inputs = copy.sql_text(&query);
-            let step = format!("odd:{kind}");
-            let mut args = vec![
-                "-o",
-                &out,
-                "-s",
-                &step,
-                "-i",
-                "build/a b",
-                "-i",
-                "build/c'd",
-            ];
-            for input in inputs.split('|') {
-                args.extend(["-i", input]);
-            }
-            args.extend(["--", "cat", &object]);
-            put(&args);
+        ];
+        for input in inputs.split('|') {
+            args.extend(["-i", input]);
         }
-        let place = Place {
-            files: copy,
-            is_crate: false,
-        };
-        place.agrees();
-        let (_, _, said) = place.audit();
-        assert!(said.contains(" 10 steps"), "{said}");
+        args.extend(["--", "cat", &object]);
+        put(&args);
     }
+    let place = Place {
+        files: copy,
+        is_crate: false,
+    };
+    place.agrees();
+    let (_, _, said) = place.audit();
+    assert!(said.contains(" 10 steps"), "{said}");
 }
 
 /// A forger who also makes every hash again is not found: that takes a

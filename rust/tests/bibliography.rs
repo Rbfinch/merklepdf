@@ -1,7 +1,6 @@
-//! Compares `prov-pdf bibliography` with `bin/make-bibliography`: the result,
-//! the messages, the findings and the exit code. Needs `jq`:
-//!
-//!     cargo test --release --test bibliography -- --include-ignored
+//! `prov-pdf bibliography`: the result, the messages, the findings and the
+//! exit code are the saved answers (see `common::Answers`), which
+//! `bin/make-bibliography` gave.
 
 mod common;
 
@@ -22,28 +21,20 @@ impl Folder {
         Self(dir, Answers::open(&format!("bibliography/{name}")))
     }
 
-    fn run(&self, rust: bool) -> Outcome {
+    fn run(&self) -> Outcome {
         let found = self.0.join("found/make-bibliography.tsv");
         let _ = std::fs::remove_file(&found);
-        let mut command = if rust {
-            let mut command = Command::new(PROGRAM);
-            command.arg("bibliography");
-            command
-        } else {
-            Command::new(project().join("bin/make-bibliography"))
-        };
-        let output = command
-            .args(["r.tsv", "r.json"])
+        let output = Command::new(PROGRAM)
+            .args(["bibliography", "r.tsv", "r.json"])
             .current_dir(&self.0)
             .envs([("LC_ALL", "C"), ("PROV_FINDINGS", "found")])
             .output()
             .unwrap();
         let said = String::from_utf8(output.stderr).unwrap();
-        let said = said.lines().filter(|line| !line.starts_with("jq: "));
         (
             output.status.code(),
             String::from_utf8(output.stdout).unwrap(),
-            said.map(|line| format!("{line}\n")).collect(),
+            said,
             std::fs::read_to_string(found).unwrap_or_default(),
         )
     }
@@ -52,13 +43,9 @@ impl Folder {
     fn same(&self, list: &str, known: &str) -> Outcome {
         std::fs::write(self.0.join("r.tsv"), list).unwrap();
         std::fs::write(self.0.join("r.json"), known).unwrap();
-        let (shell, rust) = (self.run(false), self.run(true));
-        self.1.next(json!(shell));
-        assert_eq!(
-            rust, shell,
-            "Rust (left) and shell (right): {list:?} {known}"
-        );
-        rust
+        let made = self.run();
+        self.1.next(json!(made));
+        made
     }
 }
 
@@ -81,20 +68,17 @@ fn works() -> Value {
 }
 
 #[test]
-#[ignore = "needs jq and the shell version"]
 fn the_projects_own_list() {
     let folder = Folder::new("own");
     let read = |file: &str| std::fs::read_to_string(project().join(file)).unwrap();
-    let (code, made, ..) = folder.same(
+    let (code, ..) = folder.same(
         &read("manuscript/references.tsv"),
         &read("manuscript/references.json"),
     );
     assert_eq!(code, Some(0));
-    assert_eq!(made, read("build/references.yml"));
 }
 
 #[test]
-#[ignore = "needs jq and the shell version"]
 fn chosen_cases() {
     let folder = Folder::new("chosen");
     let known = works().to_string();
@@ -143,7 +127,6 @@ fn chosen_cases() {
 
 /// Works and lists put together from difficult parts.
 #[test]
-#[ignore = "needs jq and the shell version"]
 fn generated_cases() {
     let mut seed = 0x9e37_79b9_u64;
     let mut pick = |n: usize| {

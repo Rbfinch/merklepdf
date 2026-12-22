@@ -1,10 +1,19 @@
-//! Known-answer tests for the analysis. The same work as `bin/kat`, whose
-//! header describes the tests.
+//! Known-answer tests for the analysis.
 //!
-//! Each test runs the project's own steps in a throwaway copy, on a small
-//! dataset, and compares what they make with answers that were worked out
-//! independently. `kat/oracle.awk` runs in `awk`, so that it shares nothing
-//! with the pipeline or with this program.
+//! Each `kat/NAME/` is one test. It runs the project's own steps in a
+//! throwaway copy, on a small dataset, and compares what they make with
+//! answers that were worked out independently:
+//!
+//! - `data.csv`: the dataset. Without it the test uses the project's own.
+//! - `metrics.tsv`: `key<TAB>value[<TAB>tolerance]`, worked out by hand. A
+//!   value may be a fraction such as `2/3`. Without a tolerance, numbers must
+//!   agree to the precision they are printed with.
+//! - `files/`: tables with known content, compared field by field with those
+//!   of the same name in `build/`.
+//!
+//! `kat/oracle.awk` recomputes the metrics of every test with plain textbook
+//! formulas. It runs in `awk`, so that it shares nothing with the pipeline or
+//! with this program.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
@@ -21,6 +30,7 @@ use crate::contract::decimal;
 use crate::findings::{self, read_fields};
 use crate::json;
 use crate::manifest::save;
+use crate::runner;
 
 const NAME: &str = "kat";
 const ORACLE: &str = "kat/oracle.awk";
@@ -39,19 +49,14 @@ const COPIED: [&str; 9] = [
 /// How much of a failed build is shown.
 const LAST: usize = 15;
 
-/// What builds the copies.
-pub enum Builder {
-    /// `make`, or what `MAKE` names, with its own options.
-    Make(Vec<String>),
-    /// This program, with this many steps at once in all.
-    Runner { program: PathBuf, jobs: usize },
-}
-
 pub struct Settings {
     pub report: PathBuf,
     /// Folders. Those in `kat/` when there are none.
     pub tests: Vec<String>,
-    pub builder: Builder,
+    /// This program, which builds the copies.
+    pub program: PathBuf,
+    /// How many steps it runs at once, in all tests together.
+    pub jobs: usize,
     /// The dataset of a test without its own.
     pub data: String,
     /// More to copy, besides [`COPIED`].
@@ -64,12 +69,10 @@ pub struct Settings {
 #[derive(Debug, PartialEq)]
 pub struct Reported;
 
-/// Run from the command line, with the script's options and variables.
-/// Returns the exit code.
+/// Run from the command line. Returns the exit code.
 pub fn main(args: &[String]) -> u8 {
     let dir = findings::directory();
     let out = &mut std::io::stderr();
-    let set = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
     let mut report = "build/kat.json".to_string();
     let mut rest = args.iter();
     let mut good = true;
@@ -93,25 +96,13 @@ pub fn main(args: &[String]) -> u8 {
         findings::fail(NAME, "build", usage, dir.as_deref(), out);
         return 1;
     }
-    let words = |text: String| text.split_whitespace().map(String::from).collect();
-    let builder = match set("KAT_RUNNER") {
-        Some(program) => Builder::Runner {
-            program: program.into(),
-            jobs: set("KAT_JOBS").and_then(|n| n.parse().ok()).unwrap_or(2),
-        },
-        None => Builder::Make(words(set("MAKE").unwrap_or("make".into()))),
-    };
-    let settings = Settings {
-        report: report.into(),
-        tests: rest.cloned().collect(),
-        builder,
-        data: set("KAT_DATA").unwrap_or("data/sample_readings.csv".into()),
-        copy: set("KAT_COPY")
-            .map(|names| names.lines().map(String::from).collect())
-            .unwrap_or_default(),
-        environment: Vec::new(),
-    };
-    u8::from(run(&settings, dir.as_deref(), out).is_err())
+    match runner::known_answers_alone(report.into(), rest.cloned().collect()) {
+        Ok(settings) => u8::from(run(&settings, dir.as_deref(), out).is_err()),
+        Err(message) => {
+            findings::fail(NAME, "build", &message, dir.as_deref(), out);
+            1
+        }
+    }
 }
 
 /// One comparison.
@@ -195,8 +186,7 @@ pub fn run(settings: &Settings, dir: Option<&Path>, out: &mut dyn Write) -> Resu
     Ok(())
 }
 
-/// Run every test. With this program as the builder several run at once, and
-/// share its number of parallel steps. `make` shares its own among its steps.
+/// Run every test. Several run at once, and share the number of parallel steps.
 fn test_all(settings: &Settings) -> Vec<Tested> {
     let mut tests = settings.tests.clone();
     if tests.is_empty() {
@@ -210,16 +200,10 @@ fn test_all(settings: &Settings) -> Vec<Tested> {
         tests.sort();
     }
     if tests.is_empty() {
-        // What the shell makes of a pattern that matches nothing.
         tests.push("kat/*".into());
     }
-    let (workers, jobs) = match &settings.builder {
-        Builder::Make(_) => (1, 1),
-        Builder::Runner { jobs, .. } => {
-            let workers = tests.len().min((*jobs).max(1));
-            (workers, (jobs / workers).max(1))
-        }
-    };
+    let workers = tests.len().min(settings.jobs.max(1));
+    let jobs = (settings.jobs / workers).max(1);
     let made: Vec<OnceLock<Tested>> = tests.iter().map(|_| OnceLock::new()).collect();
     let next = AtomicUsize::new(0);
     std::thread::scope(|scope| {
@@ -496,41 +480,20 @@ fn run_builder(
     data: &Path,
     build: Option<(usize, &[String])>,
 ) -> Command {
-    let option = |name: &str| {
-        let mut option = OsString::from(name);
-        option.push(data);
-        option
+    let mut command = Command::new(&settings.program);
+    match build {
+        Some((jobs, targets)) => {
+            let mut option = OsString::from("--data=");
+            option.push(data);
+            command.args(["build", "-j", &jobs.to_string()]);
+            command.arg(option).args(targets)
+        }
+        None => command.args(["list", "metrics"]),
     };
-    let mut command;
-    match &settings.builder {
-        Builder::Make(words) => {
-            command = Command::new(words.first().map_or("make", String::as_str));
-            command.args(words.iter().skip(1));
-            match build {
-                Some((_, targets)) => command.args(targets),
-                None => command.args(["-s", "print-METRICS"]),
-            };
-            command.arg(option("DATA="));
-        }
-        Builder::Runner { program, .. } => {
-            command = Command::new(program);
-            match build {
-                Some((jobs, targets)) => command
-                    .args(["build", "-j", &jobs.to_string()])
-                    .arg(option("--data="))
-                    .args(targets),
-                None => command.args(["list", "metrics"]),
-            };
-        }
-    }
     command
         .current_dir(copy)
         .envs(environment(settings))
         .stdin(Stdio::null());
-    if matches!(settings.builder, Builder::Make(_)) {
-        // Whatever the project's own store is called.
-        command.envs([("PROV_DB", "provenance.db"), ("PROV_CAS", ".cas")]);
-    }
     command
 }
 

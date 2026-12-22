@@ -130,7 +130,7 @@ All mistakes in the file are reported together, before anything runs, each with
 its line and the nearest valid name. They are also findings (`config`) in
 `build/verify.json`.
 
-### Converting a `.mk` file
+### Converting a project
 
 | In the `.mk` file | In `prov.toml` |
 |---|---|

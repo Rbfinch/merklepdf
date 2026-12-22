@@ -1,6 +1,7 @@
-//! Compares `prov-pdf manifest` with `bin/emit-manifest`: the file, the table
-//! of metrics in the store, the messages, the findings and the exit code.
-//! Needs a built project (`make verify`) and the shell version's tools:
+//! `prov-pdf manifest`: the file, the table of metrics in the store, the
+//! messages, the findings and the exit code are the saved answers (see
+//! `common::Answers`), which `bin/emit-manifest` gave. Needs a built project
+//! (`prov-pdf verify`):
 //!
 //!     cargo test --release --test manifest -- --include-ignored
 
@@ -10,7 +11,6 @@ use common::{Answers, Copy, PROGRAM};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
-const SHELL: &str = "bin/emit-manifest";
 const TABLE: &str = "build/table.tsv";
 
 /// Everything one program produced.
@@ -23,16 +23,13 @@ struct Outcome {
     findings: Option<String>,
 }
 
-fn run(copy: &Copy, program: &str, args: &[&str]) -> Outcome {
+fn run(copy: &Copy, args: &[&str]) -> Outcome {
     for old in ["build/case.json", "found/emit-manifest.tsv"] {
         let _ = std::fs::remove_file(copy.path(old));
     }
-    let mut command = copy.command(program);
-    if program == PROGRAM {
-        command.arg("manifest");
-    }
+    let mut command = copy.command(PROGRAM);
     command
-        .args(["-o", "build/case.json"])
+        .args(["manifest", "-o", "build/case.json"])
         .args(args)
         .env("PROV_FINDINGS", "found");
     let output = command.output().unwrap();
@@ -48,35 +45,27 @@ fn run(copy: &Copy, program: &str, args: &[&str]) -> Outcome {
     let text = |file: &str| std::fs::read_to_string(copy.path(file)).ok();
     Outcome {
         code: output.status.code(),
-        // The shell itself also names an option it does not know.
-        messages: String::from_utf8(output.stderr)
-            .unwrap()
-            .replace("Illegal option -x\n", ""),
+        messages: String::from_utf8(output.stderr).unwrap(),
         manifest: text("build/case.json"),
         metrics,
         findings: text("found/emit-manifest.tsv"),
     }
 }
 
-/// Both do the same. Returns what that was.
+/// Compare with the saved answer. Returns what happened.
 #[track_caller]
 fn same(copy: &Copy, answers: &Answers, args: &[&str]) -> Outcome {
-    let shell = run(copy, SHELL, args);
-    let rust = run(copy, PROGRAM, args);
-    assert_eq!(
-        rust, shell,
-        "Rust (left) and shell (right) differ for {args:?}"
-    );
+    let made = run(copy, args);
     let mask = copy.masked();
-    let manifest = shell.manifest.map(|text| mask(&text));
+    let manifest = made.manifest.as_ref().map(|text| mask(text));
     answers.next(json!({
-        "code": shell.code,
-        "messages": mask(&shell.messages),
+        "code": made.code,
+        "messages": mask(&made.messages),
         "manifest": manifest.map(|text| serde_json::from_str::<Value>(&text).unwrap()),
-        "metrics": shell.metrics.iter().map(|row| mask(row)).collect::<Vec<_>>(),
-        "findings": shell.findings.map(|text| mask(&text)),
+        "metrics": made.metrics.iter().map(|row| mask(row)).collect::<Vec<_>>(),
+        "findings": made.findings.as_ref().map(|text| mask(text)),
     }));
-    rust
+    made
 }
 
 /// Store a metrics table under a key.

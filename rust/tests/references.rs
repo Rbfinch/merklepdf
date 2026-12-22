@@ -1,8 +1,7 @@
-//! Compares `prov-pdf references` with `bin/fetch-references`: the snapshot,
-//! the messages, the findings and the exit code. `curl` reads a folder of
-//! answers, so nothing uses the network. Needs the shell version's tools:
-//!
-//!     cargo test --release --test references -- --include-ignored
+//! `prov-pdf references`: the snapshot, the messages, the findings and the
+//! exit code are the saved answers (see `common::Answers`), which
+//! `bin/fetch-references` gave. `curl` reads a folder of answers, so nothing
+//! uses the network.
 
 mod common;
 
@@ -28,7 +27,7 @@ impl Folder {
         std::fs::write(self.0.join("doi/10.1").join(name), text).unwrap();
     }
 
-    fn run(&self, rust: bool, args: &[&str], old: Option<&str>) -> Outcome {
+    fn run(&self, args: &[&str], old: Option<&str>) -> Outcome {
         let snapshot = self.0.join("r.json");
         let _ = std::fs::remove_file(&snapshot);
         if let Some(old) = old {
@@ -36,14 +35,8 @@ impl Folder {
         }
         let found = self.0.join("found/fetch-references.tsv");
         let _ = std::fs::remove_file(&found);
-        let mut command = if rust {
-            let mut command = Command::new(PROGRAM);
-            command.arg("references");
-            command
-        } else {
-            Command::new(project().join("bin/fetch-references"))
-        };
-        let output = command
+        let output = Command::new(PROGRAM)
+            .arg("references")
             .args(args)
             .current_dir(&self.0)
             .envs([("LC_ALL", "C"), ("PROV_FINDINGS", "found")])
@@ -56,11 +49,7 @@ impl Folder {
         let messages = String::from_utf8(output.stderr).unwrap();
         (
             output.status.code(),
-            messages
-                .lines()
-                .filter(|line| !line.starts_with("Illegal option") && !line.starts_with("jq: "))
-                .map(|line| format!("{line}\n"))
-                .collect(),
+            messages,
             std::fs::read_to_string(snapshot).ok(),
             std::fs::read_to_string(found).unwrap_or_default(),
         )
@@ -70,19 +59,15 @@ impl Folder {
     fn same(&self, list: &str, args: &[&str], old: Option<&str>) -> Outcome {
         std::fs::write(self.0.join("r.tsv"), list).unwrap();
         let args: Vec<&str> = args.iter().copied().chain(["r.tsv", "r.json"]).collect();
-        let (shell, rust) = (self.run(false, &args, old), self.run(true, &args, old));
-        assert_eq!(
-            rust, shell,
-            "Rust (left) and shell (right) differ for {list:?}"
-        );
+        let made = self.run(&args, old);
         let folder = self.0.display().to_string();
         self.1.next(json!([
-            shell.0,
-            shell.1.replace(&folder, "FOLDER"),
-            shell.2,
-            shell.3.replace(&folder, "FOLDER")
+            made.0,
+            made.1.replace(&folder, "FOLDER"),
+            made.2,
+            made.3.replace(&folder, "FOLDER")
         ]));
-        rust
+        made
     }
 }
 
@@ -94,7 +79,6 @@ impl Drop for Folder {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn fixtures() {
     let folder = Folder::new("fixtures");
     let fixtures = project().join("tests/fixtures");
@@ -153,13 +137,11 @@ fn fixtures() {
     fails("a b\n", &[], "a b: '' is not a DOI");
     fails("\t10.1/x\n", &[], "10.1/x: '' is not a DOI");
     fails("", &["-x"], "error: usage: fetch-references [-f]");
-    let missing = [false, true].map(|rust| folder.run(rust, &["none.tsv"], None));
-    assert_eq!(missing[0], missing[1]);
-    assert!(missing[1].1.contains("no reference list at none.tsv"));
+    let missing = folder.run(&["none.tsv"], None);
+    assert!(missing.1.contains("no reference list at none.tsv"));
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
 fn metadata() {
     let folder = Folder::new("metadata");
     let doi = |name: &str| format!("10.1/{name}");
