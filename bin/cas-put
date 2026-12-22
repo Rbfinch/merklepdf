@@ -150,8 +150,10 @@ fi
 params=$(printf '%s' "$params" | sort -u)
 
 # The action hash is a function of step, argv (as written), the output
-# layout, input content and params only.
-action=$(
+# layout, input content and params only. Its text is kept in the store under
+# that hash, so that bin/audit can compute the hash again and compare the text
+# with the database. (The final '.' keeps the last newline.)
+action_text=$(
   {
     printf 'prov-action-v2\nstep=%s\n' "$step"
     for a in "$@"; do printf 'arg=%s\n' "$a"; done
@@ -159,8 +161,18 @@ action=$(
     while [ "$i" -le "$nout" ]; do printf 'out%d=%s\n' "$i" "$(o_path "$i")"; i=$((i + 1)); done
     [ -z "$inmap" ] || printf '%s\n' "$inmap" | cut -f1,2 | sed 's/^/in=/'
     [ -z "$params" ] || printf '%s\n' "$params" | sed 's/^/param=/'
-  } | p_hash
+    printf .
+  }
 )
+action_text=${action_text%.}
+action=$(printf '%s' "$action_text" | p_hash)
+action_file=$(p_obj "$action")
+if [ ! -f "$action_file" ]; then
+  _at=$(mktemp "$PROV_CAS/tmp/in.XXXXXX")
+  printf '%s' "$action_text" > "$_at"
+  mkdir -p "${action_file%/*}"
+  chmod 444 "$_at"; mv -f "$_at" "$action_file"
+fi
 short=$(p_short "$action")
 outs_label=$(i=1; while [ "$i" -le "$nout" ]; do printf '%s ' "$(o_path "$i")"; i=$((i + 1)); done)
 outs_label=${outs_label% }

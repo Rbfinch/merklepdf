@@ -1,0 +1,307 @@
+#!/bin/sh
+# audit: check a project's record, or an exported RO-Crate, independently.
+#
+# Usage: audit [FOLDER]     a project (default: .) or a crate
+#
+# Starts at the two papers, follows the recorded steps back to the data, and
+# checks that files, steps, manifest and paper belong together:
+#
+#   files     every object hashes to its name; files in use match the record
+#   steps     every step succeeded, and the text behind its action hash says
+#             the same as the database (command, inputs, outputs, settings)
+#   manifest  it is the one the papers were built from, and matches the
+#             database and the stored metrics tables
+#   HTML      every marked value and figure matches the manifest
+#
+# It cannot show that a command really makes its recorded output (rebuild for
+# that), what the text of the PDF says, or who made the record.
+#
+# It shares no code with the programs that write the record: it reads tables,
+# not the database's views. It only reads. Needs sh, awk, sqlite3 (3.37 or
+# newer) and the store's hash tool: b3sum, sha256sum or shasum.
+#
+# A crate may come from a stranger, so use your own copy of this script, not
+# the one in the crate. Exit code: 0 all agree, 1 problems, 2 could not check.
+set -eu
+LC_ALL=C; export LC_ALL
+nl='
+'
+tab=$(printf '\t')
+stop() { printf 'audit: could not check: %s\n' "$1" >&2; exit 2; }
+
+case ${1-.} in -h|--help) sed -n '2,/^set -eu/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
+[ $# -le 1 ] || stop 'expected one folder'
+CDPATH='' cd -- "${1:-.}" 2>/dev/null || stop "no folder $1"
+if [ -d .cas/objects ]; then
+  crate=0 db=provenance.db place="'.cas/objects/' || substr(h, 1, 2) || '/' || h"
+elif [ -f ro-crate-metadata.json ]; then
+  # 'immutable' lets SQLite read a crate on a read-only disk.
+  crate=1 db='file:provenance.db?immutable=1' place="'cas/' || h"
+else stop 'this is neither a project (.cas/objects) nor a crate (ro-crate-metadata.json)'
+fi
+[ -f provenance.db ] || stop 'there is no provenance.db'
+
+# -safe: whatever the database holds, SQLite opens no other file and runs no
+# program. Statements come from stdin.
+sql() { sqlite3 -batch -bail -readonly -safe -cmd '.timeout 15000' -separator "$tab" "$db"; }
+
+problems=0
+# Print problems, one a line. Control characters could act on the terminal.
+report() {
+  [ -n "$1" ] || return 0
+  printf '%s\n' "$1" | awk '{ gsub(/[\001-\037\177]|\302[\200-\237]/, "?"); print "audit: PROBLEM: " $0 }'
+  problems=$((problems + $(printf '%s\n' "$1" | grep -c '')))
+}
+
+# --- The record -------------------------------------------------------------
+# Tables of its own, with hashes as text: R refs, A artifacts, X executions,
+# E edges. S holds the current steps: those that made the papers, and those
+# that made each input still in use. UNION ends a loop.
+algo=$(printf '%s\n' "SELECT CASE WHEN (SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND sql LIKE 'CREATE TABLE%'
+  AND name IN ('meta', 'refs', 'artifacts', 'executions', 'edges', 'params', 'metrics')) = 7
+  THEN (SELECT value FROM meta WHERE key = 'hash_algo') ELSE 'none' END;" | sql) || stop 'provenance.db cannot be read'
+case $algo in
+  blake3) tool=b3sum ;;
+  sha256) tool=sha256sum; command -v sha256sum >/dev/null 2>&1 || tool='shasum -a 256' ;;
+  *) stop 'provenance.db is not a provenance store' ;;
+esac
+command -v "${tool%% *}" >/dev/null 2>&1 || stop "this record needs ${tool%% *}, which is not installed"
+
+record="CREATE TEMP TABLE R AS SELECT name, key, lower(hex(hash)) AS h, lower(hex(action_hash)) AS a FROM main.refs;
+CREATE TEMP TABLE A AS SELECT lower(hex(hash)) AS h, kind, media_type FROM main.artifacts;
+CREATE TEMP TABLE X AS SELECT lower(hex(action_hash)) AS a, step, tool, command, exit_code FROM main.executions;
+CREATE TEMP TABLE E AS SELECT lower(hex(src)) AS src, lower(hex(dst)) AS dst, kind, ord, label FROM main.edges;
+CREATE INDEX temp.E1 ON E(dst, kind); CREATE INDEX temp.E2 ON E(src, kind);
+CREATE INDEX temp.R1 ON R(name); CREATE INDEX temp.A1 ON A(h); CREATE INDEX temp.X1 ON X(a);
+CREATE TEMP TABLE S AS WITH RECURSIVE s(a) AS (
+  SELECT a FROM R WHERE name IN ('build/paper.pdf', 'build/paper.html') AND a <> ''
+  UNION SELECT R.a FROM s JOIN E ON E.dst = s.a AND E.kind = 'in' JOIN R ON R.name = E.label AND R.h = E.src WHERE R.a <> '')
+  SELECT a, coalesce((SELECT step FROM X WHERE X.a = s.a), substr(a, 1, 12)) AS step FROM s;"
+
+# --- Files ------------------------------------------------------------------
+# One line a file: hash, whether it must exist, path, what it is.
+files=$(printf '%s\n' "$record
+CREATE TEMP TABLE F(h, must, path, what);
+INSERT INTO F SELECT h, 1, $place, 'the text of step ' || step FROM (SELECT a AS h, step FROM S);
+INSERT INTO F SELECT h, 1, $place, 'the stored copy of ' || label FROM (
+  SELECT E.src AS h, label FROM E JOIN S ON E.dst = S.a AND E.kind = 'in'
+  UNION SELECT E.dst, label FROM E JOIN S ON E.src = S.a AND E.kind = 'out'
+  UNION SELECT h, name FROM R WHERE name IN ('build/paper.pdf', 'build/paper.html'));
+-- A crate keeps the papers at the top, and may not name files outside itself.
+UPDATE F SET path = 'paper.pdf' WHERE $crate AND what = 'the stored copy of build/paper.pdf';
+UPDATE F SET path = 'paper.html' WHERE $crate AND what = 'the stored copy of build/paper.html';
+INSERT INTO F SELECT DISTINCT src, label = 'build/provenance.json',
+  CASE WHEN $crate AND label = 'build/provenance.json' THEN 'provenance.json' ELSE label END, label
+  FROM E JOIN S ON E.dst = S.a AND E.kind = 'in'
+  WHERE NOT ($crate AND (label LIKE '/%' OR '/' || label || '/' LIKE '%/../%'));
+INSERT INTO F SELECT h, 1, name, name FROM R WHERE NOT $crate AND name IN ('build/paper.pdf', 'build/paper.html');
+SELECT DISTINCT h, must, path, replace(replace(what, char(10), ' '), char(9), ' ') FROM F
+  WHERE length(h) = 64 AND instr(path, char(10)) + instr(path, char(9)) = 0 ORDER BY must DESC, path;" | sql) ||
+  stop 'provenance.db cannot be read'
+
+# Hash the files, many at a time. 'good' gets the lines of those that match.
+good='' batch='' missing=''
+hash_batch() {
+  [ $# -gt 0 ] || return 0
+  sums=$($tool "$@") || stop 'a file could not be hashed'
+  out=$(printf '%s\n\n%s' "$sums" "$batch" | awk -F "$tab" '
+    !listed { if ($0 == "") listed = 1; else { sub(/^\\/, ""); sum[++n] = substr($0, 1, 64) } next }
+    { if (sum[++m] == $1) print "ok\t" $0
+      else if ($4 !~ /^the (stored copy|text) of /) print "bad\t" $4 " has changed since the papers were built"
+      else print "bad\t" $4 " is damaged: " $3 " has other content" }')
+  good="$good$(printf '%s\n' "$out" | sed -n "s/^ok$tab//p")$nl"
+  report "$(printf '%s\n' "$out" | sed -n "s/^bad$tab//p")"
+}
+set --; set -f; IFS=$nl
+for line in $files; do
+  rest=${line#*"$tab"}; must=${rest%%"$tab"*}; rest=${rest#*"$tab"}; path=${rest%%"$tab"*} what=${rest#*"$tab"}
+  if [ ! -f "$path" ] || { [ $crate = 1 ] && [ -L "$path" ]; }; then
+    [ "$must" = 0 ] || missing="$missing$what is missing$nl"
+    continue
+  fi
+  case $path in /*) ;; *) path=./$path ;; esac
+  batch="$batch$line$nl"; set -- "$@" "$path"
+  [ $# -lt 200 ] || { IFS=" $tab$nl"; hash_batch "$@"; IFS=$nl; set --; batch=''; }
+done
+IFS=" $tab$nl"
+hash_batch "$@"
+set +f
+report "${missing%"$nl"}"
+case $missing in *'the text of step '*' is missing'*)
+  echo "audit: hint: steps made by an older version have no text yet; 'make -B all' adds it" ;;
+esac
+
+# --- Contents ---------------------------------------------------------------
+# Only files whose hash was right are read. path_of WHAT: where one is.
+path_of() { printf '%s' "$good" | awk -F "$tab" -v w="$1" '$4 == w { print $3; exit }'; }
+# quote FILE: its lines as one SQL string.
+quote() { printf "'"; awk '{ gsub(/\047/, "\047\047"); print }' "$1"; printf "'"; }
+
+manifest=$(path_of 'the stored copy of build/provenance.json')
+html=$(path_of 'the stored copy of build/paper.html')
+contents=$(
+  echo 'CREATE TEMP TABLE T(a, t); CREATE TEMP TABLE M(t); CREATE TEMP TABLE V(h, key, value, unit, description, limits);
+        CREATE TEMP TABLE H(kind, key, h, a, root, shown); CREATE TEMP TABLE D(root);'
+  printf '%s' "$good" | while IFS=$tab read -r h _ path what; do
+    case $what in 'the text of step '*) printf "INSERT INTO T VALUES ('%s', " "$h"; quote "$path"; echo ');' ;; esac
+  done
+  if [ -n "$manifest" ]; then
+    printf 'INSERT INTO M SELECT t FROM (SELECT '; quote "$manifest"; echo ' AS t) WHERE json_valid(t);'
+    keys=$({ echo "SELECT 'K', key, json_extract(value, '\$.hash') FROM json_each("; quote "$manifest"; echo ", '\$.artifacts');
+      SELECT DISTINCT 'V', json_extract(value, '\$.hash') FROM json_each("; quote "$manifest"; echo ", '\$.metrics');"; } | sql 2>/dev/null) || keys=''
+    root=$(printf '%s\n' "$keys" | sed -n "s/^K$tab//p" | $tool)
+    printf "INSERT INTO D VALUES ('%s');\n" "${root%% *}"
+    # The metrics tables: key, value, unit, description, limits.
+    printf '%s\n' "$keys" | sed -n "s/^V$tab//p" | while read -r h; do
+      path=$(printf '%s' "$good" | awk -F "$tab" -v h="$h" '$1 == h { print $3; exit }')
+      [ -n "$path" ] || continue
+      echo "INSERT INTO V(h) VALUES ('$h');"
+      awk -F "$tab" -v h="$h" '
+        /^#/ || !/\t/ { next }
+        { d = $5; for (i = 6; i <= NF; i++) d = d "\t" $i
+          s = $1 "\n" $2 "\n" ($3 == "-" ? "" : $3) "\n" $4 "\n" (d == "-" ? "" : d)
+          gsub(/\047/, "\047\047", s); gsub(/\n/, "\047,\047", s)
+          print "INSERT INTO V VALUES (\047" h "\047,\047" s "\047);" }' "$path"
+    done
+  fi
+  # The marks in the HTML: <span class="prov-metric" data-key=...>shown</span>.
+  # Records end at '<', which may also stand inside a quoted attribute.
+  [ -z "$html" ] || echo "INSERT INTO H(kind) VALUES ('read');"
+  [ -z "$html" ] || awk 'BEGIN { RS = "<"; Q = "\047" }
+    function plain(s) { gsub(/&lt;/, "<", s); gsub(/&gt;/, ">", s); gsub(/&quot;/, "\"", s); gsub(/&#39;/, Q, s)
+      gsub(/&amp;/, "\\&", s); gsub(Q, Q Q, s); return Q s Q }
+    part != "" { $0 = part "<" $0; part = "" }
+    /^(span class="prov-metric"|div class="prov-figure"|p class="prov-dag")/ {
+      s = $0; if (gsub(/"/, "", s) % 2) { part = $0; next }
+      split("", v); s = $0; name = "[a-z-]+=\"[^\"]*\""
+      while (match(s, name)) { w = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH)
+        i = index(w, "="); v[substr(w, 1, i - 1)] = substr(w, i + 2, length(w) - i - 2) }
+      sub(/^[^>]*>/, "", s); kind = v["class"]; sub(/^prov-/, "", kind)
+      if (kind == "dag") { v["data-hash"] = v["data-dag-root"]; s = "" }
+      print "INSERT INTO H VALUES (" plain(kind) "," plain(v["data-key"]) "," plain(v["data-hash"]) "," \
+        plain(v["data-action-hash"]) "," plain(v["data-dataset-root"]) "," plain(s) ");" }' "$html"
+)
+
+# --- Comparison -------------------------------------------------------------
+# Each check adds its problems to P. nl is a newline.
+result=$({ printf '%s\n%s\n' "$record" "$contents"; cat <<'SQL'
+CREATE TEMP TABLE P(n INTEGER PRIMARY KEY, message);
+CREATE TEMP TABLE I AS SELECT DISTINCT E.src AS h, E.label, S.a, S.step FROM E JOIN S ON E.dst = S.a AND E.kind = 'in';
+
+-- Steps
+INSERT INTO P(message) SELECT paper || ' is not recorded as the result of a step'
+  FROM (SELECT 'build/paper.pdf' AS paper UNION SELECT 'build/paper.html')
+  WHERE NOT EXISTS (SELECT 1 FROM R WHERE name = paper AND a <> '');
+INSERT INTO P(message) SELECT DISTINCT 'the hash recorded for ' || label || ' is malformed' FROM E
+  WHERE length(src) <> 64 AND dst IN (SELECT a FROM S) OR length(dst) <> 64 AND src IN (SELECT a FROM S);
+INSERT INTO P(message) SELECT 'step ' || S.step || ' has no record' FROM S WHERE a NOT IN (SELECT a FROM X);
+INSERT INTO P(message) SELECT 'step ' || step || ' failed (exit code ' || exit_code || ')'
+  FROM X WHERE a IN (SELECT a FROM S) AND exit_code IS NOT 0;
+INSERT INTO P(message) SELECT R.name || ' is not recorded as a result of step ' || S.step FROM R JOIN S ON S.a = R.a
+  WHERE NOT EXISTS (SELECT 1 FROM E WHERE E.src = R.a AND E.dst = R.h AND E.kind = 'out' AND E.label = R.name);
+INSERT INTO P(message) SELECT 'step ' || S.step || ' has ' || count(DISTINCT dst) || ' different results recorded for ' || label
+  FROM S JOIN E ON E.src = S.a AND E.kind = 'out' GROUP BY S.a, label, ord HAVING count(DISTINCT dst) > 1;
+
+-- Inputs: made by a current step, a registered dataset, or a source file
+INSERT INTO P(message) SELECT DISTINCT I.label || ' was made again after step ' || I.step || ' used it'
+  FROM I JOIN R ON R.name = I.label WHERE R.h <> I.h;
+INSERT INTO P(message) SELECT DISTINCT I.label || ' is neither the result of a step nor a registered dataset'
+  FROM I JOIN R ON R.name = I.label AND R.h = I.h LEFT JOIN A ON A.h = I.h
+  WHERE coalesce(R.a, '') = '' AND A.kind IS NOT 'dataset';
+INSERT INTO P(message) SELECT DISTINCT 'no current step made ' || label || ', which step ' || step || ' used'
+  FROM I WHERE label NOT IN (SELECT name FROM R) AND label IN (SELECT label FROM E WHERE kind = 'out');
+
+-- The text behind each action hash. The database holds the command as words
+-- joined by spaces, so the arguments are joined the same way to compare them.
+CREATE TEMP TABLE C AS SELECT S.a, S.step, X.tool, t, char(10) AS nl,
+  replace(X.command, char(10) || 'arg=', ' ') AS command, 'prov-action-v2' || char(10) || 'step=' || X.step || char(10) AS head,
+  coalesce((SELECT group_concat(w, '') FROM (SELECT DISTINCT 'out' || (ord + 1) || '=' || label || char(10) AS w
+    FROM E WHERE src = S.a AND kind = 'out' ORDER BY ord)), '') AS outs,
+  coalesce((SELECT group_concat(w, '') FROM (SELECT 'in=' || label || char(9) || src || char(10) AS w
+    FROM E WHERE dst = S.a AND kind = 'in' ORDER BY ord)), '') AS ins,
+  coalesce((SELECT group_concat(w, '') FROM (SELECT 'param=' || CASE WHEN name = value AND
+      instr(t, char(10) || 'param=' || name || char(10)) THEN name ELSE name || '=' || value END || char(10) AS w
+    FROM main.params WHERE lower(hex(action_hash)) = S.a ORDER BY w)), '') AS params
+  FROM S JOIN X ON X.a = S.a JOIN T ON T.a = S.a;
+CREATE TEMP TABLE W AS SELECT *, substr(t, length(head) + 5, max(0, length(t) - length(head) - length(outs || ins || params) - 5)) AS args FROM C;
+INSERT INTO P(message) SELECT 'the database and the text of step ' || step || ' differ in their ' || CASE
+    WHEN substr(t, 1, length(head)) <> head THEN 'step name'
+    WHEN params <> '' AND substr(t, -length(params)) <> params OR params = '' AND instr(t, nl || 'param=') THEN 'settings'
+    WHEN ins <> '' AND substr(t, -length(ins || params)) <> ins || params OR ins = '' AND instr(t, nl || 'in=') THEN 'inputs'
+    WHEN outs = '' OR substr(t, -length(outs || ins || params)) <> outs || ins || params THEN 'outputs'
+    ELSE 'command' END
+  FROM W WHERE head || 'arg=' || args || nl || outs || ins || params <> t OR replace(args, nl || 'arg=', ' ') <> command;
+INSERT INTO P(message) SELECT 'the database and the text of step ' || step || ' differ in their tool' FROM (
+  SELECT step, tool, substr(args || nl, 1, instr(args || nl, nl) - 1) AS word
+  FROM W WHERE substr(t, 1, length(head)) = head)
+  WHERE replace(word, rtrim(word, replace(word, '/', '')), '') <> tool AND word <> tool;
+
+-- The manifest
+CREATE TEMP TABLE MA AS SELECT key, json_extract(value, '$.path') AS path, json_extract(value, '$.hash') AS h,
+  json_extract(value, '$.action_hash') AS a, json_extract(value, '$.step') AS step, json_extract(value, '$.kind') AS kind,
+  json_extract(value, '$.media_type') AS media_type, json_extract(value, '$.dataset_root') AS root,
+  json_extract(value, '$.inputs') AS inputs FROM M, json_each(M.t, '$.artifacts');
+CREATE TEMP TABLE MM AS SELECT key, json_extract(value, '$.value') AS value, json_extract(value, '$.unit') AS unit,
+  json_extract(value, '$.description') AS description, json_extract(value, '$.limits') AS limits,
+  json_extract(value, '$.source') AS source, json_extract(value, '$.hash') AS h, json_extract(value, '$.action_hash') AS a,
+  json_extract(value, '$.dataset_root') AS root FROM M, json_each(M.t, '$.metrics');
+INSERT INTO P(message) SELECT 'the papers were not built from one manifest (build/provenance.json)'
+  WHERE (SELECT count(DISTINCT h) FROM I WHERE label = 'build/provenance.json') <> 1;
+INSERT INTO P(message) SELECT 'the manifest is not valid JSON' WHERE EXISTS (SELECT 1 FROM D) AND NOT EXISTS (SELECT 1 FROM M);
+INSERT INTO P(message) SELECT 'the manifest''s dag_root does not match its artifacts'
+  FROM M, D WHERE json_extract(M.t, '$.dag_root') IS NOT D.root;
+INSERT INTO P(message) SELECT 'the manifest names another hash algorithm' FROM M
+  WHERE json_extract(M.t, '$.hash_algo') IS NOT (SELECT value FROM main.meta WHERE key = 'hash_algo');
+-- Every dataset an artifact can be traced back to. UNION ends a loop.
+CREATE TEMP TABLE O AS WITH RECURSIVE up(h, n) AS (SELECT h, h FROM MA UNION SELECT up.h, E.src FROM up JOIN E ON E.dst = up.n)
+  SELECT up.h, n FROM up JOIN A ON A.h = n AND A.kind = 'dataset';
+INSERT INTO P(message) SELECT 'the manifest and the database differ in artifact ' || MA.key FROM MA
+  LEFT JOIN R ON R.name = MA.path AND R.key = MA.key LEFT JOIN A ON A.h = MA.h
+  WHERE R.h IS NOT MA.h OR coalesce(R.a, '') IS NOT MA.a OR A.kind IS NOT MA.kind OR A.media_type IS NOT MA.media_type
+    OR coalesce((SELECT step FROM X WHERE X.a = MA.a), '') IS NOT MA.step
+    OR (SELECT json_group_array(label) FROM (SELECT DISTINCT label FROM E WHERE dst = MA.a AND kind = 'in' AND label <> '' ORDER BY label)) IS NOT MA.inputs
+    OR coalesce((SELECT group_concat(n, ',') FROM (SELECT DISTINCT n FROM O WHERE O.h = MA.h ORDER BY n)), '') IS NOT MA.root;
+INSERT INTO P(message) SELECT 'the manifest gives metric ' || MM.key || ' another origin than its source ' || coalesce(source, '')
+  FROM MM LEFT JOIN MA ON MA.key = MM.source WHERE MA.h IS NOT MM.h OR MA.a IS NOT MM.a OR MA.root IS NOT MM.root;
+INSERT INTO P(message) SELECT 'metric ' || MM.key || ' is ' || coalesce(MM.value, 'empty') || ' in the manifest, but ' ||
+    coalesce((SELECT group_concat(value, ' and ') FROM V WHERE V.h = MM.h AND V.key = MM.key), 'absent') || ' in its table'
+  FROM MM WHERE MM.h IN (SELECT h FROM V) AND (SELECT group_concat(value, ' and ') FROM V WHERE V.h = MM.h AND V.key = MM.key) IS NOT MM.value;
+INSERT INTO P(message) SELECT DISTINCT 'the metrics table ' || source || ' in the manifest is not the one the papers used' FROM MM WHERE h NOT IN (SELECT h FROM I);
+INSERT INTO P(message) SELECT 'metric ' || MM.key || ' has another unit, description or limits in its table'
+  FROM MM JOIN V ON V.h = MM.h AND V.key = MM.key
+  WHERE V.unit IS NOT MM.unit OR V.description IS NOT MM.description OR V.limits IS NOT MM.limits;
+INSERT INTO P(message) SELECT 'the database gives metric ' || MM.key || ' another value or source'
+  FROM MM LEFT JOIN main.metrics AS N ON N.key = MM.key
+  WHERE N.value IS NOT MM.value OR N.source IS NOT MM.source OR lower(hex(N.artifact_hash)) IS NOT MM.h;
+
+-- The HTML. char(8239) is the thin space between a value and its unit.
+INSERT INTO P(message) SELECT 'the HTML marks no values or figures, so it could not be compared'
+  FROM H WHERE kind = 'read' AND NOT EXISTS (SELECT 1 FROM H WHERE kind IN ('metric', 'figure'));
+INSERT INTO P(message) SELECT 'the HTML names another dag_root than the manifest'
+  FROM H, M WHERE kind = 'dag' AND H.h IS NOT json_extract(M.t, '$.dag_root');
+INSERT INTO P(message) SELECT DISTINCT 'the HTML and the manifest differ in the origin of ' || H.kind || ' ' || H.key
+  FROM M, H LEFT JOIN (SELECT 'metric' AS kind, key, h, a, root FROM MM UNION ALL SELECT 'figure', key, h, a, root FROM MA) AS N
+    ON N.kind = H.kind AND N.key = H.key
+  WHERE H.kind IN ('metric', 'figure') AND (N.h IS NOT H.h OR N.a IS NOT H.a OR N.root IS NOT H.root);
+INSERT INTO P(message) SELECT DISTINCT H.kind || ' ' || H.key || ' in the HTML has no dataset behind it' FROM H WHERE kind IN ('metric', 'figure') AND root = '';
+-- 1: a number that should be the value; 2: words, which are only counted.
+CREATE TEMP TABLE Y AS SELECT H.key, shown, value, CASE
+    WHEN shown IN (value, value || char(8239) || unit, unit, description, limits, source, H.h, H.a, H.root) THEN 0
+    WHEN shown GLOB '*[0-9]*' OR shown = '' THEN 1 ELSE 2 END AS differs FROM H JOIN MM ON MM.key = H.key WHERE H.kind = 'metric';
+INSERT INTO P(message) SELECT DISTINCT 'metric ' || key || ' is ' || value || ' in the manifest, but the HTML shows ' || shown FROM Y WHERE differs = 1;
+
+SELECT 'P', replace(replace(coalesce(message, 'a check met an empty field'), char(10), ' '), char(9), ' ') FROM P ORDER BY n;
+SELECT 'S', (SELECT count(*) FROM S) || ' steps, ' || (SELECT count(*) FROM MA) || ' artifacts, ' || (SELECT count(*) FROM MM) ||
+  ' metrics, ' || (SELECT count(*) FROM Y WHERE differs = 0) || ' values and ' || (SELECT count(*) FROM H WHERE kind = 'figure') ||
+  ' figures in the HTML' || (SELECT CASE count(*) WHEN 0 THEN '' ELSE ' (' || count(*) || ' more written as words, not compared)' END FROM Y WHERE differs = 2);
+SQL
+} | sql) || stop 'the record could not be compared'
+report "$(printf '%s\n' "$result" | sed -n "s/^P$tab//p")"
+summary="$(printf '%s' "$good" | grep -c '') files, $(printf '%s\n' "$result" | sed -n "s/^S$tab//p")"
+
+if [ "$problems" -gt 0 ]; then
+  echo "audit: $problems problem(s); looked at $summary"
+  exit 1
+fi
+echo "audit: OK: $summary agree"
+echo 'audit: not checked: that each command makes its recorded output, the text of the PDF, and who made the record'

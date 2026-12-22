@@ -169,7 +169,7 @@ PUBLISHED :=
 # Published TSVs whose key<TAB>value rows become #metric() values.
 METRICS :=
 
-.PHONY: all manifest references references-refresh kat verify accept crate test doctor toolchain-check toolchain-commands clean distclean
+.PHONY: all manifest references references-refresh kat verify accept crate audit test doctor toolchain-check toolchain-commands clean distclean
 
 all: build/paper.pdf build/paper.html
 
@@ -359,6 +359,10 @@ preview: build/provenance.json
 # --- Packaging -----------------------------------------------------------------
 crate: all
 	CRATE_DIRS='$(WATCH_DIRS)' $(CRATE) dist/crate
+
+# Check the record with the independent script. It builds nothing.
+audit:
+	bin/audit
 
 # --- Housekeeping --------------------------------------------------------------
 test:

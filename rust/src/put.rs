@@ -265,7 +265,7 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
     let uses_placeholders = action::uses_placeholders(args, outputs.len())?;
     let inputs = read_inputs(store, request)?;
     let text = action::text(step, args, outputs, &inputs, &request.params);
-    let action = store.hash_text(&text);
+    let action = store.keep_text(&text).map_err(doing("store the step"))?;
     let label = format!("{step} [{}]", short(&action));
     let paths: Vec<&str> = outputs.iter().map(|o| o.path.as_str()).collect();
     let paths = paths.join(" ");

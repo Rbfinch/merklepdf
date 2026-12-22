@@ -78,6 +78,7 @@ readable, it leaves out three details:
 | `bin/kat` | Runs the real pipeline on fixtures and compares it with answers worked out separately. |
 | `bin/fetch-references`, `bin/make-bibliography` | Snapshot DOI metadata (needs the network), then build the bibliography from it (offline). |
 | `bin/build-crate` | Packages the paper and its lineage as an RO-Crate. |
+| `bin/audit` | Checks a project or a crate independently. Shares no code with anything above. |
 | `bin/toolchain` | Compares the installed tools and fonts with `toolchain.lock`. |
 
 ## The provenance store
@@ -85,7 +86,9 @@ readable, it leaves out three details:
 The store has two parts:
 
 - **`.cas/objects/`** holds file contents, each named by its hash and made
-  read-only. Paths in `build/` are symlinks to these objects.
+  read-only. Paths in `build/` are symlinks to these objects. It also holds
+  each step's action text, named by its action hash, so that `bin/audit` can
+  compute the hash again and notice an edited database.
 - **`provenance.db`** (SQLite) holds the graph that links them.
 
 | Table | Holds |

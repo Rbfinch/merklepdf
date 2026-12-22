@@ -176,6 +176,20 @@ impl Store {
         hasher.finish()
     }
 
+    /// Store a short text under its hash, which is returned.
+    pub fn keep_text(&self, text: &str) -> std::io::Result<String> {
+        let hash = self.hash_text(text);
+        if !self.object(&hash).is_file() {
+            let temporary = self.temporary("in");
+            let result = fs::write(&temporary, text).and_then(|()| self.adopt(&temporary, &hash));
+            if result.is_err() {
+                let _ = fs::remove_file(&temporary);
+            }
+            result?;
+        }
+        Ok(hash)
+    }
+
     /// Hash a file's contents.
     pub fn hash_file(&self, path: &Path) -> std::io::Result<String> {
         self.digest(File::open(path)?, std::io::sink())

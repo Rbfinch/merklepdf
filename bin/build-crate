@@ -5,7 +5,7 @@
 #
 # DEST holds paper.pdf, paper.html, provenance.json, a consistent snapshot of
 # provenance.db, the pipeline sources, cas/<hash> for every intermediate blob
-# in the lineage of the two papers, and ro-crate-metadata.json, which lists
+# in the lineage of the two papers and for the text behind each action hash, and ro-crate-metadata.json, which lists
 # each execution as a schema.org CreateAction (instrument / object / result).
 # datePublished is taken from SOURCE_DATE_EPOCH (default 0).
 set -eu
@@ -77,6 +77,15 @@ actions=$(p_sql -json "
 for h in $(printf '%s' "${files:-[]}" | jq -r '.[].hash'); do
   [ "$h" = "$pdf" ] || [ "$h" = "$html" ] || cp "$(p_obj "$h")" "$dest/cas/$h"
 done
+# And the text behind each action hash (missing for steps last run by an older
+# version), with its size: "hash size" lines.
+texts=''
+for h in $(printf '%s' "${actions:-[]}" | jq -r '.[].id'); do
+  o=$(p_obj "$h"); [ -f "$o" ] || continue
+  cp "$o" "$dest/cas/$h"
+  texts="$texts$h $(p_size "$o")
+"
+done
 chmod u+w "$dest"/cas/* 2>/dev/null || true
 
 epoch=${SOURCE_DATE_EPOCH:-0}
@@ -90,7 +99,7 @@ jq -S -n \
   --arg dbsize "$(p_size "$dest/provenance.db")" \
   --arg dag "$(jq -r .dag_root build/provenance.json)" \
   --argjson files "${files:-[]}" --argjson actions "${actions:-[]}" \
-  --arg dirs "$dirs" --arg haslock "$([ -f toolchain.lock ] && echo 1 || echo 0)" \
+  --arg texts "$texts" --arg dirs "$dirs" --arg haslock "$([ -f toolchain.lock ] && echo 1 || echo 0)" \
   --arg hastoml "$([ -f prov.toml ] && echo 1 || echo 0)" '
   def fid($h): if $h == $pdf then "paper.pdf" elif $h == $html then "paper.html" else "cas/" + $h end;
   def ident($h): ($algo + ":" + $h);
@@ -101,6 +110,13 @@ jq -S -n \
       identifier: ident(.hash),
       additionalType: .kind
     })) as $blobs
+  | ($texts | split("\n") | map(select(. != "") | split(" ") | {key: .[0], value: .[1]}) | from_entries) as $sizes
+  | ($actions | map(select($sizes[.id])) | map({
+      "@id": ("cas/" + .id), "@type": "File",
+      name: ("Action text of step " + .step),
+      encodingFormat: "text/plain", contentSize: $sizes[.id],
+      identifier: ident(.id), additionalType: "action"
+    })) as $texts
   | ($actions | map(.tool) | unique | map({
       "@id": ("#tool-" + .), "@type": "SoftwareApplication", name: .
     })) as $tools
@@ -113,7 +129,7 @@ jq -S -n \
       actionStatus: {"@id": "http://schema.org/CompletedActionStatus"},
       additionalProperty: ((.params | fromjson) | to_entries | map({
         "@type": "PropertyValue", name: .key, value: .value }))
-    })) as $acts
+    } + if $sizes[.id] then {subjectOf: {"@id": ("cas/" + .id)}} else {} end)) as $acts
   | {
       bin: "Pipeline scripts (POSIX sh)", schema: "SQLite schema", data: "Raw input data",
       queries: "SQL extraction queries", plots: "Plot scripts", analysis: "Analysis scripts",
@@ -143,7 +159,7 @@ jq -S -n \
           hasPart: ([
             {"@id": "paper.pdf"}, {"@id": "paper.html"}, {"@id": "provenance.json"},
             {"@id": "provenance.db"}, {"@id": "Makefile"}
-          ] + ($lock + $dirents + $blobs | map({"@id": .["@id"]}))),
+          ] + ($lock + $dirents + $blobs + $texts | map({"@id": .["@id"]}))),
           mentions: ($acts | map({"@id": .["@id"]}))
         },
         {"@id": "paper.pdf", "@type": "File", name: "Manuscript (PDF)",
@@ -155,7 +171,7 @@ jq -S -n \
         {"@id": "provenance.db", "@type": "File", name: "Provenance store (SQLite)",
          encodingFormat: "application/vnd.sqlite3", contentSize: $dbsize},
         {"@id": "Makefile", "@type": "File", name: "Build orchestration"}
-      ] + $lock + $dirents + $blobs + $tools + $acts)
+      ] + $lock + $dirents + $blobs + $texts + $tools + $acts)
     }' > "$dest/ro-crate-metadata.json"
 
 p_log "wrote $dest ($(printf '%s' "${actions:-[]}" | jq length) actions, $(printf '%s' "${files:-[]}" | jq length) artifacts)"

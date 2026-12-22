@@ -795,7 +795,8 @@ fn many_writers_of_both_kinds() {
         assert_eq!(store.rehash(&name).unwrap().as_ref(), Some(&name));
         objects += 1;
     }
-    assert_eq!(objects, PROCESSES * 3 + 3 + 1);
+    // One output and one action text for each step, and the input.
+    assert_eq!(objects, 2 * (PROCESSES * 3 + 3) + 1);
 }
 
 // The Rust version alone: weak spots of the shell version that it fixes, and

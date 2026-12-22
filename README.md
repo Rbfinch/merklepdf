@@ -20,6 +20,7 @@ make preview       # live draft view while you write (typst watch; PREVIEW=html)
 make watch         # rebuild + verify on every save (entr)
 make watch-paper   # the same, watching only the manuscript
 make crate         # RO-Crate 1.1 package in dist/crate/
+make audit         # check the record with a separate, small script
 make references    # snapshot DOI metadata for manuscript/references.tsv (network)
 make references-refresh  # re-fetch every DOI (new retractions, corrections)
 make test          # end-to-end tests (determinism, drift, corruption, ...)
@@ -803,6 +804,45 @@ What makes `make verify` fast:
 * **Memoization.** As before, a step whose action hash already succeeded is
   relinked from the store without running. Changing the paper and changing
   it back costs nothing.
+
+## Checking the record independently: `bin/audit`
+
+`make verify` is run by the author, and shares code with the scripts that write
+the record. `bin/audit` is a separate script that shares none. It is for anyone
+who wants to check a project, or a crate they were sent, without rebuilding it:
+
+```sh
+bin/audit                 # this project (or: make audit)
+bin/audit path/to/crate   # a crate made by `make crate`
+```
+
+It needs `sh`, `awk`, `sqlite3` 3.37 or newer, and the hash tool of the store
+(`b3sum`, or `sha256sum`/`shasum`). It does not need Typst, gnuplot, `jq` or
+Rust. It only reads. It starts at the two papers, follows the steps back to the
+data, and checks that:
+
+* every stored file has the hash it is recorded under;
+* every step succeeded, and its command, inputs, outputs and settings are the
+  ones its action hash was made from;
+* the manifest is the one the papers were built from, and agrees with the
+  database and the metrics tables;
+* every value and figure marked in the HTML is the one in the manifest;
+* source files that are present have not changed since the build.
+
+The exit code is 0 when all agree, 1 when there are problems and 2 when it could
+not check. Values written as words are counted, not compared.
+
+**What it does not show:** that a command really makes its recorded output
+(rebuild for that), what the text of the PDF says, or who made the record.
+Someone who rebuilds everything from false data passes. That needs a signature,
+which is on the [roadmap](ROADMAP.md).
+
+**Checking a crate you were sent?** Use a copy of `bin/audit` from a source you
+trust, not the one in the crate: its sender could have changed it.
+
+Each step's *action text*, from which its action hash is made, is kept in the
+store for this. Steps last run by an older version have none until the next
+`make -B all`.
 
 ## Determinism notes
 
