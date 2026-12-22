@@ -278,7 +278,7 @@ does not change its identity.
 
 | Item | Priority | Size |
 |---|---|---|
-| Signed RO-Crates that a reader can verify without rebuilding | P2 | M |
+| Signed RO-Crates. A reader can already check that a crate agrees with itself (`bin/audit`), but not who made it | P2 | M |
 | Several manuscripts in one repository | P2 | M |
 | Store clean-up that keeps everything a paper or signature needs | P2 | M |
 | Optional pinned container for each step | P3 | L |

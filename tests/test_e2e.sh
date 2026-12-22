@@ -58,6 +58,8 @@
 #  27. a faster loop: batched hashing, verify reusing the evaluation made in
 #      the parallel build (never a stale one), the typst watch preview, and
 #      serial and parallel builds giving the same bytes.
+#  28. the independent verifier: it accepts the project and its crate, finds
+#      an edited database, value and object, and changes nothing.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -787,6 +789,34 @@ expect_ok "a serial build (JOBS=1) from scratch" make JOBS=1 all
 hashes > "$work/.hser"
 if cmp -s "$work/.hpar" "$work/.hser"; then ok "serial and parallel builds are identical"
 else diff "$work/.hpar" "$work/.hser" > "$log" 2>&1; bad "serial and parallel builds differ"; fi
+
+# A step reads the raw file before it is registered: it must still count as data.
+run make distclean
+run make provenance.db
+run $CASPUT -o build/early.txt -s early:count -i data/sample_readings.csv -- wc -l data/sample_readings.csv
+expect_ok "a dataset that a step read before it was registered still counts as data" make verify
+
+# 28. bin/audit, which shares no code with the build
+run make verify
+hashes > "$work/.haud"
+expect_ok "make audit accepts the project" make audit
+run make crate
+expect_ok "bin/audit accepts the crate" bin/audit dist/crate
+expect_ok "... with the crate as the current folder" sh -c 'cd dist/crate && ../../bin/audit'
+rm -rf "$work/.aud"; cp -R dist/crate "$work/.aud"
+sqlite3 "$work/.aud/provenance.db" "UPDATE executions SET command = 'gnuplot other.gp' WHERE step = 'plot:fig1';"
+expect_fail "bin/audit finds an edited command in a crate" "text of step plot:fig1 differ in their command" bin/audit "$work/.aud"
+rm -rf "$work/.aud"; cp -R dist/crate "$work/.aud"
+sed 's/14\.79/14.97/' dist/crate/paper.html > "$work/.aud/paper.html"
+expect_fail "bin/audit finds an edited paper in a crate" "stored copy of build/paper.html is damaged" bin/audit "$work/.aud"
+rm -rf "$work/.aud"
+printf '\n' >> plots/fig2.gp
+expect_fail "bin/audit finds a script edited since the build" "plots/fig2.gp has changed since the papers were built" bin/audit
+sed '$d' plots/fig2.gp > .fig2.gp && cat .fig2.gp > plots/fig2.gp && rm .fig2.gp
+expect_ok "... and accepts it when the edit is undone" bin/audit
+hashes > "$work/.haud2"
+if cmp -s "$work/.haud" "$work/.haud2"; then ok "bin/audit changes nothing"; else bad "bin/audit changed the project"; fi
+expect_fail "bin/audit refuses other folders" "neither a project" bin/audit tests
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]

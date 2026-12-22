@@ -8,7 +8,7 @@
 | 3a. The manifest and the gate | Done, opt-in |
 | 3b. Known-answer tests, data contracts, references and RO-Crate | Done, opt-in |
 | 4. Preview and checking in one open process | Done, opt-in |
-| 5. A small, independent shell verifier | Not started |
+| 5. A small, independent shell verifier | Done |
 | 6. Retire the scripts | Not started |
 | 7. Documents, licence and release | Not started |
 
@@ -290,7 +290,7 @@ Each part is compared with its script: files, messages, findings and exit code.
   database is compared by its content.
 - **Without the tools.** `prov-pdf verify` passes, with contracts and
   known-answer tests run again, when `jq` and the hash tools cannot be used.
-- **Whole project.** All 179 end-to-end tests pass with the shell version, with
+- **Whole project.** All 189 end-to-end tests pass with the shell version, with
   `ENGINE=rust GATE=rust`, and with BusyBox.
 
 ### Speed
@@ -438,6 +438,52 @@ Building this stage showed two older faults. Both are fixed in both versions:
 - **After `#pagebreak()` or `#set page()` in the paper,** the number lint also
   read the page numbers in the footer, and reported them as bare numbers.
 
+## Stage 5: a small, independent shell verifier
+
+`bin/audit` checks a project or a crate, and shares no code with either version.
+When the scripts are retired, it stays. The [README](../README.md) says what it
+checks and what it cannot show.
+
+**Action texts.** Both versions now keep the text behind each action hash in the
+store, as an object named by that hash. No hash, result or table changed. The
+crate includes these texts, so its contents and metadata did change. A store
+from before this is completed by the next `prov-pdf build` or `make -B all`.
+
+### How it was checked
+
+- **Both versions, both hashes.** Projects and crates made by the scripts and by
+  `prov-pdf`, with BLAKE3 and with SHA-256, are accepted.
+- **Tampering.** 31 changes, each in a project and in a crate: damaged and
+  missing files, every kind of edit to the database, and forgeries that also
+  correct the hashes. Each is found, and no unrelated problem is reported.
+- **A complete forgery passes.** A test rebuilds everything from changed data
+  and expects success, to record that limit.
+- **Hostile crates.** Paths and links that leave the folder, views in place of
+  tables, bad hashes, and text aimed at the shell, SQL and the terminal.
+- **Few tools.** It runs with only `sh`, `awk`, `sed`, `grep`, `sqlite3` and the
+  hash tool, on a read-only crate, and with BusyBox.
+
+It takes about 90 ms on the sample paper. Keeping the text makes a cached step of
+the shell version about 3 ms slower (47 to 50 ms).
+
+### Limits
+
+- It reads the marks in the exact form Typst 0.15 writes them. If it finds none,
+  it reports that as a problem.
+- Two settings with one name (`-p a=1 -p a=2`) are reported as a difference,
+  because the database keeps only one of them.
+- The script is about 310 lines, more than the 250 that were planned.
+- macOS was not tested.
+
+### Fault found in the scripts
+
+Fixed in both versions:
+
+- **A file that a step read before it was registered as a dataset** stayed a
+  plain source in the store. Results were then not traced back to it, and the
+  gate rejected them. Registering it now makes it a dataset. An existing store
+  is corrected when the file is registered again, as `make -B all` does.
+
 ## Tests
 
 ```sh
@@ -445,6 +491,7 @@ make verify                                  # the comparison needs a built proj
 cd rust
 cargo test --release -- --include-ignored
 GATE_CASE=lock cargo test --release --test gate -- --include-ignored   # some cases
+AUDIT_CASE=forged cargo test --release --test audit -- --include-ignored
 WATCH_CASE=lock cargo test --release --test watch every_edit -- --include-ignored
 cd .. && ENGINE=rust GATE=rust sh tests/test_e2e.sh
 ```

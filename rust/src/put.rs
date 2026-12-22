@@ -244,6 +244,8 @@ fn register(
     let before = store.current(&output.path)?;
     let tx = store.begin()?;
     artifact(&tx, &hash, size, &output.media_type, "dataset").map_err(sql)?;
+    // A step may have read this file, as a plain source, before now.
+    promote(&tx, &hash, &output.media_type, "dataset").map_err(sql)?;
     set_ref(&tx, output, &hash, None).map_err(sql)?;
     tx.commit().map_err(sql)?;
     link(store, output, &hash)?;
@@ -265,7 +267,7 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
     let uses_placeholders = action::uses_placeholders(args, outputs.len())?;
     let inputs = read_inputs(store, request)?;
     let text = action::text(step, args, outputs, &inputs, &request.params);
-    let action = store.hash_text(&text);
+    let action = store.keep_text(&text).map_err(doing("store the step"))?;
     let label = format!("{step} [{}]", short(&action));
     let paths: Vec<&str> = outputs.iter().map(|o| o.path.as_str()).collect();
     let paths = paths.join(" ");
@@ -566,11 +568,7 @@ fn record(
     }
     for (i, (output, (hash, size))) in outputs.iter().zip(stored).enumerate() {
         artifact(tx, hash, *size, &output.media_type, "derived")?;
-        tx.prepare_cached(
-            "UPDATE artifacts SET kind = 'derived', media_type = ?2
-             WHERE hash = unhex(?1) AND kind = 'source'",
-        )?
-        .execute([hash, &output.media_type])?;
+        promote(tx, hash, &output.media_type, "derived")?;
         edge(tx, run.action, hash, "out", i, &output.path)?;
     }
     tx.execute(
@@ -606,6 +604,15 @@ fn artifact(
          VALUES (unhex(?1), ?2, ?3, ?4)",
     )?
     .execute(params![hash, size as i64, media_type, kind])
+}
+
+/// Content that was only a source until now turns out to be more than that.
+fn promote(tx: &Transaction, hash: &str, media_type: &str, kind: &str) -> rusqlite::Result<usize> {
+    tx.prepare_cached(
+        "UPDATE artifacts SET kind = ?3, media_type = ?2
+         WHERE hash = unhex(?1) AND kind = 'source'",
+    )?
+    .execute([hash, media_type, kind])
 }
 
 fn edge(

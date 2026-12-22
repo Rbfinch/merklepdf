@@ -676,6 +676,39 @@ fn older_stores_are_updated() {
     same("v9", newer, &[(&["-o", "a", "-s", "t:a", "--", "true"], 1)]);
 }
 
+/// Data that a step read before it was registered still counts as data.
+#[test]
+#[ignore = "needs the shell version's tools"]
+fn a_source_registered_later_is_a_dataset() {
+    let register: &[&str] = &["-r", "-o", "d.csv", "-k", "d", "-m", "text/csv", "data.csv"];
+    let step: &[&str] = &[
+        "-o", "a", "-s", "t:a", "-i", "data.csv", "--", "wc", "data.csv",
+    ];
+    same("late", data, &[(step, 0), (register, 0), (step, 0)]);
+    for engine in [Engine::Shell, Engine::Rust] {
+        let dir = Dir::new(&format!("late-{engine:?}"));
+        data(&dir);
+        // A result stays a result, also when it is registered.
+        let result = ["-r", "-o", "again", "a"];
+        for args in [step, register, &result] {
+            assert!(dir.put(engine, args).status.success());
+        }
+        let db = dir.db();
+        let one = |sql: &str| db.query_row(sql, [], |r| r.get::<_, String>(0)).unwrap();
+        let of = |name: &str| {
+            let from = "FROM artifacts a JOIN refs r ON r.hash = a.hash";
+            one(&format!(
+                "SELECT kind || ' ' || media_type {from} WHERE name = '{name}'"
+            ))
+        };
+        assert_eq!(of("d.csv"), "dataset text/csv");
+        assert_eq!(of("a"), "derived application/octet-stream");
+        let roots = "SELECT count(*) || '' FROM v_roots v JOIN refs r ON r.hash = v.hash
+                     WHERE r.name = 'a'";
+        assert_eq!(one(roots), "1");
+    }
+}
+
 /// A step whose output is its input makes a loop in the lineage. Following it
 /// must end, also in a store from before that was so.
 #[test]
@@ -795,7 +828,8 @@ fn many_writers_of_both_kinds() {
         assert_eq!(store.rehash(&name).unwrap().as_ref(), Some(&name));
         objects += 1;
     }
-    assert_eq!(objects, PROCESSES * 3 + 3 + 1);
+    // One output and one action text for each step, and the input.
+    assert_eq!(objects, 2 * (PROCESSES * 3 + 3) + 1);
 }
 
 // The Rust version alone: weak spots of the shell version that it fixes, and

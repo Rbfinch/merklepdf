@@ -4,7 +4,7 @@
 //! The crate is made in a folder beside its destination, and takes its place
 //! when it is complete.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
@@ -177,13 +177,26 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
         .iter()
         .filter(|file| file.hash != pdf && file.hash != html)
         .collect();
-    for File { hash, .. } in &blobs {
+    let copy_object = |hash: &str| -> Result<u64, String> {
         let copy = to.join("cas").join(hash);
-        fs::copy(store.object(hash), &copy).map_err(failed(&format!("object {hash}")))?;
+        let size =
+            fs::copy(store.object(hash), &copy).map_err(failed(&format!("object {hash}")))?;
         // Stored objects are read-only.
         let mut access = fs::metadata(&copy).map_err(failed(hash))?.permissions();
         access.set_mode(access.mode() | 0o200);
         fs::set_permissions(&copy, access).map_err(failed(hash))?;
+        Ok(size)
+    };
+    for File { hash, .. } in &blobs {
+        copy_object(hash)?;
+    }
+    // The text behind each action hash. A step last run by an older version
+    // has none.
+    let mut texts = BTreeMap::new();
+    for Action { hash, .. } in &actions {
+        if store.object(hash).is_file() {
+            texts.insert(hash, copy_object(hash)?);
+        }
     }
 
     let size = |file: &Path| {
@@ -210,6 +223,15 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
             "identifier": identity(&file.hash), "additionalType": file.kind,
         })
     });
+    let action_texts = actions.iter().filter_map(|action| {
+        let size = texts.get(&action.hash)?;
+        Some(json!({
+            "@id": format!("cas/{}", action.hash), "@type": "File",
+            "name": format!("Action text of step {}", action.step),
+            "encodingFormat": "text/plain", "contentSize": size.to_string(),
+            "identifier": identity(&action.hash), "additionalType": "action",
+        }))
+    });
     let tools: BTreeSet<&String> = actions.iter().map(|action| &action.tool).collect();
     let tools = tools.into_iter().map(
         |tool| json!({"@id": format!("#tool-{tool}"), "@type": "SoftwareApplication", "name": tool}),
@@ -220,7 +242,7 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
             let params = action.params.iter().map(
                 |(name, value)| json!({"@type": "PropertyValue", "name": name, "value": value}),
             );
-            json!({
+            let mut act = json!({
                 "@id": format!("#action-{}", action.hash), "@type": "CreateAction",
                 "name": action.step, "description": action.command,
                 "identifier": identity(&action.hash),
@@ -229,7 +251,11 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
                 "result": action.results.iter().map(place).collect::<Vec<_>>(),
                 "actionStatus": {"@id": "http://schema.org/CompletedActionStatus"},
                 "additionalProperty": params.collect::<Vec<_>>(),
-            })
+            });
+            if texts.contains_key(&action.hash) {
+                act["subjectOf"] = json!({"@id": format!("cas/{}", action.hash)});
+            }
+            act
         })
         .collect();
     let folders = folders.iter().map(
@@ -254,6 +280,7 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
         .chain(sources)
         .chain(folders)
         .chain(blobs)
+        .chain(action_texts)
         .collect();
     let mut graph = vec![
         json!({
