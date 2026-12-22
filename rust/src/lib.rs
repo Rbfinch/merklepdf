@@ -12,6 +12,7 @@
 //! - [`sentences`] (feature `paper`) is still a trial: see `TRIAL.md`.
 
 pub mod action;
+pub mod bibliography;
 pub mod config;
 pub mod contract;
 pub mod crate_;

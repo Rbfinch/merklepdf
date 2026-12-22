@@ -7,13 +7,17 @@
 //!
 //!     cargo test --release --test put -- --include-ignored
 
+mod common;
+
 use std::collections::BTreeMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use common::Answers;
 use prov_pdf::store::{SCHEMA, Store};
 use rusqlite::Connection;
+use serde_json::{Value, json};
 
 const RUST: &str = env!("CARGO_BIN_EXE_prov-pdf");
 
@@ -202,6 +206,15 @@ fn same(name: &str, prepare: impl Fn(&Dir), steps: &[(&[&str], i32)]) {
         "messages: Rust (left), shell (right)"
     );
     let [(_, shell), (_, rust)] = &dirs;
+    let answers = Answers::open(&format!("put/{name}"));
+    let folder = shell.0.display().to_string();
+    let lines = |texts: &[String]| -> Vec<Value> {
+        let texts = texts.iter().map(|text| text.replace(&folder, "FOLDER"));
+        texts
+            .map(|text| json!(text.lines().collect::<Vec<_>>()))
+            .collect()
+    };
+    answers.same("messages", lines(&messages[0]).into());
     // Refused commands: there is nothing to compare. (The shell version may
     // have created an empty store before it looked at the options.)
     if !rust.0.join(".cas").exists() {
@@ -210,6 +223,9 @@ fn same(name: &str, prepare: impl Fn(&Dir), steps: &[(&[&str], i32)]) {
     }
     let before = shell.contents();
     let after = rust.contents();
+    for (part, rows) in &before {
+        answers.same(part, json!(rows));
+    }
     for (part, rows) in &before {
         assert_eq!(&after[part], rows, "{part}: Rust (left), shell (right)");
     }
@@ -599,6 +615,76 @@ fn wrong_usage() {
     );
 }
 
+/// A store that the scripts made still works: nothing runs again, and nothing
+/// that is recorded changes. Also when it is from an earlier version.
+#[test]
+#[ignore = "needs the shell version's tools"]
+fn a_store_made_by_the_scripts() {
+    let register: &[&str] = &["-r", "-o", "d.csv", "-k", "d", "-m", "text/csv", "data.csv"];
+    let copy: &[&str] = &[
+        "-o", "build/a", "-k", "a", "-s", "t:a", "-I", "d.csv", "-p", "v=1", "--", "cat",
+    ];
+    let two = "printf one > \"$1\"; printf two > \"$2\"";
+    let two: &[&str] = &[
+        "-o", "b.txt", "-o", "c.txt", "-s", "t:two", "-i", "build/a", "--", "sh", "-c", two, "sh",
+        "{out1}", "{out2}",
+    ];
+    for hash in ["blake3", "sha256"] {
+        let answers = Answers::open(&format!("store/{hash}"));
+        if Answers::recording() {
+            let dir = Dir::new(&format!("old-{hash}"));
+            data(&dir);
+            for args in [register, copy, two] {
+                let mut command = dir.command(Engine::Shell, args);
+                assert!(command.env("PROV_HASH", hash).status().unwrap().success());
+            }
+            let mut files = serde_json::Map::new();
+            for file in walk(&dir.0.join(".cas")) {
+                let name = file.strip_prefix(&dir.0).unwrap().to_str().unwrap();
+                let text = std::fs::read_to_string(&file).unwrap();
+                files.insert(name.into(), text.into());
+            }
+            answers.same("files", files.into());
+            let dump = Command::new("sqlite3")
+                .args(["provenance.db", ".dump"])
+                .current_dir(&dir.0)
+                .output();
+            let dump = String::from_utf8(dump.unwrap().stdout).unwrap();
+            answers.same("database", dump.lines().collect::<Vec<_>>().into());
+            continue;
+        }
+        for version in ["5", "4", "3", "2"] {
+            let dir = Dir::new(&format!("old-{hash}-{version}"));
+            data(&dir);
+            for (name, text) in answers.saved("files").as_object().unwrap() {
+                dir.write(name, text.as_str().unwrap());
+            }
+            let dump = answers.saved("database");
+            let lines = dump.as_array().unwrap().iter();
+            let dump: Vec<_> = lines.map(|line| line.as_str().unwrap()).collect();
+            dir.db().execute_batch(&dump.join("\n")).unwrap();
+            if version != "5" {
+                make_older(&dir, version);
+            }
+            let before = dir.contents();
+            let parts = ["artifacts", "executions", "edges", "params", "refs", "meta"];
+            for args in [register, copy, two] {
+                let output = dir.put(Engine::Rust, args);
+                let said = stderr(&output);
+                let as_expected =
+                    output.status.success() && (args[0] == "-r" || said.contains(" cached -> "));
+                assert!(as_expected, "{hash} {version}: {said}");
+            }
+            let after = dir.contents();
+            for part in parts {
+                let same = after[part] == before[part];
+                assert!(same || (part == "meta" && version != "5"), "{part}");
+            }
+            assert_eq!(std::fs::read_to_string(dir.0.join("c.txt")).unwrap(), "two");
+        }
+    }
+}
+
 #[test]
 #[ignore = "needs the shell version's tools"]
 fn sha256_store() {
@@ -637,8 +723,13 @@ SELECT node, ancestor, min(depth) AS depth FROM up GROUP BY node, ancestor;";
 
 fn older_store(dir: &Dir, version: &str) {
     data(dir);
+    dir.db().execute_batch(SCHEMA).unwrap();
+    make_older(dir, version);
+}
+
+/// Turn a store of today into one of an earlier version.
+fn make_older(dir: &Dir, version: &str) {
     let db = dir.db();
-    db.execute_batch(SCHEMA).unwrap();
     db.execute_batch(OLD_LINEAGE).unwrap();
     if version != "4" {
         db.execute_batch("ALTER TABLE metrics DROP COLUMN limits")

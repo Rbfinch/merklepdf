@@ -1,0 +1,250 @@
+{
+  "000": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: build/table.tsv:1: expected key<TAB>value[<TAB>unit[<TAB>description[<TAB>limits]]], got 'a 1'\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: build/table.tsv:1: expected key<TAB>value[<TAB>unit[<TAB>description[<TAB>limits]]], got 'a 1'\n",
+    "metrics": [
+      "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
+      "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
+      "[\"n_days\",\"14\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sampling days\",\"int >=1\"]",
+      "[\"n_readings\",\"126\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of readings in the dataset\",\"int >=1\"]",
+      "[\"n_replicates\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Readings per sensor per day (the same for every sensor-day)\",\"int >=1\"]",
+      "[\"n_sensors\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sensors\",\"int >=1\"]",
+      "[\"r_squared\",\"0.607\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Coefficient of determination of the pooled OLS fit\",\"[0,1]\"]",
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
+      "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "001": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: build/table.tsv:2: metric 'a' has an empty value\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: build/table.tsv:2: metric 'a' has an empty value\n",
+    "metrics": [
+      "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
+      "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
+      "[\"n_days\",\"14\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sampling days\",\"int >=1\"]",
+      "[\"n_readings\",\"126\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of readings in the dataset\",\"int >=1\"]",
+      "[\"n_replicates\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Readings per sensor per day (the same for every sensor-day)\",\"int >=1\"]",
+      "[\"n_sensors\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sensors\",\"int >=1\"]",
+      "[\"r_squared\",\"0.607\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Coefficient of determination of the pooled OLS fit\",\"[0,1]\"]",
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
+      "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "002": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: build/table.tsv:1: invalid metric key 'a b' (use A-Z a-z 0-9 _ . -)\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: build/table.tsv:1: invalid metric key 'a b' (use A-Z a-z 0-9 _ . -)\n",
+    "metrics": [
+      "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
+      "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
+      "[\"n_days\",\"14\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sampling days\",\"int >=1\"]",
+      "[\"n_readings\",\"126\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of readings in the dataset\",\"int >=1\"]",
+      "[\"n_replicates\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Readings per sensor per day (the same for every sensor-day)\",\"int >=1\"]",
+      "[\"n_sensors\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sensors\",\"int >=1\"]",
+      "[\"r_squared\",\"0.607\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Coefficient of determination of the pooled OLS fit\",\"[0,1]\"]",
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
+      "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "003": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: build/table.tsv:1: invalid metric key '' (use A-Z a-z 0-9 _ . -)\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: build/table.tsv:1: invalid metric key '' (use A-Z a-z 0-9 _ . -)\n",
+    "metrics": [
+      "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
+      "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
+      "[\"n_days\",\"14\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sampling days\",\"int >=1\"]",
+      "[\"n_readings\",\"126\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of readings in the dataset\",\"int >=1\"]",
+      "[\"n_replicates\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Readings per sensor per day (the same for every sensor-day)\",\"int >=1\"]",
+      "[\"n_sensors\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sensors\",\"int >=1\"]",
+      "[\"r_squared\",\"0.607\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Coefficient of determination of the pooled OLS fit\",\"[0,1]\"]",
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
+      "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "004": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: metric 'a' is defined in both build/table.tsv and build/table.tsv\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: metric 'a' is defined in both build/table.tsv and build/table.tsv\n",
+    "metrics": [
+      "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
+      "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
+      "[\"n_days\",\"14\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sampling days\",\"int >=1\"]",
+      "[\"n_readings\",\"126\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of readings in the dataset\",\"int >=1\"]",
+      "[\"n_replicates\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Readings per sensor per day (the same for every sensor-day)\",\"int >=1\"]",
+      "[\"n_sensors\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sensors\",\"int >=1\"]",
+      "[\"r_squared\",\"0.607\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Coefficient of determination of the pooled OLS fit\",\"[0,1]\"]",
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
+      "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "005": {
+    "code": 1,
+    "findings": "error\tmetric-limit\ta\t\tbuild/table.tsv:1: metric 'a' has malformed limits: >=x positive \tint, >=N, >N, <=N, <N, [A,B], (A,B)\t>=x positive\t\tfix the limits column of the metrics table (or the query) that writes build/table.tsv\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: build/table.tsv:1: metric 'a' has malformed limits: >=x positive (use int, >=N, >N, <=N, <N, [A,B], (A,B))\n",
+    "metrics": [
+      "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
+      "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
+      "[\"n_days\",\"14\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sampling days\",\"int >=1\"]",
+      "[\"n_readings\",\"126\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of readings in the dataset\",\"int >=1\"]",
+      "[\"n_replicates\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Readings per sensor per day (the same for every sensor-day)\",\"int >=1\"]",
+      "[\"n_sensors\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sensors\",\"int >=1\"]",
+      "[\"r_squared\",\"0.607\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Coefficient of determination of the pooled OLS fit\",\"[0,1]\"]",
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
+      "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "006": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: metric 'a' is defined in both build/table.tsv and build/second.tsv\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: metric 'a' is defined in both build/table.tsv and build/second.tsv\n",
+    "metrics": [
+      "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
+      "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
+      "[\"n_days\",\"14\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sampling days\",\"int >=1\"]",
+      "[\"n_readings\",\"126\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of readings in the dataset\",\"int >=1\"]",
+      "[\"n_replicates\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Readings per sensor per day (the same for every sensor-day)\",\"int >=1\"]",
+      "[\"n_sensors\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sensors\",\"int >=1\"]",
+      "[\"r_squared\",\"0.607\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Coefficient of determination of the pooled OLS fit\",\"[0,1]\"]",
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
+      "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "007": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: published path 'build/nothing.svg' has no keyed ref; build it first (and give it -k)\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: published path 'build/nothing.svg' has no keyed ref; build it first (and give it -k)\n",
+    "metrics": [
+      "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
+      "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
+      "[\"n_days\",\"14\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sampling days\",\"int >=1\"]",
+      "[\"n_readings\",\"126\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of readings in the dataset\",\"int >=1\"]",
+      "[\"n_replicates\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Readings per sensor per day (the same for every sensor-day)\",\"int >=1\"]",
+      "[\"n_sensors\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sensors\",\"int >=1\"]",
+      "[\"r_squared\",\"0.607\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Coefficient of determination of the pooled OLS fit\",\"[0,1]\"]",
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
+      "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "008": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: metrics table 'build/nothing.tsv' has no keyed ref; build it first (and give it -k)\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: metrics table 'build/nothing.tsv' has no keyed ref; build it first (and give it -k)\n",
+    "metrics": [
+      "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
+      "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
+      "[\"n_days\",\"14\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sampling days\",\"int >=1\"]",
+      "[\"n_readings\",\"126\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of readings in the dataset\",\"int >=1\"]",
+      "[\"n_replicates\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Readings per sensor per day (the same for every sensor-day)\",\"int >=1\"]",
+      "[\"n_sensors\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sensors\",\"int >=1\"]",
+      "[\"r_squared\",\"0.607\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Coefficient of determination of the pooled OLS fit\",\"[0,1]\"]",
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
+      "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "009": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: usage: emit-manifest [-o OUT] [-M PATH]... [PATH...]\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: usage: emit-manifest [-o OUT] [-M PATH]... [PATH...]\n",
+    "metrics": [
+      "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
+      "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
+      "[\"n_days\",\"14\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sampling days\",\"int >=1\"]",
+      "[\"n_readings\",\"126\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of readings in the dataset\",\"int >=1\"]",
+      "[\"n_replicates\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Readings per sensor per day (the same for every sensor-day)\",\"int >=1\"]",
+      "[\"n_sensors\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sensors\",\"int >=1\"]",
+      "[\"r_squared\",\"0.607\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Coefficient of determination of the pooled OLS fit\",\"[0,1]\"]",
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
+      "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "010": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: logical key(s) published by more than one path: table\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: logical key(s) published by more than one path: table\n",
+    "metrics": [
+      "[\"a\",\"1\",\"39F4195322C018D17F0F8EE520B34E3056E5EACB08E0ADD31F75A068F2CB7D63\",\"table\",null,null,null]"
+    ]
+  },
+  "011": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: CAS object missing for 'build/table.tsv': .cas/objects/39/39f4195322c018d17f0f8ee520b34e3056e5eacb08e0add31f75a068f2cb7d63\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: CAS object missing for 'build/table.tsv': .cas/objects/39/39f4195322c018d17f0f8ee520b34e3056e5eacb08e0add31f75a068f2cb7d63\n",
+    "metrics": [
+      "[\"a\",\"1\",\"39F4195322C018D17F0F8EE520B34E3056E5EACB08E0ADD31F75A068F2CB7D63\",\"table\",null,null,null]"
+    ]
+  }
+}

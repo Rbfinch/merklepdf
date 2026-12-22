@@ -1,0 +1,341 @@
+{
+  "000": {
+    "code": 0,
+    "findings": null,
+    "manifest": {
+      "artifacts": {
+        "dataset": {
+          "action_hash": "",
+          "cas_path": ".cas/objects/f9/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "inputs": [],
+          "kind": "dataset",
+          "media_type": "text/csv",
+          "path": "build/data.csv",
+          "step": ""
+        },
+        "fig1": {
+          "action_hash": "<action of build/fig1.svg>",
+          "cas_path": ".cas/objects/02/<build/fig1.svg>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig1.svg>",
+          "inputs": [
+            "build/fig1.tsv",
+            "plots/fig1.gp"
+          ],
+          "kind": "derived",
+          "media_type": "image/svg+xml",
+          "path": "build/fig1.svg",
+          "step": "plot:fig1"
+        },
+        "fig1_data": {
+          "action_hash": "<action of build/fig1.tsv>",
+          "cas_path": ".cas/objects/c6/<build/fig1.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig1.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/fig1_summary.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/fig1.tsv",
+          "step": "query:fig1_summary"
+        },
+        "fig2": {
+          "action_hash": "<action of build/fig2.svg>",
+          "cas_path": ".cas/objects/05/<build/fig2.svg>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig2.svg>",
+          "inputs": [
+            "build/data.csv",
+            "plots/fig2.gp"
+          ],
+          "kind": "derived",
+          "media_type": "image/svg+xml",
+          "path": "build/fig2.svg",
+          "step": "plot:fig2"
+        },
+        "odd it's": {
+          "action_hash": "",
+          "cas_path": ".cas/objects/6d/6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "inputs": [],
+          "kind": "dataset",
+          "media_type": "text/tab-separated-values",
+          "path": "build/table.tsv",
+          "step": ""
+        },
+        "references": {
+          "action_hash": "<action of build/references.yml>",
+          "cas_path": ".cas/objects/db/<build/references.yml>",
+          "dataset_root": "",
+          "hash": "<build/references.yml>",
+          "inputs": [
+            "manuscript/references.json",
+            "manuscript/references.tsv"
+          ],
+          "kind": "derived",
+          "media_type": "application/yaml",
+          "path": "build/references.yml",
+          "step": "bib:references"
+        },
+        "sensor_stats": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "cas_path": ".cas/objects/5b/<build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/sensor_stats.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/sensor_stats.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/sensor_stats.tsv",
+          "step": "query:sensor_stats"
+        },
+        "summary_stats": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "cas_path": ".cas/objects/5e/<build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/summary_stats.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/summary_stats.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/summary_stats.tsv",
+          "step": "query:summary_stats"
+        }
+      },
+      "dag_root": "4248fcffd813fa90fa1d2d46304589ac95fb83f78e726460380422d0cb9c8bdf",
+      "hash_algo": "blake3",
+      "metrics": {
+        "all.of_it": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "it's \"quoted\" \\ back\\n é € 😀 %s $HOME `x`",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "int >=0 [0,5]",
+          "source": "odd it's",
+          "unit": "m/s",
+          "value": "4"
+        },
+        "control": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "form\ffeed",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "\u007f\b",
+          "value": "6"
+        },
+        "last": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "kg",
+          "value": " -7.50 "
+        },
+        "no-unit": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "described",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "",
+          "value": "3"
+        },
+        "no_limits": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "-",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "",
+          "value": "5"
+        },
+        "plain": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "",
+          "value": "1"
+        },
+        "unit": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "kg",
+          "value": "2"
+        },
+        "words": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "",
+          "value": "it's not a number"
+        }
+      },
+      "schema": "prov-pdf/manifest-v1"
+    },
+    "messages": "emit-manifest: wrote build/case.json (dag_root 4248fcffd813, 8 artifacts, 8 metrics)\n",
+    "metrics": [
+      "[\"all.of_it\",\"4\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"m/s\",\"it's \\\"quoted\\\" \\\\ back\\\\n é € 😀 %s $HOME `x`\",\"int >=0 [0,5]\"]",
+      "[\"control\",\"6\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"\u007f\\b\",\"form\\ffeed\",null]",
+      "[\"last\",\" -7.50 \",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"kg\",null,null]",
+      "[\"no-unit\",\"3\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",null,\"described\",null]",
+      "[\"no_limits\",\"5\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",null,\"-\",null]",
+      "[\"plain\",\"1\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",null,null,null]",
+      "[\"unit\",\"2\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"kg\",null,null]",
+      "[\"words\",\"it's not a number\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",null,null,null]"
+    ]
+  },
+  "001": {
+    "code": 0,
+    "findings": null,
+    "manifest": {
+      "artifacts": {
+        "fig1": {
+          "action_hash": "<action of build/fig1.svg>",
+          "cas_path": ".cas/objects/02/<build/fig1.svg>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig1.svg>",
+          "inputs": [
+            "build/fig1.tsv",
+            "plots/fig1.gp"
+          ],
+          "kind": "derived",
+          "media_type": "image/svg+xml",
+          "path": "build/fig1.svg",
+          "step": "plot:fig1"
+        },
+        "odd it's": {
+          "action_hash": "",
+          "cas_path": ".cas/objects/6d/6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "inputs": [],
+          "kind": "dataset",
+          "media_type": "text/tab-separated-values",
+          "path": "build/table.tsv",
+          "step": ""
+        }
+      },
+      "dag_root": "14427ed007bc7f6b0eb7d751387fcfe6f68c177cb837252b0b75dc6cb5cfbcdc",
+      "hash_algo": "blake3",
+      "metrics": {
+        "all.of_it": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "it's \"quoted\" \\ back\\n é € 😀 %s $HOME `x`",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "int >=0 [0,5]",
+          "source": "odd it's",
+          "unit": "m/s",
+          "value": "4"
+        },
+        "control": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "form\ffeed",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "\u007f\b",
+          "value": "6"
+        },
+        "last": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "kg",
+          "value": " -7.50 "
+        },
+        "no-unit": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "described",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "",
+          "value": "3"
+        },
+        "no_limits": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "-",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "",
+          "value": "5"
+        },
+        "plain": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "",
+          "value": "1"
+        },
+        "unit": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "kg",
+          "value": "2"
+        },
+        "words": {
+          "action_hash": "",
+          "dataset_root": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "description": "",
+          "hash": "6d22df4f22eb31f250f02397cc6e1931ac1ccddedf96cd0703e48becd654ef98",
+          "limits": "",
+          "source": "odd it's",
+          "unit": "",
+          "value": "it's not a number"
+        }
+      },
+      "schema": "prov-pdf/manifest-v1"
+    },
+    "messages": "emit-manifest: wrote build/case.json (dag_root 14427ed007bc, 2 artifacts, 8 metrics)\n",
+    "metrics": [
+      "[\"all.of_it\",\"4\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"m/s\",\"it's \\\"quoted\\\" \\\\ back\\\\n é € 😀 %s $HOME `x`\",\"int >=0 [0,5]\"]",
+      "[\"control\",\"6\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"\u007f\\b\",\"form\\ffeed\",null]",
+      "[\"last\",\" -7.50 \",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"kg\",null,null]",
+      "[\"no-unit\",\"3\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",null,\"described\",null]",
+      "[\"no_limits\",\"5\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",null,\"-\",null]",
+      "[\"plain\",\"1\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",null,null,null]",
+      "[\"unit\",\"2\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"kg\",null,null]",
+      "[\"words\",\"it's not a number\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",null,null,null]"
+    ]
+  }
+}

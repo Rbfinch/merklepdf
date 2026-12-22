@@ -11,8 +11,9 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Output;
 
-use common::{Copy, PROGRAM};
+use common::{Answers, Copy, PROGRAM};
 use rusqlite::Connection;
+use serde_json::{Value, json};
 
 const FOLDERS: &str = "bin data kat manuscript none plots queries schema";
 
@@ -73,7 +74,7 @@ fn dump(path: &Path) -> String {
 
 /// Both make the same crate. Returns its metadata.
 #[track_caller]
-fn same(copy: &Copy, set: &[(&str, &str)]) -> String {
+fn same(copy: &Copy, answers: &Answers, set: &[(&str, &str)]) -> String {
     let [shell, rust] = [(false, "sh/crate"), (true, "rs/crate")].map(|(rust, to)| {
         let output = run(copy, rust, to, set);
         let said = String::from_utf8(output.stderr).unwrap();
@@ -89,19 +90,47 @@ fn same(copy: &Copy, set: &[(&str, &str)]) -> String {
         assert!(*content == shell.1[name], "{name} differs");
     }
     assert!(rust.1.len() > 40, "only {} files", rust.1.len());
-    copy.read("rs/crate/ro-crate-metadata.json")
+    // Every file is a copy of the project's, apart from these two.
+    let mask = copy.masked();
+    let text = copy.read("rs/crate/ro-crate-metadata.json");
+    let mut metadata: Value = serde_json::from_str(&mask(&text)).unwrap();
+    for entity in metadata["@graph"].as_array_mut().unwrap() {
+        if entity["@id"] == "provenance.db" {
+            entity["contentSize"].take();
+        }
+    }
+    let list = shell.1.iter().map(|(name, (mode, content))| {
+        let from = match name.split_once("cas/") {
+            Some(("", hash)) => format!(".cas/objects/{}/{hash}", &hash[..2]),
+            _ if name.starts_with("paper.") || name == "provenance.json" => format!("build/{name}"),
+            _ => name.clone(),
+        };
+        let source = std::fs::read(copy.path(&from)).ok();
+        let what = match name.as_str() {
+            "provenance.db" => "the database".to_string(),
+            "ro-crate-metadata.json" => "the metadata".to_string(),
+            _ if source.as_ref() == Some(content) => "a copy".to_string(),
+            _ => String::from_utf8_lossy(content).into_owned(),
+        };
+        json!(format!("{mode:o} {} {what}", mask(name)))
+    });
+    answers.next(
+        json!({"messages": shell.0, "files": list.collect::<Vec<_>>(), "metadata": metadata}),
+    );
+    text
 }
 
 #[test]
 #[ignore = "needs a built project"]
 fn same_crate() {
     let copy = Copy::new("crate");
-    let text = same(&copy, &[]);
+    let answers = Answers::open("crate/same");
+    let text = same(&copy, &answers, &[]);
     assert!(text.contains("\"datePublished\": \"1970-01-01T00:00:00Z\""));
     // Again, over the first one, with another date and fewer sources.
     copy.remove("toolchain.lock");
     copy.remove("prov.toml");
-    let text = same(&copy, &[("SOURCE_DATE_EPOCH", "1700000000")]);
+    let text = same(&copy, &answers, &[("SOURCE_DATE_EPOCH", "1700000000")]);
     assert!(text.contains("\"datePublished\": \"2023-11-14T22:13:20Z\""));
     // The usual folders, when none are given.
     copy.run(PROGRAM, &["crate", "--no-build", "rs/default"]);
@@ -116,6 +145,7 @@ fn same_crate() {
 #[ignore = "needs a built project"]
 fn sha256_store() {
     let copy = Copy::new("crate-sha256");
+    let answers = Answers::open("crate/sha256");
     for old in ["build", ".cas"] {
         std::fs::remove_dir_all(copy.path(old)).unwrap();
     }
@@ -131,7 +161,7 @@ fn sha256_store() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    assert!(same(&copy, &[]).contains("\"identifier\": \"sha256:"));
+    assert!(same(&copy, &answers, &[]).contains("\"identifier\": \"sha256:"));
 }
 
 #[test]

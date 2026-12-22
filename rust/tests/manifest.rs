@@ -6,8 +6,9 @@
 
 mod common;
 
-use common::{Copy, PROGRAM};
+use common::{Answers, Copy, PROGRAM};
 use rusqlite::Connection;
+use serde_json::{Value, json};
 
 const SHELL: &str = "bin/emit-manifest";
 const TABLE: &str = "build/table.tsv";
@@ -59,13 +60,22 @@ fn run(copy: &Copy, program: &str, args: &[&str]) -> Outcome {
 
 /// Both do the same. Returns what that was.
 #[track_caller]
-fn same(copy: &Copy, args: &[&str]) -> Outcome {
+fn same(copy: &Copy, answers: &Answers, args: &[&str]) -> Outcome {
     let shell = run(copy, SHELL, args);
     let rust = run(copy, PROGRAM, args);
     assert_eq!(
         rust, shell,
         "Rust (left) and shell (right) differ for {args:?}"
     );
+    let mask = copy.masked();
+    let manifest = shell.manifest.map(|text| mask(&text));
+    answers.next(json!({
+        "code": shell.code,
+        "messages": mask(&shell.messages),
+        "manifest": manifest.map(|text| serde_json::from_str::<Value>(&text).unwrap()),
+        "metrics": shell.metrics.iter().map(|row| mask(row)).collect::<Vec<_>>(),
+        "findings": shell.findings.map(|text| mask(&text)),
+    }));
     rust
 }
 
@@ -92,6 +102,7 @@ fn table(copy: &Copy, path: &str, key: &str, text: &str) {
 #[ignore = "needs a built project"]
 fn sample_project() {
     let copy = Copy::new("manifest");
+    let answers = Answers::open("manifest/manifest");
     let lists = |what: &str| {
         let output = copy.command(PROGRAM).args(["list", what]).output().unwrap();
         String::from_utf8(output.stdout)
@@ -106,20 +117,25 @@ fn sample_project() {
     }
     args.extend(lists("published"));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let made = same(&copy, &args).manifest.unwrap();
+    let made = same(&copy, &answers, &args).manifest.unwrap();
     assert_eq!(made, copy.read(common::MANIFEST));
     // Everything with a key; metrics from a table that is not listed; a path twice.
-    same(&copy, &[]);
-    same(&copy, &["-M", args[1]]);
-    same(&copy, &["-M", args[1], "build/fig1.svg", "build/fig1.svg"]);
-    same(&copy, &["build/fig1.svg", "--", "build/fig2.svg"]);
-    same(&copy, &["--", "build/fig2.svg"]);
+    same(&copy, &answers, &[]);
+    same(&copy, &answers, &["-M", args[1]]);
+    same(
+        &copy,
+        &answers,
+        &["-M", args[1], "build/fig1.svg", "build/fig1.svg"],
+    );
+    same(&copy, &answers, &["build/fig1.svg", "--", "build/fig2.svg"]);
+    same(&copy, &answers, &["--", "build/fig2.svg"]);
 }
 
 #[test]
 #[ignore = "needs a built project"]
 fn columns_and_odd_characters() {
     let copy = Copy::new("columns");
+    let answers = Answers::open("manifest/columns");
     table(
         &copy,
         TABLE,
@@ -137,7 +153,7 @@ fn columns_and_odd_characters() {
         ),
     );
     for args in [&["-M", TABLE][..], &["-M", TABLE, "build/fig1.svg"]] {
-        let made = same(&copy, args);
+        let made = same(&copy, &answers, args);
         assert_eq!(
             (made.code, made.metrics.len()),
             (Some(0), 8),
@@ -151,8 +167,9 @@ fn columns_and_odd_characters() {
 #[ignore = "needs a built project"]
 fn mistakes() {
     let copy = Copy::new("mistakes");
+    let answers = Answers::open("manifest/mistakes");
     let fails = |args: &[&str], message: &str| {
-        let made = same(&copy, args);
+        let made = same(&copy, &answers, args);
         assert_eq!(made.code, Some(1), "{message}");
         assert!(
             made.messages.contains(message),

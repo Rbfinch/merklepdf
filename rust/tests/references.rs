@@ -9,10 +9,10 @@ mod common;
 use std::path::PathBuf;
 use std::process::Command;
 
-use common::{PROGRAM, project};
+use common::{Answers, PROGRAM, project};
 use serde_json::{Value, json};
 
-struct Folder(PathBuf);
+struct Folder(PathBuf, Answers);
 
 type Outcome = (Option<i32>, String, Option<String>, String);
 
@@ -20,7 +20,7 @@ impl Folder {
     fn new(name: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("prov-refs-{}-{name}", std::process::id()));
         std::fs::create_dir_all(dir.join("doi/10.1")).unwrap();
-        Self(dir)
+        Self(dir, Answers::open(&format!("references/{name}")))
     }
 
     /// What the registry says about 10.1/NAME.
@@ -75,6 +75,13 @@ impl Folder {
             rust, shell,
             "Rust (left) and shell (right) differ for {list:?}"
         );
+        let folder = self.0.display().to_string();
+        self.1.next(json!([
+            shell.0,
+            shell.1.replace(&folder, "FOLDER"),
+            shell.2,
+            shell.3.replace(&folder, "FOLDER")
+        ]));
         rust
     }
 }

@@ -1,0 +1,716 @@
+{
+  "000": {
+    "code": 0,
+    "findings": null,
+    "manifest": {
+      "artifacts": {
+        "dataset": {
+          "action_hash": "",
+          "cas_path": ".cas/objects/f9/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "inputs": [],
+          "kind": "dataset",
+          "media_type": "text/csv",
+          "path": "build/data.csv",
+          "step": ""
+        },
+        "fig1": {
+          "action_hash": "<action of build/fig1.svg>",
+          "cas_path": ".cas/objects/02/<build/fig1.svg>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig1.svg>",
+          "inputs": [
+            "build/fig1.tsv",
+            "plots/fig1.gp"
+          ],
+          "kind": "derived",
+          "media_type": "image/svg+xml",
+          "path": "build/fig1.svg",
+          "step": "plot:fig1"
+        },
+        "fig1_data": {
+          "action_hash": "<action of build/fig1.tsv>",
+          "cas_path": ".cas/objects/c6/<build/fig1.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig1.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/fig1_summary.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/fig1.tsv",
+          "step": "query:fig1_summary"
+        },
+        "fig2": {
+          "action_hash": "<action of build/fig2.svg>",
+          "cas_path": ".cas/objects/05/<build/fig2.svg>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig2.svg>",
+          "inputs": [
+            "build/data.csv",
+            "plots/fig2.gp"
+          ],
+          "kind": "derived",
+          "media_type": "image/svg+xml",
+          "path": "build/fig2.svg",
+          "step": "plot:fig2"
+        },
+        "references": {
+          "action_hash": "<action of build/references.yml>",
+          "cas_path": ".cas/objects/db/<build/references.yml>",
+          "dataset_root": "",
+          "hash": "<build/references.yml>",
+          "inputs": [
+            "manuscript/references.json",
+            "manuscript/references.tsv"
+          ],
+          "kind": "derived",
+          "media_type": "application/yaml",
+          "path": "build/references.yml",
+          "step": "bib:references"
+        },
+        "sensor_stats": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "cas_path": ".cas/objects/5b/<build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/sensor_stats.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/sensor_stats.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/sensor_stats.tsv",
+          "step": "query:sensor_stats"
+        },
+        "summary_stats": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "cas_path": ".cas/objects/5e/<build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/summary_stats.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/summary_stats.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/summary_stats.tsv",
+          "step": "query:summary_stats"
+        }
+      },
+      "dag_root": "<root>",
+      "hash_algo": "blake3",
+      "metrics": {
+        "intercept": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "OLS intercept (reading at day 0), pooled over sensors",
+          "hash": "<build/summary_stats.tsv>",
+          "limits": "",
+          "source": "summary_stats",
+          "unit": "a.u.",
+          "value": "12.19"
+        },
+        "mean": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Mean of all readings, pooled over sensors and days",
+          "hash": "<build/summary_stats.tsv>",
+          "limits": "",
+          "source": "summary_stats",
+          "unit": "a.u.",
+          "value": "14.79"
+        },
+        "n_days": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Number of distinct sampling days",
+          "hash": "<build/summary_stats.tsv>",
+          "limits": "int >=1",
+          "source": "summary_stats",
+          "unit": "",
+          "value": "14"
+        },
+        "n_readings": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Number of readings in the dataset",
+          "hash": "<build/summary_stats.tsv>",
+          "limits": "int >=1",
+          "source": "summary_stats",
+          "unit": "",
+          "value": "126"
+        },
+        "n_replicates": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Readings per sensor per day (the same for every sensor-day)",
+          "hash": "<build/summary_stats.tsv>",
+          "limits": "int >=1",
+          "source": "summary_stats",
+          "unit": "",
+          "value": "3"
+        },
+        "n_sensors": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Number of distinct sensors",
+          "hash": "<build/summary_stats.tsv>",
+          "limits": "int >=1",
+          "source": "summary_stats",
+          "unit": "",
+          "value": "3"
+        },
+        "r_squared": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Coefficient of determination of the pooled OLS fit",
+          "hash": "<build/summary_stats.tsv>",
+          "limits": "[0,1]",
+          "source": "summary_stats",
+          "unit": "",
+          "value": "0.607"
+        },
+        "range_alpha": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Range (max - min) of all readings from sensor alpha",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": ">=0",
+          "source": "sensor_stats",
+          "unit": "a.u.",
+          "value": "5.55"
+        },
+        "range_beta": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Range (max - min) of all readings from sensor beta",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": ">=0",
+          "source": "sensor_stats",
+          "unit": "a.u.",
+          "value": "3.35"
+        },
+        "range_gamma": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Range (max - min) of all readings from sensor gamma",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": ">=0",
+          "source": "sensor_stats",
+          "unit": "a.u.",
+          "value": "7.21"
+        },
+        "sd": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Sample standard deviation (n - 1) of all readings",
+          "hash": "<build/summary_stats.tsv>",
+          "limits": ">=0",
+          "source": "summary_stats",
+          "unit": "a.u.",
+          "value": "1.80"
+        },
+        "slope": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "OLS slope of reading on day, pooled over sensors",
+          "hash": "<build/summary_stats.tsv>",
+          "limits": "",
+          "source": "summary_stats",
+          "unit": "a.u./day",
+          "value": "0.346"
+        },
+        "slope_alpha": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "OLS slope of reading on day for sensor alpha",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": "",
+          "source": "sensor_stats",
+          "unit": "a.u./day",
+          "value": "0.347"
+        },
+        "slope_beta": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "OLS slope of reading on day for sensor beta",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": "",
+          "source": "sensor_stats",
+          "unit": "a.u./day",
+          "value": "0.196"
+        },
+        "slope_gamma": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "OLS slope of reading on day for sensor gamma",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": "",
+          "source": "sensor_stats",
+          "unit": "a.u./day",
+          "value": "0.496"
+        }
+      },
+      "schema": "prov-pdf/manifest-v1"
+    },
+    "messages": "emit-manifest: wrote build/case.json (dag_root <root>, 7 artifacts, 15 metrics)\n",
+    "metrics": [
+      "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
+      "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
+      "[\"n_days\",\"14\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sampling days\",\"int >=1\"]",
+      "[\"n_readings\",\"126\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of readings in the dataset\",\"int >=1\"]",
+      "[\"n_replicates\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Readings per sensor per day (the same for every sensor-day)\",\"int >=1\"]",
+      "[\"n_sensors\",\"3\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Number of distinct sensors\",\"int >=1\"]",
+      "[\"r_squared\",\"0.607\",\"<build/summary_stats.tsv>\",\"summary_stats\",null,\"Coefficient of determination of the pooled OLS fit\",\"[0,1]\"]",
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
+      "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "001": {
+    "code": 0,
+    "findings": null,
+    "manifest": {
+      "artifacts": {
+        "dataset": {
+          "action_hash": "",
+          "cas_path": ".cas/objects/f9/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "inputs": [],
+          "kind": "dataset",
+          "media_type": "text/csv",
+          "path": "build/data.csv",
+          "step": ""
+        },
+        "fig1": {
+          "action_hash": "<action of build/fig1.svg>",
+          "cas_path": ".cas/objects/02/<build/fig1.svg>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig1.svg>",
+          "inputs": [
+            "build/fig1.tsv",
+            "plots/fig1.gp"
+          ],
+          "kind": "derived",
+          "media_type": "image/svg+xml",
+          "path": "build/fig1.svg",
+          "step": "plot:fig1"
+        },
+        "fig1_data": {
+          "action_hash": "<action of build/fig1.tsv>",
+          "cas_path": ".cas/objects/c6/<build/fig1.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig1.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/fig1_summary.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/fig1.tsv",
+          "step": "query:fig1_summary"
+        },
+        "fig2": {
+          "action_hash": "<action of build/fig2.svg>",
+          "cas_path": ".cas/objects/05/<build/fig2.svg>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig2.svg>",
+          "inputs": [
+            "build/data.csv",
+            "plots/fig2.gp"
+          ],
+          "kind": "derived",
+          "media_type": "image/svg+xml",
+          "path": "build/fig2.svg",
+          "step": "plot:fig2"
+        },
+        "references": {
+          "action_hash": "<action of build/references.yml>",
+          "cas_path": ".cas/objects/db/<build/references.yml>",
+          "dataset_root": "",
+          "hash": "<build/references.yml>",
+          "inputs": [
+            "manuscript/references.json",
+            "manuscript/references.tsv"
+          ],
+          "kind": "derived",
+          "media_type": "application/yaml",
+          "path": "build/references.yml",
+          "step": "bib:references"
+        },
+        "sensor_stats": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "cas_path": ".cas/objects/5b/<build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/sensor_stats.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/sensor_stats.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/sensor_stats.tsv",
+          "step": "query:sensor_stats"
+        },
+        "summary_stats": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "cas_path": ".cas/objects/5e/<build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/summary_stats.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/summary_stats.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/summary_stats.tsv",
+          "step": "query:summary_stats"
+        }
+      },
+      "dag_root": "<root>",
+      "hash_algo": "blake3",
+      "metrics": {},
+      "schema": "prov-pdf/manifest-v1"
+    },
+    "messages": "emit-manifest: wrote build/case.json (dag_root <root>, 7 artifacts, 0 metrics)\n",
+    "metrics": []
+  },
+  "002": {
+    "code": 0,
+    "findings": null,
+    "manifest": {
+      "artifacts": {
+        "dataset": {
+          "action_hash": "",
+          "cas_path": ".cas/objects/f9/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "inputs": [],
+          "kind": "dataset",
+          "media_type": "text/csv",
+          "path": "build/data.csv",
+          "step": ""
+        },
+        "fig1": {
+          "action_hash": "<action of build/fig1.svg>",
+          "cas_path": ".cas/objects/02/<build/fig1.svg>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig1.svg>",
+          "inputs": [
+            "build/fig1.tsv",
+            "plots/fig1.gp"
+          ],
+          "kind": "derived",
+          "media_type": "image/svg+xml",
+          "path": "build/fig1.svg",
+          "step": "plot:fig1"
+        },
+        "fig1_data": {
+          "action_hash": "<action of build/fig1.tsv>",
+          "cas_path": ".cas/objects/c6/<build/fig1.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig1.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/fig1_summary.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/fig1.tsv",
+          "step": "query:fig1_summary"
+        },
+        "fig2": {
+          "action_hash": "<action of build/fig2.svg>",
+          "cas_path": ".cas/objects/05/<build/fig2.svg>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig2.svg>",
+          "inputs": [
+            "build/data.csv",
+            "plots/fig2.gp"
+          ],
+          "kind": "derived",
+          "media_type": "image/svg+xml",
+          "path": "build/fig2.svg",
+          "step": "plot:fig2"
+        },
+        "references": {
+          "action_hash": "<action of build/references.yml>",
+          "cas_path": ".cas/objects/db/<build/references.yml>",
+          "dataset_root": "",
+          "hash": "<build/references.yml>",
+          "inputs": [
+            "manuscript/references.json",
+            "manuscript/references.tsv"
+          ],
+          "kind": "derived",
+          "media_type": "application/yaml",
+          "path": "build/references.yml",
+          "step": "bib:references"
+        },
+        "sensor_stats": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "cas_path": ".cas/objects/5b/<build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/sensor_stats.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/sensor_stats.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/sensor_stats.tsv",
+          "step": "query:sensor_stats"
+        },
+        "summary_stats": {
+          "action_hash": "<action of build/summary_stats.tsv>",
+          "cas_path": ".cas/objects/5e/<build/summary_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/summary_stats.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/summary_stats.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/summary_stats.tsv",
+          "step": "query:summary_stats"
+        }
+      },
+      "dag_root": "<root>",
+      "hash_algo": "blake3",
+      "metrics": {
+        "range_alpha": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Range (max - min) of all readings from sensor alpha",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": ">=0",
+          "source": "sensor_stats",
+          "unit": "a.u.",
+          "value": "5.55"
+        },
+        "range_beta": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Range (max - min) of all readings from sensor beta",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": ">=0",
+          "source": "sensor_stats",
+          "unit": "a.u.",
+          "value": "3.35"
+        },
+        "range_gamma": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Range (max - min) of all readings from sensor gamma",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": ">=0",
+          "source": "sensor_stats",
+          "unit": "a.u.",
+          "value": "7.21"
+        },
+        "slope_alpha": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "OLS slope of reading on day for sensor alpha",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": "",
+          "source": "sensor_stats",
+          "unit": "a.u./day",
+          "value": "0.347"
+        },
+        "slope_beta": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "OLS slope of reading on day for sensor beta",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": "",
+          "source": "sensor_stats",
+          "unit": "a.u./day",
+          "value": "0.196"
+        },
+        "slope_gamma": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "OLS slope of reading on day for sensor gamma",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": "",
+          "source": "sensor_stats",
+          "unit": "a.u./day",
+          "value": "0.496"
+        }
+      },
+      "schema": "prov-pdf/manifest-v1"
+    },
+    "messages": "emit-manifest: wrote build/case.json (dag_root <root>, 7 artifacts, 6 metrics)\n",
+    "metrics": [
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "003": {
+    "code": 0,
+    "findings": null,
+    "manifest": {
+      "artifacts": {
+        "fig1": {
+          "action_hash": "<action of build/fig1.svg>",
+          "cas_path": ".cas/objects/02/<build/fig1.svg>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig1.svg>",
+          "inputs": [
+            "build/fig1.tsv",
+            "plots/fig1.gp"
+          ],
+          "kind": "derived",
+          "media_type": "image/svg+xml",
+          "path": "build/fig1.svg",
+          "step": "plot:fig1"
+        },
+        "sensor_stats": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "cas_path": ".cas/objects/5b/<build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/sensor_stats.tsv>",
+          "inputs": [
+            "build/data.csv",
+            "queries/sensor_stats.sql"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/sensor_stats.tsv",
+          "step": "query:sensor_stats"
+        }
+      },
+      "dag_root": "db229a0c6dd24e459bd2e7c204e411109555161feda7fb000ab3888a1b322997",
+      "hash_algo": "blake3",
+      "metrics": {
+        "range_alpha": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Range (max - min) of all readings from sensor alpha",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": ">=0",
+          "source": "sensor_stats",
+          "unit": "a.u.",
+          "value": "5.55"
+        },
+        "range_beta": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Range (max - min) of all readings from sensor beta",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": ">=0",
+          "source": "sensor_stats",
+          "unit": "a.u.",
+          "value": "3.35"
+        },
+        "range_gamma": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Range (max - min) of all readings from sensor gamma",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": ">=0",
+          "source": "sensor_stats",
+          "unit": "a.u.",
+          "value": "7.21"
+        },
+        "slope_alpha": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "OLS slope of reading on day for sensor alpha",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": "",
+          "source": "sensor_stats",
+          "unit": "a.u./day",
+          "value": "0.347"
+        },
+        "slope_beta": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "OLS slope of reading on day for sensor beta",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": "",
+          "source": "sensor_stats",
+          "unit": "a.u./day",
+          "value": "0.196"
+        },
+        "slope_gamma": {
+          "action_hash": "<action of build/sensor_stats.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "OLS slope of reading on day for sensor gamma",
+          "hash": "<build/sensor_stats.tsv>",
+          "limits": "",
+          "source": "sensor_stats",
+          "unit": "a.u./day",
+          "value": "0.496"
+        }
+      },
+      "schema": "prov-pdf/manifest-v1"
+    },
+    "messages": "emit-manifest: wrote build/case.json (dag_root db229a0c6dd2, 2 artifacts, 6 metrics)\n",
+    "metrics": [
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "004": {
+    "code": 1,
+    "findings": "error\tmanifest\t\t\temit-manifest: published path '--' has no keyed ref; build it first (and give it -k)\t\t\t\t\n",
+    "manifest": null,
+    "messages": "emit-manifest: error: published path '--' has no keyed ref; build it first (and give it -k)\n",
+    "metrics": [
+      "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
+      "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",
+      "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
+      "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
+      "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
+      "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
+    ]
+  },
+  "005": {
+    "code": 0,
+    "findings": null,
+    "manifest": {
+      "artifacts": {
+        "fig2": {
+          "action_hash": "<action of build/fig2.svg>",
+          "cas_path": ".cas/objects/05/<build/fig2.svg>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/fig2.svg>",
+          "inputs": [
+            "build/data.csv",
+            "plots/fig2.gp"
+          ],
+          "kind": "derived",
+          "media_type": "image/svg+xml",
+          "path": "build/fig2.svg",
+          "step": "plot:fig2"
+        }
+      },
+      "dag_root": "284e4f92cf7f40bd1778c2a1a1cbd09011426c4f2c6375681517ce97feedb881",
+      "hash_algo": "blake3",
+      "metrics": {},
+      "schema": "prov-pdf/manifest-v1"
+    },
+    "messages": "emit-manifest: wrote build/case.json (dag_root 284e4f92cf7f, 1 artifacts, 0 metrics)\n",
+    "metrics": []
+  }
+}

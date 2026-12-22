@@ -1,0 +1,110 @@
+{
+  "000": [
+    0,
+    "{\n  \"one\": {\n    \"author\": [\n      \"O’Neil-Smith, A. B.\",\n      \"The Group\",\n      \"Solo\"\n    ],\n    \"date\": \"2019-03-12\",\n    \"page-range\": \"1-9\",\n    \"parent\": {\n      \"issue\": \"2\",\n      \"title\": \"Journal\",\n      \"type\": \"periodical\",\n      \"volume\": \"7\"\n    },\n    \"publisher\": \"P\",\n    \"serial-number\": {\n      \"doi\": \"10.1000/one\"\n    },\n    \"title\": \"On <i>One</i>: a study\",\n    \"type\": \"article\"\n  },\n  \"two\": {\n    \"author\": [\n      \"World Body\"\n    ],\n    \"date\": \"1999\",\n    \"serial-number\": {\n      \"doi\": \"10.1000/two\"\n    },\n    \"title\": \"Zwei \\\"Dinge\\\" ét café \\u0001\",\n    \"type\": \"misc\"\n  }\n}\n",
+    "",
+    ""
+  ],
+  "001": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: 1x: invalid key '1x'\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: 1x: invalid key '1x'\ta key of letters, digits and _:.-\t1x\t\t\n"
+  ],
+  "002": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: a b: invalid key 'a b'\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a b: invalid key 'a b'\ta key of letters, digits and _:.-\ta b\t\t\n"
+  ],
+  "003": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: : invalid key ''\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: : invalid key ''\ta key of letters, digits and _:.-\t\t\t\n"
+  ],
+  "004": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: a: '10.1/one' is not a DOI\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: '10.1/one' is not a DOI\t10.NNNN/...\t10.1/one\t\t\n"
+  ],
+  "005": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: a: '10.1000/o e' is not a DOI\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: '10.1000/o e' is not a DOI\t10.NNNN/...\t10.1000/o e\t\t\n"
+  ],
+  "006": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: a: '' is not a DOI\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: '' is not a DOI\t10.NNNN/...\t\t\t\n"
+  ],
+  "007": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: a: give the expected first author and year (key<TAB>doi<TAB>author<TAB>year)\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: give the expected first author and year (key<TAB>doi<TAB>author<TAB>year)\tauthor and year\t 2019\t\t\n"
+  ],
+  "008": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: a: give the expected first author and year (key<TAB>doi<TAB>author<TAB>year)\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: give the expected first author and year (key<TAB>doi<TAB>author<TAB>year)\tauthor and year\tX 19\t\t\n"
+  ],
+  "009": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: a: DOI 10.1000/none is not in the registry snapshot; run 'make references'\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: DOI 10.1000/none is not in the registry snapshot; run 'make references'\tin the snapshot\tmissing\t\t\n"
+  ],
+  "010": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: a: DOI 10.1000/null is not in the registry snapshot; run 'make references'\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: DOI 10.1000/null is not in the registry snapshot; run 'make references'\tin the snapshot\tmissing\t\t\n"
+  ],
+  "011": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: a: the registry lists 'O’Neil-Smith' as first author of 10.1000/one, not 'Solo'\nmake-bibliography: r.tsv: line 1: a: the registry gives 2019 for 10.1000/one, not 2018\nmake-bibliography: r.tsv: line 1: a: the registry title of 10.1000/one is 'On <i>One</i>: a study', which does not contain 'other'\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: the registry lists 'O’Neil-Smith' as first author of 10.1000/one, not 'Solo'\tO’Neil-Smith\tSolo\t\t\nerror\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: the registry gives 2019 for 10.1000/one, not 2018\t2019\t2018\t\t\nerror\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: the registry title of 10.1000/one is 'On <i>One</i>: a study', which does not contain 'other'\tOn <i>One</i>: a study\tother\t\t\n"
+  ],
+  "012": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: a: the registry gives 2019 for 10.1000/one, not 2018\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: the registry gives 2019 for 10.1000/one, not 2018\t2019\t2018\t\t\n"
+  ],
+  "013": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 1: a: the registry title of 10.1000/one is 'On <i>One</i>: a study', which does not contain 'stud'\n",
+    "error\treference-list\tr.tsv:1\t\tr.tsv: line 1: a: the registry title of 10.1000/one is 'On <i>One</i>: a study', which does not contain 'stud'\tOn <i>One</i>: a study\tstud\t\t\n"
+  ],
+  "014": [
+    1,
+    "",
+    "make-bibliography: r.tsv: line 4: b: '10.1/x' is not a DOI\nmake-bibliography: r.tsv: line 3: b: duplicate key 'b' (also on line 1)\n",
+    "error\treference-list\tr.tsv:4\t\tr.tsv: line 4: b: '10.1/x' is not a DOI\t10.NNNN/...\t10.1/x\t\t\nerror\treference-list\tr.tsv:3\t\tr.tsv: line 3: b: duplicate key 'b' (also on line 1)\ta unique key\tb\t\t\n"
+  ],
+  "015": [
+    1,
+    "",
+    "make-bibliography: error: r.tsv lists no references\n",
+    "error\treference-list\t\t\tmake-bibliography: r.tsv lists no references\t\t\t\t\n"
+  ],
+  "016": [
+    1,
+    "",
+    "make-bibliography: error: r.tsv lists no references\n",
+    "error\treference-list\t\t\tmake-bibliography: r.tsv lists no references\t\t\t\t\n"
+  ],
+  "017": [
+    1,
+    "",
+    "make-bibliography: error: could not read r.tsv / r.json\n",
+    "error\treference-list\t\t\tmake-bibliography: could not read r.tsv / r.json\t\t\t\t\n"
+  ]
+}

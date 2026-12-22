@@ -14,6 +14,7 @@ use std::sync::{Condvar, Mutex, MutexGuard};
 use std::time::Instant;
 
 use crate::action::Output;
+use crate::bibliography;
 use crate::config::{BIBLIOGRAPHY, Config, FILE, MANIFEST, Problem, Step};
 use crate::contract;
 use crate::crate_;
@@ -34,7 +35,6 @@ const FACTS: &str = "build/facts.json";
 pub(crate) const KAT: &str = "build/kat.json";
 const REPORT: &str = "build/verify.json";
 const SHELL_REPORT: &str = "build/verify.shell.json";
-const MAKE_BIBLIOGRAPHY: &str = "bin/make-bibliography";
 /// Folders of a project, besides those that prov.toml names.
 const FOLDERS: [&str; 5] = ["bin", "data", "queries", "plots", "analysis"];
 
@@ -782,7 +782,10 @@ impl<'a> Build<'a> {
             }],
             step: "bib:references".into(),
             inputs: bibliography_reads(list).into(),
-            args: vec![MAKE_BIBLIOGRAPHY.into(), list.into(), snapshot],
+            params: vec![bibliography::FORMAT.into()],
+            args: ["prov-pdf", "bibliography", list, &snapshot]
+                .map(String::from)
+                .into(),
             ..Request::default()
         };
         self.put(&request, store, out)
@@ -1088,9 +1091,9 @@ pub(crate) fn source_folders() -> impl Iterator<Item = &'static str> {
     FOLDERS.into_iter().chain(["kat"])
 }
 
-/// What the bibliography is made from: the list, its snapshot and the script.
-pub(crate) fn bibliography_reads(list: &str) -> [String; 3] {
-    [list.into(), snapshot_of(list), MAKE_BIBLIOGRAPHY.into()]
+/// What the bibliography is made from: the list and its snapshot.
+pub(crate) fn bibliography_reads(list: &str) -> [String; 2] {
+    [list.into(), snapshot_of(list)]
 }
 
 fn files_under(folder: &Path, files: &mut BTreeSet<String>) {

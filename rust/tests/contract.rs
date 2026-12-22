@@ -8,16 +8,17 @@ mod common;
 use std::path::PathBuf;
 use std::process::Command;
 
-use common::{PROGRAM, project};
+use common::{Answers, PROGRAM, project};
+use serde_json::json;
 
 /// A folder for one test, which is removed with it.
-struct Folder(PathBuf);
+struct Folder(PathBuf, Answers);
 
 impl Folder {
     fn new(name: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("prov-contract-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        Self(dir)
+        Self(dir, Answers::open(&format!("contract/{name}")))
     }
 
     /// Run one version. Returns the exit code, the messages and the findings.
@@ -84,6 +85,13 @@ impl Folder {
             shown("d.schema"),
             shown("d.csv")
         );
+        // The many generated files leave the findings to the other tests.
+        let brief = self.0.to_string_lossy().contains("generated");
+        self.1.next(if brief {
+            json!([shell.0, shell.1])
+        } else {
+            json!(shell)
+        });
         (rust.0.unwrap(), said)
     }
 }

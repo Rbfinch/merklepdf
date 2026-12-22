@@ -380,8 +380,8 @@ fn migrate(db: &mut Connection) -> rusqlite::Result<()> {
     change.commit()
 }
 
-/// The store's hash algorithm, chosen once. While the shell scripts share the
-/// store, a new one uses BLAKE3 only where they can too (`b3sum` installed).
+/// The store's hash algorithm, chosen once: BLAKE3, unless `PROV_HASH` says
+/// otherwise. The papers show hashes, so this must not depend on the computer.
 fn choose_algorithm(db: &Connection, name: &str) -> Result<String> {
     let read = || {
         db.query_row("SELECT value FROM meta WHERE key = 'hash_algo'", [], |r| {
@@ -396,8 +396,7 @@ fn choose_algorithm(db: &Connection, name: &str) -> Result<String> {
             let wanted = std::env::var("PROV_HASH").unwrap_or_default();
             let wanted = match wanted.as_str() {
                 "blake3" | "sha256" => wanted.as_str(),
-                "" if on_path("b3sum") => "blake3",
-                "" => "sha256",
+                "" => "blake3",
                 _ => return Err("PROV_HASH must be blake3 or sha256".into()),
             };
             db.execute(
@@ -412,14 +411,6 @@ fn choose_algorithm(db: &Connection, name: &str) -> Result<String> {
         "blake3" | "sha256" => Ok(algorithm),
         _ => Err(format!("unknown hash_algo '{algorithm}' in {name}")),
     }
-}
-
-fn on_path(tool: &str) -> bool {
-    let executable = |path: PathBuf| {
-        fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-    };
-    std::env::var_os("PATH")
-        .is_some_and(|path| std::env::split_paths(&path).any(|dir| executable(dir.join(tool))))
 }
 
 enum Hasher {

@@ -1,0 +1,107 @@
+{
+  "artifacts": [
+    "A69A9CF853B37CDFB3F535926F50730C30C09F5DF3E0EC71D6F8EB7F010DCF8F|8|application/octet-stream|source"
+  ],
+  "edges": [
+    "A69A9CF853B37CDFB3F535926F50730C30C09F5DF3E0EC71D6F8EB7F010DCF8F|700F8DB4A3070ACE660D2217BF7F2A18DBC0F46FE65A36639638DC7262EB6324|in|0|data.csv"
+  ],
+  "executions": [
+    "45A235CE3C15874692414264C81DA4068E756999265C8D4A930C3626D71679F4|t:unknown|no-such-command|no-such-command x|127|",
+    "60F1B31A86A6FB64E543DC9353E604787C5B3608EA0614A7F913BBED2F252263|t:three|sh|sh -c echo out; exit 4 {out}|4|",
+    "700F8DB4A3070ACE660D2217BF7F2A18DBC0F46FE65A36639638DC7262EB6324|t:three|sh|sh -c i=0; while [ $i -lt 30 ]; do echo \"line $i\ttab\" >&2; i=$((i+1)); done; exit 3|3|",
+    "8536D09BCE8AD0B81626238FDEB514F0D79BA604AD3E0398D474FACC61D6D5C4|t:signal|sh|sh -c kill -9 $$|137|"
+  ],
+  "findings": [
+    "error\tstep\tt:three\t\tstep t:three failed (exit code 3); nothing published for a\texit code 0\texit code 3\tline 10 tab\u001eline 11 tab\u001eline 12 tab\u001eline 13 tab\u001eline 14 tab\u001eline 15 tab\u001eline 16 tab\u001eline 17 tab\u001eline 18 tab\u001eline 19 tab\u001eline 20 tab\u001eline 21 tab\u001eline 22 tab\u001eline 23 tab\u001eline 24 tab\u001eline 25 tab\u001eline 26 tab\u001eline 27 tab\u001eline 28 tab\u001eline 29 tab\t",
+    "error\tstep\tt:three\t\tstep t:three failed (exit code 4); nothing published for a.x\texit code 0\texit code 4\tout\t",
+    "error\tstep\tt:unknown\t\tstep t:unknown failed (exit code 127); nothing published for a\texit code 0\texit code 127\tcas-put: no-such-command: not found\t",
+    "error\tstep\tt:signal\t\tstep t:signal failed (exit code 137); nothing published for a\texit code 0\texit code 137\t\t",
+    "error\tbuild\t\t\tcas-put: input not found: missing\t\t\t\t",
+    "error\tbuild\t\t\tcas-put: dataset not found: missing\t\t\t\t",
+    "error\tbuild\t\t\tcas-put: -k must follow the -o it names\t\t\t\t",
+    "error\tbuild\t\t\tcas-put: -m must follow the -o it describes\t\t\t\t"
+  ],
+  "links": [],
+  "messages": [
+    [
+      "line 0\ttab",
+      "line 1\ttab",
+      "line 2\ttab",
+      "line 3\ttab",
+      "line 4\ttab",
+      "line 5\ttab",
+      "line 6\ttab",
+      "line 7\ttab",
+      "line 8\ttab",
+      "line 9\ttab",
+      "line 10\ttab",
+      "line 11\ttab",
+      "line 12\ttab",
+      "line 13\ttab",
+      "line 14\ttab",
+      "line 15\ttab",
+      "line 16\ttab",
+      "line 17\ttab",
+      "line 18\ttab",
+      "line 19\ttab",
+      "line 20\ttab",
+      "line 21\ttab",
+      "line 22\ttab",
+      "line 23\ttab",
+      "line 24\ttab",
+      "line 25\ttab",
+      "line 26\ttab",
+      "line 27\ttab",
+      "line 28\ttab",
+      "line 29\ttab",
+      "cas-put: t:three [700f8db4a307] FAILED (exit code 3); nothing published for a"
+    ],
+    [
+      "out",
+      "cas-put: t:three [60f1b31a86a6] FAILED (exit code 4); nothing published for a.x"
+    ],
+    [
+      "cas-put: no-such-command: not found",
+      "cas-put: t:unknown [45a235ce3c15] FAILED (exit code 127); nothing published for a"
+    ],
+    [
+      "cas-put: t:signal [8536d09bce8a] FAILED (exit code 137); nothing published for a"
+    ],
+    [
+      "cas-put: error: input not found: missing"
+    ],
+    [
+      "cas-put: error: dataset not found: missing"
+    ],
+    [
+      "cas-put: error: -k must follow the -o it names"
+    ],
+    [
+      "cas-put: error: -m must follow the -o it describes"
+    ]
+  ],
+  "meta": [
+    "hash_algo|blake3",
+    "schema_version|5"
+  ],
+  "objects": [
+    ".cas/objects/45/45a235ce3c15874692414264c81da4068e756999265c8d4a930c3626d71679f4 444",
+    ".cas/objects/60/60f1b31a86a6fb64e543dc9353e604787c5b3608ea0614a7f913bbed2f252263 444",
+    ".cas/objects/70/700f8db4a3070ace660d2217bf7f2a18dbc0f46fe65a36639638dc7262eb6324 444",
+    ".cas/objects/85/8536d09bce8ad0b81626238fdeb514f0d79ba604ad3e0398d474facc61d6d5c4 444",
+    ".cas/objects/a6/a69a9cf853b37cdfb3f535926f50730c30c09f5df3e0ec71d6f8eb7f010dcf8f 444"
+  ],
+  "params": [
+    "700F8DB4A3070ACE660D2217BF7F2A18DBC0F46FE65A36639638DC7262EB6324|v|1"
+  ],
+  "pragma_table_info('metrics')": [
+    "artifact_hash|BLOB",
+    "description|TEXT",
+    "key|TEXT",
+    "limits|TEXT",
+    "source|TEXT",
+    "unit|TEXT",
+    "value|TEXT"
+  ],
+  "refs": []
+}

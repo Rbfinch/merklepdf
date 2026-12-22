@@ -445,6 +445,16 @@ pub(crate) fn execute(
     out: &mut dyn Write,
 ) -> Result<(i32, Vec<u8>)> {
     let input = stdin.unwrap_or("/dev/null");
+    // A step that names this program gets the one that is running, not another
+    // version that happens to be on the path.
+    let own;
+    let program = match args[0].as_str() {
+        "prov-pdf" => {
+            own = std::env::current_exe().map_err(doing("find this program"))?;
+            own.to_string_lossy()
+        }
+        other => other.into(),
+    };
     let what = format!("run {}", args[0]);
     let mut run = |program: &str, before: &[&str]| -> std::io::Result<(ExitStatus, Vec<u8>)> {
         let (mut reader, writer) = std::io::pipe()?;
@@ -481,7 +491,7 @@ pub(crate) fn execute(
     };
 
     const NOT_A_PROGRAM: i32 = 8; // ENOEXEC: a script without a #! line
-    let mut result = run(&args[0], &[]);
+    let mut result = run(&program, &[]);
     if let Err(e) = &result
         && e.raw_os_error() == Some(NOT_A_PROGRAM)
         && args[0].contains('/')

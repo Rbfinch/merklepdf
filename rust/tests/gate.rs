@@ -14,10 +14,10 @@ mod common;
 
 use std::collections::BTreeSet;
 use std::panic::AssertUnwindSafe;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, OnceLock};
 
-use common::{Copy, MANIFEST, PAPER, PROGRAM, project};
+use common::{Answers, Copy, MANIFEST, PAPER, PROGRAM, project};
 use prov_pdf::gate::{evaluation, report};
 use serde_json::{Value, json};
 
@@ -254,7 +254,7 @@ const CASES: &[Case] = cases! {
     "script the step did not use" ["method lock"] "" |c| c.change("build/facts.json", |f| for m in f["methods"].as_array_mut().unwrap() { if m["key"] == "fig2" { m["path"] = json!("plots/fig1.gp"); } });
     "script changed" ["method-stale lock"] "" |c| c.edit("plots/fig2.gp", "\n", "\n# changed\n");
     "source changed" ["method lock"] "" |c| { let f = "data/sample_readings.csv"; let t = c.read(f); c.write(f, &(t + "\n")) };
-    "source not upstream" ["method lock"] "" |c| insert(c, "See #source(\"Makefile\").");
+    "source not upstream" ["method lock"] "" |c| insert(c, "See #source(\"toolchain.lock\").");
     "statement about a dataset" ["compile"] "" |c| insert(c, "See #computed-by(\"dataset\", \"Makefile\").");
     "no producing step" ["method"] "" |c| c.change("build/facts.json", |f| for m in f["methods"].as_array_mut().unwrap() { if m["key"] == "fig2" { m["action_hash"] = Value::Null; m["step"] = Value::Null; } });
     "step never succeeded" ["method execution"] "" |c| c.sql("UPDATE executions SET exit_code = 1 WHERE step = 'plot:fig2'");
@@ -286,7 +286,10 @@ const CASES: &[Case] = cases! {
         left(c, "c", ["note", "manifest", "", "a remark"]);
     };
     "failed build with findings" ["step"] "BUILD_LOG" |c| left(c, "cas-put", ["error", "step", "query:x", "step 'query:x' failed"]);
-    "failed build without findings" ["build"] "BUILD_LOG" same;
+    "failed build without findings" ["build"] "BUILD_LOG" |c| {
+        let lines: Vec<String> = (1..=60).map(|n| format!("line {n} of the build")).collect();
+        c.write("build/build.log", &(lines.join("\n") + "\n"));
+    };
     "failed paper step, compile error" ["compile"] "BUILD_LOG" |c| { TYPO(c); left(c, "cas-put", ["error", "step", "typst:paper", "failed"]) };
     "failed paper step and another" ["step data-contract"] "BUILD_LOG" |c| {
         left(c, "cas-put", ["error", "step", "typst:paper", "paper failed"]);
@@ -397,8 +400,48 @@ fn gate(copy: &Copy, case: &Case, program: &str) -> Outcome {
     outcome
 }
 
+/// An outcome for the saved answers. What is the same in the report and the
+/// lock of the unchanged project (`usual`, also saved) is left out.
+fn brief(mask: impl Fn(&str) -> String, outcome: &Outcome, usual: &OnceLock<Value>) -> Value {
+    let lines = |text: &str| -> Vec<String> { mask(text).lines().map(String::from).collect() };
+    let report: Value = serde_json::from_str(&mask(&outcome.report)).unwrap_or_default();
+    let whole = json!({
+        "code": outcome.code,
+        "out": lines(&outcome.out),
+        "messages": lines(&outcome.messages),
+        "report": report,
+        "lock": outcome.lock.as_ref().map(|text| lines(text)),
+    });
+    let Some(usual) = usual.get() else {
+        return whole;
+    };
+    let mut brief = whole;
+    if let Some(report) = brief["report"].as_object_mut() {
+        report.retain(|key, value| usual["report"][key] != *value);
+        if let Some(summary) = report.get_mut("summary").and_then(Value::as_object_mut) {
+            summary.retain(|key, value| usual["report"]["summary"][key] != *value);
+        }
+        let findings = report.get_mut("findings").and_then(Value::as_array_mut);
+        for finding in findings.into_iter().flatten() {
+            let old = usual["report"]["findings"].as_array().unwrap();
+            if old.contains(finding) {
+                *finding = "as usual".into();
+            }
+        }
+    }
+    if brief["lock"] == usual["lock"] {
+        brief["lock"] = "as usual".into();
+    } else if let (Some(new), Some(old)) = (brief["lock"].as_array(), usual["lock"].as_array()) {
+        let not_in = |a: &[Value], b: &[Value]| -> Vec<Value> {
+            a.iter().filter(|line| !b.contains(line)).cloned().collect()
+        };
+        brief["lock"] = json!({"more": not_in(new, old), "less": not_in(old, new)});
+    }
+    brief
+}
+
 /// Run one case. Returns the checks that reported something.
-fn run(case: &Case) -> BTreeSet<String> {
+fn run(case: &Case, answers: &Answers, usual: &OnceLock<Value>) -> BTreeSet<String> {
     let copy = Copy::new(case.name);
     let sources = [
         PAPER,
@@ -408,6 +451,7 @@ fn run(case: &Case) -> BTreeSet<String> {
     ];
     let state = |copy: &Copy| sources.map(|file| std::fs::read(copy.path(file)).ok());
     let before = state(&copy);
+    let old = copy.masked();
     (case.change)(&copy);
     let missing = !copy.path("build/facts.json").exists();
     let keep = copy.path("build/keep-facts").exists() || !copy.path(MANIFEST).exists();
@@ -444,6 +488,10 @@ fn run(case: &Case) -> BTreeSet<String> {
         );
     }
     assert_eq!(rust, shell);
+    answers.same(
+        case.name,
+        brief(|text| old(&copy.masked()(text)), &shell, usual),
+    );
     if case.expect == "-" {
         assert_eq!((rust.code, rust.report.as_str()), (Some(1), ""));
         return BTreeSet::new();
@@ -478,12 +526,28 @@ fn both_gates_agree_on_every_case() {
     let next = AtomicUsize::new(0);
     let seen = Mutex::new(BTreeSet::new());
     let failed = Mutex::new(Vec::new());
+    let answers = Answers::open("gate/cases");
+    let usual = OnceLock::new();
+    {
+        let copy = Copy::new("usual");
+        let case = Case {
+            name: "",
+            expect: "",
+            settings: "",
+            change: same,
+        };
+        let outcome = gate(&copy, &case, SHELL);
+        let whole = brief(copy.masked(), &outcome, &usual);
+        answers.same("(the unchanged project)", whole.clone());
+        usual.set(whole).unwrap();
+    }
     std::panic::set_hook(Box::new(|_| {}));
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(2, |n| n.get()) {
             scope.spawn(|| {
                 while let Some(case) = cases.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    match std::panic::catch_unwind(AssertUnwindSafe(|| run(case))) {
+                    match std::panic::catch_unwind(AssertUnwindSafe(|| run(case, &answers, &usual)))
+                    {
                         Ok(checks) => seen.lock().unwrap().extend(checks),
                         Err(problem) => {
                             let text = problem.downcast_ref::<String>().cloned();

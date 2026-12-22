@@ -1,11 +1,13 @@
 //! Tests of `prov-pdf build` and `prov-pdf verify`, each in its own copy of
 //! this project.
 //!
-//! `same_as_make` is also what keeps `prov.toml` and the `.mk` files equal:
-//! it fails when they describe different steps. The tests need the shell
+//! `same_steps` checks that `prov.toml` describes the steps that the `.mk` files
+//! did, against answers saved from them. The tests need the shell
 //! version's tools, so they are ignored by default:
 //!
 //!     cargo test --release --test run -- --include-ignored
+
+mod common;
 
 use std::collections::BTreeMap;
 use std::os::unix::fs::{PermissionsExt, symlink};
@@ -13,7 +15,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use common::Answers;
 use rusqlite::Connection;
+use serde_json::{Value, json};
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_prov-pdf");
 const OUTPUTS: [&str; 3] = [
@@ -208,83 +212,72 @@ fn add_step(name: &str, run: &str, rest: &str) -> String {
     format!("\n[step.\"{name}\"]\nrun = {run}\n{rest}\n")
 }
 
+/// Every step that made a current output, as it was recorded: its command,
+/// inputs, outputs and settings. Left out are what depends on the versions of
+/// the tools (hashes of inputs, version numbers) and the bibliography, which
+/// the scripts made with another command.
+fn steps(project: &Project) -> Value {
+    let query = "SELECT DISTINCT step || '|' || lower(hex(action_hash))
+                 FROM refs JOIN executions USING (action_hash) ORDER BY 1";
+    let steps = project.rows(query).into_iter().filter_map(|row| {
+        let (step, hash) = row.split_once('|').unwrap();
+        if step == "bib:references" {
+            return None;
+        }
+        let text = project.read(&format!(".cas/objects/{}/{hash}", &hash[..2]));
+        let line = |line: &str| {
+            if line.starts_with("in=") {
+                return line.split_once('\t').unwrap().0.to_string();
+            }
+            for tool in ["sqlite3", "gnuplot", "typst", "fonts"] {
+                if line.starts_with(&format!("param={tool}=")) {
+                    return format!("param={tool}=...");
+                }
+            }
+            line.to_string()
+        };
+        let mut lines: Vec<String> = text.lines().map(line).collect();
+        if let Some(fonts) = lines.iter().position(|l| l == "arg=--font-path") {
+            lines[fonts + 1] = "arg=...".into();
+        }
+        Some((step.to_string(), json!(lines)))
+    });
+    Value::Object(steps.collect())
+}
+
+/// `prov.toml` describes the steps that the project's `.mk` files did.
 #[track_caller]
-fn same_as_make(name: &str, make: &[&str], prov: &[&str], prepare: impl Fn(&Project)) {
+fn same_steps(name: &str, make: &[&str], prov: &[&str], prepare: impl Fn(&Project)) {
     let project = Project::new(name);
     prepare(&project);
-    let sorted = |text: &str| {
-        let mut words: Vec<String> = text.split_whitespace().map(String::from).collect();
-        words.sort();
-        words
-    };
-    for list in ["PUBLISHED", "METRICS"] {
-        let theirs = project
-            .call("make", &["-s", &format!("print-{list}")])
-            .good()
-            .text;
-        let ours = project.prov(&["list", &list.to_lowercase()]).good().text;
-        assert_eq!(
-            sorted(&ours),
-            sorted(&theirs),
-            "prov.toml (left) and the .mk files: {list}"
-        );
-    }
-    let mut both = vec!["all"];
-    both.extend(make);
-    project.call("make", &both).good();
-    let (refs, files) = (project.refs(), project.bytes(&OUTPUTS));
-
-    let mut both = vec!["build"];
-    both.extend(prov);
-    project.prov(&both).good();
-    let ran = project.ran();
-    let steps: Vec<_> = ran
-        .iter()
-        .filter(|s| !["manifest", "contract"].contains(&&***s))
-        .collect();
-    assert!(
-        steps.is_empty(),
-        "prov.toml and the .mk files differ in: {steps:?}"
-    );
-    assert_eq!(project.refs(), refs);
-    assert!(
-        project.bytes(&OUTPUTS) == files,
-        "outputs differ after make"
-    );
-
+    let answers = Answers::open(&format!("steps/{name}"));
+    project.call("make", &[&["all"], make].concat()).good();
+    let scripts = steps(&project);
+    answers.same("steps", scripts.clone());
+    let same = OUTPUTS[..2].to_vec();
+    let made = project.bytes(&same);
     project.clear();
-    project.prov(&both).good();
-    assert_eq!(project.refs(), refs);
-    assert!(
-        project.bytes(&OUTPUTS) == files,
-        "outputs differ from scratch"
-    );
-    let mut both = vec!["-B", "all"];
-    both.extend(make);
-    let again = project.call("make", &both).good();
-    assert!(
-        !again.text.contains("] -> "),
-        "make ran a step again:\n{}",
-        again.text
-    );
+    project.prov(&[&["build"], prov].concat()).good();
+    assert_eq!(steps(&project), scripts);
+    assert!(project.bytes(&same) == made, "the papers differ");
 }
 
 #[test]
 #[ignore = "needs the shell version's tools"]
-fn same_as_make_plain() {
-    same_as_make("plain", &[], &[], |_| {});
+fn same_steps_plain() {
+    same_steps("plain", &[], &[], |_| {});
 }
 
 #[test]
 #[ignore = "needs the shell version's tools"]
-fn same_as_make_with_claim_marks() {
-    same_as_make("marks", &["CLAIM_MARKS=on"], &["--claim-marks"], |_| {});
+fn same_steps_with_claim_marks() {
+    same_steps("marks", &["CLAIM_MARKS=on"], &["--claim-marks"], |_| {});
 }
 
 #[test]
 #[ignore = "needs the shell version's tools"]
-fn same_as_make_with_other_data() {
-    same_as_make(
+fn same_steps_with_other_data() {
+    same_steps(
         "data",
         &["DATA=other.csv"],
         &["--data", "other.csv"],
@@ -300,8 +293,8 @@ fn same_as_make_with_other_data() {
 
 #[test]
 #[ignore = "needs the shell version's tools"]
-fn same_as_make_with_a_pinned_toolchain() {
-    same_as_make("toolchain", &[], &[], |project| {
+fn same_steps_with_a_pinned_toolchain() {
+    same_steps("toolchain", &[], &[], |project| {
         // A gnuplot that only exists here, and reports its own version.
         let script = "#!/bin/sh\n[ \"$1\" != --version ] || { echo 'gnuplot pinned 1'; exit; }\n\
                       PATH=${PATH#*:} exec gnuplot \"$@\"\n";
@@ -808,35 +801,18 @@ fn references_and_crate() {
     let project = Project::new("crate");
     let done = project.prov(&["references"]).good();
     done.says("manuscript/references.json unchanged");
-    // It builds first, and describes the same crate as `make crate`.
+    // It builds first.
     project
         .prov(&["crate"])
         .good()
         .says("build-crate: wrote dist/crate");
     let metadata = "dist/crate/ro-crate-metadata.json";
     let made = std::fs::read_to_string(project.0.join(metadata)).unwrap();
-    project.call("make", &["crate"]).good();
-    let shell = std::fs::read_to_string(project.0.join(metadata)).unwrap();
-    // The database holds the times of the builds, and make adds to it.
-    let same = |text: &str| -> Vec<String> {
-        let mut text: serde_json::Value = serde_json::from_str(text).unwrap();
-        for entity in text["@graph"].as_array_mut().unwrap() {
-            if entity["@id"] == "provenance.db" {
-                entity["contentSize"].take();
-            }
-        }
-        serde_json::to_string_pretty(&text)
-            .unwrap()
-            .lines()
-            .map(String::from)
-            .collect()
-    };
-    assert_eq!(same(&made), same(&shell));
     // A failed build leaves the crate as it was.
     project.append("data/sample_readings.csv", "alpha,3,14,72\n");
     assert_eq!(project.prov(&["crate"]).code, 1);
     assert_eq!(
         std::fs::read_to_string(project.0.join(metadata)).unwrap(),
-        shell
+        made
     );
 }

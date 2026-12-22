@@ -2,8 +2,10 @@
 
 #![allow(dead_code)] // each test program uses its own part
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::Mutex;
 
 use rusqlite::Connection;
 use serde_json::Value;
@@ -15,6 +17,109 @@ pub const MANIFEST: &str = "build/provenance.json";
 pub fn project() -> PathBuf {
     let rust = Path::new(env!("CARGO_MANIFEST_DIR"));
     rust.parent().unwrap().to_path_buf()
+}
+
+/// Saved answers, in `tests/expected/NAME.json`. The shell scripts that this
+/// program replaced gave them, so they are not this program's own opinion.
+///
+/// RECORD=1 writes the file again. Do that only after an intended change, and
+/// read the difference before keeping it.
+pub struct Answers {
+    file: PathBuf,
+    saved: BTreeMap<String, Value>,
+    seen: Mutex<BTreeMap<String, Value>>,
+}
+
+impl Answers {
+    pub fn open(name: &str) -> Self {
+        let file = project().join(format!("rust/tests/expected/{name}.json"));
+        let saved = std::fs::read(&file).ok();
+        let saved = saved.and_then(|text| serde_json::from_slice(&text).ok());
+        Self {
+            file,
+            saved: saved.unwrap_or_default(),
+            seen: Mutex::default(),
+        }
+    }
+
+    pub fn recording() -> bool {
+        std::env::var_os("RECORD").is_some()
+    }
+
+    /// A saved answer, for a test that starts from it.
+    pub fn saved(&self, name: &str) -> &Value {
+        let saved = self.saved.get(name).expect("a saved answer");
+        let mut seen = self.seen.lock().unwrap();
+        seen.insert(name.into(), saved.clone());
+        saved
+    }
+
+    /// The answer of this name is `got`.
+    #[track_caller]
+    pub fn same(&self, name: &str, got: Value) {
+        if !Self::recording() {
+            let saved = self.saved.get(name).unwrap_or(&Value::Null);
+            if let Some(difference) = difference(&got, saved, "") {
+                panic!("{name}: not the saved answer: {difference}");
+            }
+        }
+        let twice = self.seen.lock().unwrap().insert(name.into(), got);
+        assert!(twice.is_none(), "two answers are called {name}");
+    }
+
+    /// Like `same`, for a test that numbers its answers.
+    #[track_caller]
+    pub fn next(&self, got: Value) {
+        let n = self.seen.lock().unwrap().len();
+        self.same(&format!("{n:03}"), got);
+    }
+}
+
+/// Where two values first differ.
+fn difference(got: &Value, saved: &Value, place: &str) -> Option<String> {
+    match (got, saved) {
+        (Value::Object(a), Value::Object(b))
+            if a.len() == b.len() && a.keys().all(|key| b.contains_key(key)) =>
+        {
+            a.iter()
+                .find_map(|(key, a)| difference(a, &b[key], &format!("{place}/{key}")))
+        }
+        (Value::Array(a), Value::Array(b)) if a.len() == b.len() => (a.iter().zip(b).enumerate())
+            .find_map(|(i, (a, b))| difference(a, b, &format!("{place}/{i}"))),
+        (Value::String(a), Value::String(b)) if a != b && a.contains('\n') => {
+            let lines = a.lines().zip(b.lines()).find(|(a, b)| a != b);
+            Some(format!(
+                "at {place}/, first (got, saved): {lines:#?}\ngot:\n{a}\nsaved:\n{b}"
+            ))
+        }
+        _ => (got != saved).then(|| format!("at {place}/\n  got: {got}\nsaved: {saved}")),
+    }
+}
+
+impl Drop for Answers {
+    fn drop(&mut self) {
+        // Not after a failure, nor when only some of the cases ran.
+        if std::thread::panicking() || std::env::var_os("GATE_CASE").is_some() {
+            return;
+        }
+        let seen = self.seen.get_mut().unwrap();
+        if Self::recording() {
+            std::fs::create_dir_all(self.file.parent().unwrap()).unwrap();
+            let seen = std::mem::take(seen).into_iter().collect();
+            let text = prov_pdf::json::pretty(&Value::Object(seen));
+            std::fs::write(&self.file, text).unwrap();
+        } else {
+            let unused: Vec<_> = self
+                .saved
+                .keys()
+                .filter(|k| !seen.contains_key(*k))
+                .collect();
+            assert!(
+                unused.is_empty(),
+                "saved answers that no test gave: {unused:?}"
+            );
+        }
+    }
 }
 
 /// A disposable copy of the built project.
@@ -88,6 +193,41 @@ impl Copy {
     pub fn sql_text(&self, query: &str) -> String {
         let db = Connection::open(self.path("provenance.db")).unwrap();
         db.query_row(query, [], |r| r.get(0)).unwrap()
+    }
+
+    /// Text with a name in place of each hash that depends on the versions of
+    /// Typst and gnuplot, or on the paper, and of this folder.
+    pub fn masked(&self) -> impl Fn(&str) -> String + use<> {
+        let names = || -> rusqlite::Result<Vec<(String, String)>> {
+            let db = Connection::open(self.path("provenance.db"))?;
+            let mut query = db.prepare(
+                "SELECT lower(hex(hash)), name FROM refs WHERE action_hash IS NOT NULL
+                 UNION ALL SELECT lower(hex(r.action_hash)), 'action of ' || name FROM refs r
+                 WHERE action_hash IS NOT NULL",
+            )?;
+            query
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect()
+        };
+        // Some tests have no store, or one that is broken.
+        let mut names = names().unwrap_or_default();
+        if let Ok(text) = std::fs::read_to_string(self.path(MANIFEST))
+            && let Ok(manifest) = serde_json::from_str::<Value>(&text)
+            && let Some(root) = manifest["dag_root"].as_str()
+        {
+            names.push((root.into(), "root".into()));
+        }
+        let folder = self.0.display().to_string();
+        move |text| {
+            let mut text = text.replace(&folder, "FOLDER");
+            for (hash, name) in &names {
+                text = text.replace(hash, &format!("<{name}>"));
+                text = text.replace(&hash.to_uppercase(), &format!("<{name}>"));
+                // Messages, and the marks on a page, show the start of one.
+                text = text.replace(&hash[..12], &format!("<{name}>"));
+            }
+            text
+        }
     }
 
     /// The stored object behind a published key.
