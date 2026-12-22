@@ -88,6 +88,9 @@ if [ "$root" -eq 1 ]; then
 BEGIN IMMEDIATE;
 INSERT OR IGNORE INTO artifacts(hash, size, media_type, kind)
   VALUES ($(p_x "$h"), $(p_size "$1"), $(p_q "$(o_media 1)"), 'dataset');
+-- A step may have read this file, as a plain source, before it was registered.
+UPDATE artifacts SET kind = 'dataset', media_type = $(p_q "$(o_media 1)")
+  WHERE hash = $(p_x "$h") AND kind = 'source';
 INSERT OR REPLACE INTO refs(name, key, hash, action_hash)
   VALUES ($(p_q "$out"), $(o_keysql 1), $(p_x "$h"), NULL);
 COMMIT;

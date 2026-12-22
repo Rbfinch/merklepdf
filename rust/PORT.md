@@ -290,7 +290,7 @@ Each part is compared with its script: files, messages, findings and exit code.
   database is compared by its content.
 - **Without the tools.** `prov-pdf verify` passes, with contracts and
   known-answer tests run again, when `jq` and the hash tools cannot be used.
-- **Whole project.** All 188 end-to-end tests pass with the shell version, with
+- **Whole project.** All 189 end-to-end tests pass with the shell version, with
   `ENGINE=rust GATE=rust`, and with BusyBox.
 
 ### Speed
@@ -475,11 +475,14 @@ the shell version about 3 ms slower (47 to 50 ms).
 - The script is about 310 lines, more than the 250 that were planned.
 - macOS was not tested.
 
-### Fault found in both versions, not fixed
+### Fault found in the scripts
 
-- **A file that a step reads before it is registered as a dataset** stays a
-  plain source in the store. Results are then not traced back to it as data.
-  Registering it first avoids this.
+Fixed in both versions:
+
+- **A file that a step read before it was registered as a dataset** stayed a
+  plain source in the store. Results were then not traced back to it, and the
+  gate rejected them. Registering it now makes it a dataset. An existing store
+  is corrected when the file is registered again, as `make -B all` does.
 
 ## Tests
 

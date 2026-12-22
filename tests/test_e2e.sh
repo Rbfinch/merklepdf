@@ -790,6 +790,12 @@ hashes > "$work/.hser"
 if cmp -s "$work/.hpar" "$work/.hser"; then ok "serial and parallel builds are identical"
 else diff "$work/.hpar" "$work/.hser" > "$log" 2>&1; bad "serial and parallel builds differ"; fi
 
+# A step reads the raw file before it is registered: it must still count as data.
+run make distclean
+run make provenance.db
+run $CASPUT -o build/early.txt -s early:count -i data/sample_readings.csv -- wc -l data/sample_readings.csv
+expect_ok "a dataset that a step read before it was registered still counts as data" make verify
+
 # 28. bin/audit, which shares no code with the build
 run make verify
 hashes > "$work/.haud"
