@@ -8,14 +8,15 @@
 #       aarch64. Both default to this machine. Nothing is run: review the
 #       script, then pipe it to sh, e.g.  bin/toolchain install-commands | sh
 #   toolchain check
-#       Compare the tools the Makefile will use against toolchain.lock.
+#       Compare the tools a build will use against toolchain.lock.
 #       Exits 1 on any mismatch.
 #
 # The script installs into PREFIX (default: <project>/.toolchain), which needs
-# no root. The Makefile uses .toolchain/bin and .toolchain/fonts automatically
-# when present. Only the system packages (make, sqlite3, jq, a C compiler, ...)
-# go through the package manager. Their versions do not change the output
-# bytes, so they are not pinned.
+# no root. prov-pdf uses .toolchain/bin and .toolchain/fonts automatically
+# when present. Only the system packages (sqlite3, make and a C compiler for
+# gnuplot and prov-pdf, ...) go through the package manager. Their versions do not change the output
+# bytes, so they are not pinned. Rust is installed separately, from
+# https://rustup.rs. The macOS commands have not been tried.
 set -eu
 
 home=$(cd "$(dirname "$0")/.." && pwd)
@@ -111,17 +112,17 @@ EOF
       debian) cat <<'EOF'
 $SUDO apt-get update
 $SUDO apt-get install -y --no-install-recommends \
-  make sqlite3 jq curl ca-certificates xz-utils bzip2 tar gcc libc6-dev b3sum entr poppler-utils
+  make sqlite3 curl ca-certificates xz-utils bzip2 tar gcc libc6-dev b3sum poppler-utils
 EOF
         ;;
       alpine) cat <<'EOF'
-$SUDO apk add --no-cache make sqlite jq curl ca-certificates xz bzip2 tar build-base b3sum entr poppler-utils
+$SUDO apk add --no-cache make sqlite curl ca-certificates xz bzip2 tar build-base b3sum poppler-utils
 EOF
         ;;
       macos) cat <<'EOF'
 command -v cc >/dev/null 2>&1 || { echo "Install the Xcode Command Line Tools first: xcode-select --install" >&2; exit 1; }
 command -v brew >/dev/null 2>&1 || { echo "Homebrew is required: https://brew.sh" >&2; exit 1; }
-brew install sqlite jq xz b3sum entr poppler
+brew install sqlite xz b3sum poppler
 EOF
         ;;
     esac
@@ -179,10 +180,10 @@ echo "Installed into \$PREFIX:"
 echo "  fonts: \$PREFIX/fonts/dejavu-$dj_v"
 EOF
   if [ "$prefix" = "$home/.toolchain" ]; then
-    echo 'echo "The Makefile picks these up automatically. Run: make toolchain-check"'
+    echo 'echo "prov-pdf picks these up automatically. Check them with: bin/toolchain check"'
   else
     # shellcheck disable=SC2016  # $PREFIX expands in the generated script
-    echo 'echo "Point the Makefile at them with: make TOOLCHAIN=$PREFIX ..."'
+    echo 'echo "Point prov-pdf at them with: TOOLCHAIN=$PREFIX"'
   fi
 }
 
@@ -209,7 +210,11 @@ check() {
 
   font_dir=${FONT_DIR:-}
   if [ -z "$font_dir" ]; then
-    for d in "$tc"/fonts/dejavu*; do [ -f "$d/DejaVuSans.ttf" ] && { font_dir=$d; break; }; done
+    # The same folders, in the same order, as prov-pdf uses.
+    for d in "$tc"/fonts/dejavu* \
+      /usr/share/fonts/truetype/dejavu /usr/share/fonts/dejavu \
+      /usr/share/fonts/TTF /usr/share/fonts/truetype /usr/local/share/fonts \
+      /opt/homebrew/share/fonts /Library/Fonts; do [ -f "$d/DejaVuSans.ttf" ] && { font_dir=$d; break; }; done
   fi
   want=$(lockval DEJAVU_SANS_SHA256)
   if [ -n "$font_dir" ] && [ -f "$font_dir/DejaVuSans.ttf" ]; then

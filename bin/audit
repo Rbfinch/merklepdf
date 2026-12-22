@@ -128,7 +128,7 @@ hash_batch "$@"
 set +f
 report "${missing%"$nl"}"
 case $missing in *'the text of step '*' is missing'*)
-  echo "audit: hint: steps made by an older version have no text yet; 'make -B all' adds it" ;;
+  echo "audit: hint: steps made by an older version have no text yet; remove .cas and provenance.db and build again to add it" ;;
 esac
 
 # --- Contents ---------------------------------------------------------------

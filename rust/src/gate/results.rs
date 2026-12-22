@@ -21,7 +21,7 @@ pub fn known_answers(gate: &mut Gate, metrics: &[&str]) -> Result<Option<usize>,
     let file = gate.settings.kat_report.clone();
     let name = file.display();
     if !file.is_file() {
-        let message = format!("no known-answer test report at {name} (run 'make kat')");
+        let message = format!("no known-answer test report at {name} (run 'prov-pdf kat')");
         gate.report
             .add(severity, Finding::new("kat-report", "", message));
         return Ok(None);
@@ -39,7 +39,7 @@ pub fn known_answers(gate: &mut Gate, metrics: &[&str]) -> Result<Option<usize>,
     };
     if failures > 0 {
         let summary =
-            format!("{failures} known-answer check(s) failed (see {name}; run 'make kat')");
+            format!("{failures} known-answer check(s) failed (see {name}; run 'prov-pdf kat')");
         gate.report.say(&format!("verify: {summary}"));
         let mut shown = 0;
         for check in list(&report, "checks") {
@@ -273,8 +273,8 @@ pub fn lock(
             return "updated";
         }
         let mut text = format!(
-            "# Results lock for {}: what the paper shows. Written by \"make accept\";\n\
-             # \"make verify\" fails when the paper no longer matches it.\n# kind\tkey\tvalue\n",
+            "# Results lock for {}: what the paper shows. Written by \"prov-pdf accept\";\n\
+             # \"prov-pdf verify\" fails when the paper no longer matches it.\n# kind\tkey\tvalue\n",
             gate.settings.document
         );
         for line in &lines {
@@ -297,11 +297,12 @@ pub fn lock(
 
     let Some(old) = old else {
         if policy == "require" {
-            let message =
-                format!("no results lock at {name}; review the results, then run 'make accept'");
+            let message = format!(
+                "no results lock at {name}; review the results, then run 'prov-pdf accept'"
+            );
             gate.report.error(Finding::new("lock", "", message));
         } else {
-            let message = format!("no results lock at {name} (make accept writes one)");
+            let message = format!("no results lock at {name} (prov-pdf accept writes one)");
             gate.report
                 .add(Severity::Note, Finding::new("lock", "", message));
         }
@@ -329,7 +330,7 @@ pub fn lock(
         gate.report.add(severity, finding);
     }
     gate.report.say(&format!(
-        "verify:   review the changes; if they are intended, run 'make accept' to update {name}"
+        "verify:   review the changes; if they are intended, run 'prov-pdf accept' to update {name}"
     ));
     "changed"
 }

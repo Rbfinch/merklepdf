@@ -1,0 +1,1074 @@
+{
+  "000": [
+    1,
+    "kat: FAIL line: file fig1.tsv@1:1: expected day, got gamma\nkat: FAIL line: file fig1.tsv@1:2: expected wrong, got day\nkat: FAIL line: file fig1.tsv@2:2: expected 1 (±0.0005), got 3.000\nkat: FAIL line: file fig1.tsv@3:1: expected 29 (±0.5), got 2\nkat: FAIL line: file fig1.tsv@3:2: expected 2.0009 (±0.0005), got 2.000\nkat: FAIL line: file fig1.tsv@3:3: expected 5.0009 (±0.0005), got 5.000\nkat: FAIL line: file summary_stats.tsv: expected 2 lines, got 9 lines\nkat: FAIL line: known  n: expected 1, got (missing)\nkat: FAIL line: known it's \"x\": expected $HOME, got (missing)\nkat: FAIL line: known mean: expected 100/3 (±0), got 3.67\nkat: FAIL line: known mean: expected 1e9 (±1e+07), got 3.67\nkat: FAIL line: known n_days: expected 4 (±0.5), got 3\nkat: FAIL line: known n_days: expected three, got 3\nkat: FAIL line: known nothing: expected 1, got (missing)\nkat: FAIL line: known odd: expected , got (missing)\nkat: FAIL line: known slope: expected 0.5 (±0.0005), got 0.667\nkat: line: 44 check(s), 16 failed\nkat: error: 16 known-answer check(s) failed (report: build/case.json)\n",
+    {
+      "checks": [
+        {
+          "actual": "(missing)",
+          "expected": "1",
+          "key": " n",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_days",
+          "kind": "known",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "4 (±0.5)",
+          "key": "n_days",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "4 (±1)",
+          "key": "n_days",
+          "kind": "known",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "9/3 (±0)",
+          "key": "n_days",
+          "kind": "known",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "three",
+          "key": "n_days",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "3.67",
+          "expected": "100/3 (±0)",
+          "key": "mean",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "0.667",
+          "expected": "0.5 (±0.0005)",
+          "key": "slope",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "(missing)",
+          "expected": "1",
+          "key": "nothing",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "1.000",
+          "expected": "1 (±1e-09)",
+          "key": "slope_alpha",
+          "kind": "known",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.67",
+          "expected": "1e9 (±1e+07)",
+          "key": "mean",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "(missing)",
+          "expected": "",
+          "key": "odd",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "(missing)",
+          "expected": "$HOME",
+          "key": "it's \"x\"",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_sensors",
+          "kind": "known",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "2.33",
+          "expected": "2.333333333 (±0.005)",
+          "key": "intercept",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.67",
+          "expected": "3.666666667 (±0.005)",
+          "key": "mean",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_days",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "18",
+          "expected": "18 (±0.5)",
+          "key": "n_readings",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "2",
+          "expected": "2 (±0.5)",
+          "key": "n_replicates",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_sensors",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "0.094",
+          "expected": "0.09439528024 (±0.0005)",
+          "key": "r_squared",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.00",
+          "expected": "3 (±0.005)",
+          "key": "range_alpha",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "5.00",
+          "expected": "5 (±0.005)",
+          "key": "range_beta",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.00",
+          "expected": "3 (±0.005)",
+          "key": "range_gamma",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "1.82",
+          "expected": "1.823054967 (±0.005)",
+          "key": "sd",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "0.667",
+          "expected": "0.6666666667 (±0.0005)",
+          "key": "slope",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "1.000",
+          "expected": "1 (±0.0005)",
+          "key": "slope_alpha",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "2.000",
+          "expected": "2 (±0.0005)",
+          "key": "slope_beta",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "-1.000",
+          "expected": "-1 (±0.0005)",
+          "key": "slope_gamma",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "gamma",
+          "expected": "day",
+          "key": "fig1.tsv@1:1",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "day",
+          "expected": "wrong",
+          "key": "fig1.tsv@1:2",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "alpha",
+          "expected": "alpha",
+          "key": "fig1.tsv@1:3",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "beta",
+          "expected": "beta",
+          "key": "fig1.tsv@1:4",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "1.000",
+          "expected": "1 (±0.0005)",
+          "key": "fig1.tsv@2:1",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.000",
+          "expected": "1 (±0.0005)",
+          "key": "fig1.tsv@2:2",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "2",
+          "expected": "29 (±0.5)",
+          "key": "fig1.tsv@3:1",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "2.000",
+          "expected": "2.0009 (±0.0005)",
+          "key": "fig1.tsv@3:2",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "5.000",
+          "expected": "5.0009 (±0.0005)",
+          "key": "fig1.tsv@3:3",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "4.000",
+          "expected": "4.000 (±0.0005)",
+          "key": "fig1.tsv@3:4",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "fig1.tsv@4:1",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.000",
+          "expected": "3.000 (±0.0005)",
+          "key": "fig1.tsv@4:2",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "7.000",
+          "expected": "7.000 (±0.0005)",
+          "key": "fig1.tsv@4:3",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.000",
+          "expected": "3.000 (±0.0005)",
+          "key": "fig1.tsv@4:4",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "9 lines",
+          "expected": "2 lines",
+          "key": "summary_stats.tsv",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        }
+      ],
+      "covered": [
+        "intercept",
+        "mean",
+        "n_days",
+        "n_readings",
+        "n_replicates",
+        "n_sensors",
+        "r_squared",
+        "range_alpha",
+        "range_beta",
+        "range_gamma",
+        "sd",
+        "slope",
+        "slope_alpha",
+        "slope_beta",
+        "slope_gamma"
+      ],
+      "failures": 16,
+      "schema": "prov-pdf/kat-v1"
+    },
+    "error\tbuild\t\t\tkat: 16 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
+  ],
+  "001": [
+    1,
+    "kat: FAIL line: file fig1.tsv@1:1: expected day, got gamma\nkat: FAIL line: file fig1.tsv@1:2: expected wrong, got day\nkat: FAIL line: file fig1.tsv@2:2: expected 1 (±0.0005), got 3.000\nkat: FAIL line: file fig1.tsv@3:1: expected 29 (±0.5), got 2\nkat: FAIL line: file fig1.tsv@3:2: expected 2.0009 (±0.0005), got 2.000\nkat: FAIL line: file fig1.tsv@3:3: expected 5.0009 (±0.0005), got 5.000\nkat: FAIL line: file summary_stats.tsv: expected 2 lines, got 9 lines\nkat: FAIL line: known n_days: expected 0/0, got 3\nkat: FAIL line: known n_days: expected 1/0, got 3\nkat: FAIL line: known n_days: expected 1e999, got 3\nkat: line: 33 check(s), 10 failed\nkat: error: 10 known-answer check(s) failed (report: build/case.json)\n",
+    {
+      "checks": [
+        {
+          "actual": "3",
+          "expected": "1/0",
+          "key": "n_days",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "0/0",
+          "key": "n_days",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "1e999",
+          "key": "n_days",
+          "kind": "known",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "2.33",
+          "expected": "2.333333333 (±0.005)",
+          "key": "intercept",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.67",
+          "expected": "3.666666667 (±0.005)",
+          "key": "mean",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_days",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "18",
+          "expected": "18 (±0.5)",
+          "key": "n_readings",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "2",
+          "expected": "2 (±0.5)",
+          "key": "n_replicates",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_sensors",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "0.094",
+          "expected": "0.09439528024 (±0.0005)",
+          "key": "r_squared",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.00",
+          "expected": "3 (±0.005)",
+          "key": "range_alpha",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "5.00",
+          "expected": "5 (±0.005)",
+          "key": "range_beta",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.00",
+          "expected": "3 (±0.005)",
+          "key": "range_gamma",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "1.82",
+          "expected": "1.823054967 (±0.005)",
+          "key": "sd",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "0.667",
+          "expected": "0.6666666667 (±0.0005)",
+          "key": "slope",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "1.000",
+          "expected": "1 (±0.0005)",
+          "key": "slope_alpha",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "2.000",
+          "expected": "2 (±0.0005)",
+          "key": "slope_beta",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "-1.000",
+          "expected": "-1 (±0.0005)",
+          "key": "slope_gamma",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "gamma",
+          "expected": "day",
+          "key": "fig1.tsv@1:1",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "day",
+          "expected": "wrong",
+          "key": "fig1.tsv@1:2",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "alpha",
+          "expected": "alpha",
+          "key": "fig1.tsv@1:3",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "beta",
+          "expected": "beta",
+          "key": "fig1.tsv@1:4",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "1.000",
+          "expected": "1 (±0.0005)",
+          "key": "fig1.tsv@2:1",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.000",
+          "expected": "1 (±0.0005)",
+          "key": "fig1.tsv@2:2",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "2",
+          "expected": "29 (±0.5)",
+          "key": "fig1.tsv@3:1",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "2.000",
+          "expected": "2.0009 (±0.0005)",
+          "key": "fig1.tsv@3:2",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "5.000",
+          "expected": "5.0009 (±0.0005)",
+          "key": "fig1.tsv@3:3",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "4.000",
+          "expected": "4.000 (±0.0005)",
+          "key": "fig1.tsv@3:4",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "fig1.tsv@4:1",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.000",
+          "expected": "3.000 (±0.0005)",
+          "key": "fig1.tsv@4:2",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "7.000",
+          "expected": "7.000 (±0.0005)",
+          "key": "fig1.tsv@4:3",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "3.000",
+          "expected": "3.000 (±0.0005)",
+          "key": "fig1.tsv@4:4",
+          "kind": "file",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "9 lines",
+          "expected": "2 lines",
+          "key": "summary_stats.tsv",
+          "kind": "file",
+          "ok": false,
+          "test": "line"
+        }
+      ],
+      "covered": [
+        "intercept",
+        "mean",
+        "n_days",
+        "n_readings",
+        "n_replicates",
+        "n_sensors",
+        "r_squared",
+        "range_alpha",
+        "range_beta",
+        "range_gamma",
+        "sd",
+        "slope",
+        "slope_alpha",
+        "slope_beta",
+        "slope_gamma"
+      ],
+      "failures": 10,
+      "schema": "prov-pdf/kat-v1"
+    },
+    "error\tbuild\t\t\tkat: 10 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
+  ],
+  "002": [
+    1,
+    "kat: FAIL sample-data: oracle -: expected succeeds, got failed\nkat: sample-data: 5 check(s), 1 failed\nkat: error: 1 known-answer check(s) failed (report: build/case.json)\n",
+    {
+      "checks": [
+        {
+          "actual": "126",
+          "expected": "126 (±0.5)",
+          "key": "n_readings",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_sensors",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "14",
+          "expected": "14 (±0.5)",
+          "key": "n_days",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_replicates",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "failed",
+          "expected": "succeeds",
+          "key": "-",
+          "kind": "oracle",
+          "ok": false,
+          "test": "sample-data"
+        }
+      ],
+      "covered": [
+        "n_days",
+        "n_readings",
+        "n_replicates",
+        "n_sensors"
+      ],
+      "failures": 1,
+      "schema": "prov-pdf/kat-v1"
+    },
+    "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
+  ],
+  "003": [
+    1,
+    "kat: FAIL sample-data: oracle -: expected succeeds, got failed\nkat: sample-data: 5 check(s), 1 failed\nkat: error: 1 known-answer check(s) failed (report: build/case.json)\n",
+    {
+      "checks": [
+        {
+          "actual": "126",
+          "expected": "126 (±0.5)",
+          "key": "n_readings",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_sensors",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "14",
+          "expected": "14 (±0.5)",
+          "key": "n_days",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_replicates",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "failed",
+          "expected": "succeeds",
+          "key": "-",
+          "kind": "oracle",
+          "ok": false,
+          "test": "sample-data"
+        }
+      ],
+      "covered": [
+        "n_days",
+        "n_readings",
+        "n_replicates",
+        "n_sensors"
+      ],
+      "failures": 1,
+      "schema": "prov-pdf/kat-v1"
+    },
+    "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
+  ],
+  "004": [
+    1,
+    "kat: FAIL sample-data: oracle -: expected answers, got none\nkat: sample-data: 5 check(s), 1 failed\nkat: error: 1 known-answer check(s) failed (report: build/case.json)\n",
+    {
+      "checks": [
+        {
+          "actual": "126",
+          "expected": "126 (±0.5)",
+          "key": "n_readings",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_sensors",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "14",
+          "expected": "14 (±0.5)",
+          "key": "n_days",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_replicates",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "none",
+          "expected": "answers",
+          "key": "-",
+          "kind": "oracle",
+          "ok": false,
+          "test": "sample-data"
+        }
+      ],
+      "covered": [
+        "n_days",
+        "n_readings",
+        "n_replicates",
+        "n_sensors"
+      ],
+      "failures": 1,
+      "schema": "prov-pdf/kat-v1"
+    },
+    "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
+  ],
+  "005": [
+    1,
+    "kat: FAIL sample-data: oracle n_days: expected 114 (±0.5), got 14\nkat: sample-data: 19 check(s), 1 failed\nkat: error: 1 known-answer check(s) failed (report: build/case.json)\n",
+    {
+      "checks": [
+        {
+          "actual": "126",
+          "expected": "126 (±0.5)",
+          "key": "n_readings",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_sensors",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "14",
+          "expected": "14 (±0.5)",
+          "key": "n_days",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_replicates",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "12.19",
+          "expected": "12.19300366 (±0.005)",
+          "key": "intercept",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "14.79",
+          "expected": "14.79166667 (±0.005)",
+          "key": "mean",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "14",
+          "expected": "114 (±0.5)",
+          "key": "n_days",
+          "kind": "oracle",
+          "ok": false,
+          "test": "sample-data"
+        },
+        {
+          "actual": "126",
+          "expected": "126 (±0.5)",
+          "key": "n_readings",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_replicates",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_sensors",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.607",
+          "expected": "0.6071269974 (±0.0005)",
+          "key": "r_squared",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "5.55",
+          "expected": "5.55 (±0.005)",
+          "key": "range_alpha",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3.35",
+          "expected": "3.35 (±0.005)",
+          "key": "range_beta",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "7.21",
+          "expected": "7.21 (±0.005)",
+          "key": "range_gamma",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "1.80",
+          "expected": "1.799723868 (±0.005)",
+          "key": "sd",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.346",
+          "expected": "0.3464884005 (±0.0005)",
+          "key": "slope",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.347",
+          "expected": "0.3474505495 (±0.0005)",
+          "key": "slope_alpha",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.196",
+          "expected": "0.1956776557 (±0.0005)",
+          "key": "slope_beta",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.496",
+          "expected": "0.4963369963 (±0.0005)",
+          "key": "slope_gamma",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        }
+      ],
+      "covered": [
+        "intercept",
+        "mean",
+        "n_days",
+        "n_readings",
+        "n_replicates",
+        "n_sensors",
+        "r_squared",
+        "range_alpha",
+        "range_beta",
+        "range_gamma",
+        "sd",
+        "slope",
+        "slope_alpha",
+        "slope_beta",
+        "slope_gamma"
+      ],
+      "failures": 1,
+      "schema": "prov-pdf/kat-v1"
+    },
+    "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
+  ],
+  "006": [
+    0,
+    "kat: sample-data: 4 check(s), 0 failed\nkat: all 4 known-answer checks passed (report: build/case.json)\n",
+    {
+      "checks": [
+        {
+          "actual": "126",
+          "expected": "126 (±0.5)",
+          "key": "n_readings",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_sensors",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "14",
+          "expected": "14 (±0.5)",
+          "key": "n_days",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_replicates",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        }
+      ],
+      "covered": [
+        "n_days",
+        "n_readings",
+        "n_replicates",
+        "n_sensors"
+      ],
+      "failures": 0,
+      "schema": "prov-pdf/kat-v1"
+    },
+    ""
+  ]
+}

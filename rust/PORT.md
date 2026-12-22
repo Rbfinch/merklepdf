@@ -1,18 +1,163 @@
-# Port to Rust: progress
+# prov-pdf: reference, and history of the port
+
+`prov-pdf` is one Rust program. It replaced a set of shell scripts and Make rules
+with the same results. This document has the file format, the live draft and the
+tests, and then the history of the port. For everything else, see the
+[README](../README.md).
+
+```sh
+cd rust && cargo build --release    # rust/target/release/prov-pdf
+```
+
+It needs Rust 1.92 or newer and a C compiler, and takes 5 to 6 minutes the first
+time. `--no-default-features` makes a program of about 4 MB in about a minute. It
+lacks only `watch`, which needs Typst linked as a library.
+
+## `prov.toml`
+
+| Table | Field | Meaning |
+|---|---|---|
+| `[paper]` | `source` | The Typst document |
+| | `inputs` | Other files it reads (published outputs are added by themselves) |
+| | `references` | Optional list of DOIs; the snapshot is the `.json` next to it |
+| `[dataset.KEY]` | `file`, `out` | The raw file and its working path. `KEY` is the citation key |
+| | `schema` | Optional data contract |
+| | `type` | Media type, `text/csv` if left out |
+| `[tool.NAME]` | `version` | The command that prints the version |
+| | `word` | Keep only this word of it, from 1 |
+| `[step.NAME]` | `run` | The command, always as a list. A pipeline is `["sh", "-c", "..."]` |
+| | `stdin`, `inputs` | Every file it reads |
+| | `tools` | Tools whose versions are recorded |
+| | `params` | Other recorded values, as text: `{ seed = "1" }` |
+| | `out` | `{ path, key, type, metrics }`, or a list of them |
+
+An output without `key` is not published. `type` is
+`application/octet-stream` if left out, so give figures theirs.
+`metrics = true` makes the rows of a table available to `#metric()`. The order
+of the steps follows from the paths they read and write.
+
+All mistakes in the file are reported together, before anything runs, each with
+its line and the nearest valid name. They are also findings (`config`) in
+`build/verify.json`.
+
+## Converting a project
+
+Earlier versions described each step in a `.mk` file. `make` refuses to run while
+one is left in `data/`, `queries/`, `plots/` or `analysis/`. For each file:
+
+| In the `.mk` file | In `prov.toml` |
+|---|---|
+| `-s plot:fig2` | `[step."plot:fig2"]` |
+| the command after `--` | `run`, one list item per word, without the shell's quotes |
+| `-I FILE` | `stdin` |
+| each `-i FILE` | `inputs` |
+| `-p 'gnuplot=$(GNUPLOT_V)'` | `tools = ["gnuplot"]`, with `[tool.gnuplot]` once |
+| other `-p K=V` | `params` |
+| `-o PATH -k KEY -m TYPE` | `out = { path, key, type }` |
+| `PUBLISHED += PATH` | follows from `key` |
+| `METRICS += PATH` | `metrics = true` |
+| prerequisites, `$(THIS)`, `$(TOOLS)` | not needed |
+
+The store stays as it is. A converted step whose words, inputs and settings are
+the same as before is reported as cached, and does not run again. The exceptions
+are the bibliography and the two papers, which run once more.
+
+## The live draft
+
+```sh
+prov-pdf watch                      # http://127.0.0.1:3000 and build/preview/paper.pdf
+```
+
+`watch` keeps the paper, the fonts and Typst's results in memory. After every
+save it lays the paper out once, and that layout gives both the draft and the
+facts for the gate. The browser page shows the paper with the findings above it.
+
+| You change | What happens |
+|---|---|
+| The text, the styles, the lock or the DOI snapshot | The paper is laid out and checked again |
+| Data, a script, `prov.toml` or the reference list | The steps that need it, the manifest and the known-answer tests run in the background, then the paper is checked again |
+| Nothing (the same text saved again) | Nothing: content decides |
+
+Options: `--port N`, `--no-serve`, `--no-build` (never run a step),
+`--claim-marks`, `-j N`, `--data [KEY=]FILE`.
+
+- **A draft is never verified.** It is marked on every page and stays in
+  `build/preview/`. The store, `build/verify.json` and the results lock are not
+  touched by it. Only `prov-pdf verify` can verify the paper.
+- **When the paper does not compile,** the page keeps the last good draft and
+  says that it is older.
+- **When the build fails,** its findings are shown, and also an error in the
+  text, which `verify` would report only once the build is mended.
+
+### `build/preview/draft.json`
+
+It is replaced in one step after each check:
+
+| Field | Meaning |
+|---|---|
+| `state` | `checking`, `building` (some results may be old) or `checked` |
+| `verified` | Always `false` |
+| `current` | Whether the draft PDF and HTML have the last edit |
+| `files` | The SHA-256 of every file that matters, or `null` if it is missing |
+| `report` | The findings, in the format of `build/verify.json` |
+
+**A program that edits a file should wait** until `state` is `checked` and
+`files` has the hash of what it wrote. The report then covers that edit.
+
+### Limits of `watch`
+
+- **A Typst package must already be on the computer.** `watch` downloads
+  nothing: run `prov-pdf verify` once after adding a package.
+- The draft always uses the pinned fonts. The gate's own evaluation in `verify`
+  can also see the system's fonts, so a font that only the system has is a
+  warning in the draft alone.
+- If the installed `typst` is not the version linked into `prov-pdf`, `watch`
+  says so at the start.
+- Network drives may not report changes.
+
+## Tests
+
+```sh
+prov-pdf verify                              # the tests copy the built project
+cd rust
+cargo test --release -- --include-ignored
+GATE_CASE=lock cargo test --release --test gate -- --include-ignored   # some cases
+AUDIT_CASE=forged cargo test --release --test audit -- --include-ignored
+WATCH_CASE=lock cargo test --release --test watch every_edit -- --include-ignored
+cd .. && make test                           # end to end
+```
+
+**Saved answers.** `rust/tests/expected/` holds the answers that the shell scripts
+gave to every case, before they were deleted. The tests compare the program with
+them. After a change that is meant to alter a message or a result:
+
+```sh
+cd rust && RECORD=1 cargo test --release -- --include-ignored
+git diff tests/expected                      # every line must be intended
+```
+
+A changed `manuscript/`, `bin/` or `prov.toml` also changes the saved answers for
+the RO-Crate, which lists those files.
+
+# History of the port
+
+The scripts are in the git history up to the merge of pull request #3. In this
+part, "the shell version" and names such as `cas-put` mean those scripts, and the
+commands are those of the time.
 
 | Stage | State |
 |---|---|
-| Trial ([TRIAL.md](TRIAL.md)) | Done |
-| 1. The store and `cas-put` | Done, opt-in |
-| 2. A step runner configured by `prov.toml` | Done, opt-in |
-| 3a. The manifest and the gate | Done, opt-in |
-| 3b. Known-answer tests, data contracts, references and RO-Crate | Done, opt-in |
-| 4. Preview and checking in one open process | Done, opt-in |
+| Trial of Typst as a library | Done |
+| 1. The store and `cas-put` | Done |
+| 2. A step runner configured by `prov.toml` | Done |
+| 3a. The manifest and the gate | Done |
+| 3b. Known-answer tests, data contracts, references and RO-Crate | Done |
+| 4. Preview and checking in one open process | Done |
 | 5. A small, independent shell verifier | Done |
-| 6. Retire the scripts | Not started |
+| 6. Retire the scripts | Done |
 | 7. Documents, licence and release | Not started |
 
-## Stage 1: the store and `cas-put`
+### Stage 1: the store and `cas-put`
 
 `prov-pdf put` takes the same options as `bin/cas-put` and writes the same
 records to the same store. The shell script is still the default. To use the
@@ -29,7 +174,7 @@ and the trial's commands, which need Typst linked as a library.
 
 Either version can reuse what the other stored, so switching rebuilds nothing.
 
-### How it was checked
+#### How it was checked
 
 - **Side by side.** The same steps run under both versions, and the tests
   compare every table (without timestamps), the objects and their modes, the
@@ -41,7 +186,7 @@ Either version can reuse what the other stored, so switching rebuilds nothing.
 - **Whole project.** All 171 end-to-end tests pass with either engine. The
   PDF, HTML and manifest are byte-identical.
 
-### Speed
+#### Speed
 
 Medians on 4 cores, on the sample project:
 
@@ -54,7 +199,7 @@ Medians on 4 cores, on the sample project:
 This is the cost around a step. The step's own work, such as a long analysis,
 takes as long as before.
 
-### Differences from the shell version
+#### Differences from the shell version
 
 Better in the Rust version:
 
@@ -88,7 +233,7 @@ While the shell scripts share the store, a new store uses BLAKE3 only where
 
 Not tested: macOS.
 
-## Stage 2: the step runner
+### Stage 2: the step runner
 
 `prov-pdf build` and `prov-pdf verify` replace `make` and `make verify` for
 daily work. They read `prov.toml` and need no Make. From the project's root:
@@ -103,52 +248,7 @@ prov-pdf list steps                 # or: published, metrics
 Options: `-j N`, `--data [KEY=]FILE`, `--claim-marks`. Exit code 1 means the
 build or the gate failed, and 2 that the command was wrong.
 
-### `prov.toml`
-
-| Table | Field | Meaning |
-|---|---|---|
-| `[paper]` | `source` | The Typst document |
-| | `inputs` | Other files it reads (published outputs are added by themselves) |
-| | `references` | Optional list of DOIs; the snapshot is the `.json` next to it |
-| `[dataset.KEY]` | `file`, `out` | The raw file and its working path. `KEY` is the citation key |
-| | `schema` | Optional data contract |
-| | `type` | Media type, `text/csv` if left out |
-| `[tool.NAME]` | `version` | The command that prints the version |
-| | `word` | Keep only this word of it, from 1 |
-| `[step.NAME]` | `run` | The command, always as a list. A pipeline is `["sh", "-c", "..."]` |
-| | `stdin`, `inputs` | Every file it reads |
-| | `tools` | Tools whose versions are recorded |
-| | `params` | Other recorded values, as text: `{ seed = "1" }` |
-| | `out` | `{ path, key, type, metrics }`, or a list of them |
-
-An output without `key` is not published. `type` is
-`application/octet-stream` if left out, so give figures theirs.
-`metrics = true` makes the rows of a table available to `#metric()`. The order
-of the steps follows from the paths they read and write.
-
-All mistakes in the file are reported together, before anything runs, each with
-its line and the nearest valid name. They are also findings (`config`) in
-`build/verify.json`.
-
-### Converting a `.mk` file
-
-| In the `.mk` file | In `prov.toml` |
-|---|---|
-| `-s plot:fig2` | `[step."plot:fig2"]` |
-| the command after `--` | `run`, one list item per word, without the shell's quotes |
-| `-I FILE` | `stdin` |
-| each `-i FILE` | `inputs` |
-| `-p 'gnuplot=$(GNUPLOT_V)'` | `tools = ["gnuplot"]`, with `[tool.gnuplot]` once |
-| other `-p K=V` | `params` |
-| `-o PATH -k KEY -m TYPE` | `out = { path, key, type }` |
-| `PUBLISHED += PATH` | follows from `key` |
-| `METRICS += PATH` | `metrics = true` |
-| prerequisites, `$(THIS)`, `$(TOOLS)` | not needed |
-
-Then run `make` and `prov-pdf build`. If the two agree, the step is reported as
-up to date.
-
-### How it differs from Make
+#### How it differs from Make
 
 - **Content decides, not file times.** Touching a file or editing a comment in
   `prov.toml` runs no step again. The data contracts and known-answer
@@ -162,7 +262,7 @@ up to date.
 - Two runs in one project take turns. This does not include `make`, so do not
   run both at once.
 
-### How it was checked
+#### How it was checked
 
 - **Same as Make.** Built by one, every step is up to date for the other, in
   both directions. The references, PDF, HTML, manifest, `kat.json` and
@@ -173,7 +273,7 @@ up to date.
   findings, several outputs and datasets, one worker against eight, two runs at
   once, and a run that was killed.
 
-### Speed
+#### Speed
 
 Medians on 4 cores, on the sample project:
 
@@ -186,7 +286,7 @@ Medians on 4 cores, on the sample project:
 
 These were measured before stage 3a, which has newer figures.
 
-## Stage 3a: the manifest and the gate
+### Stage 3a: the manifest and the gate
 
 `prov-pdf build` writes the manifest itself, and `prov-pdf verify` decides with
 the Rust gate. `make verify` still uses the scripts unless you ask otherwise:
@@ -207,7 +307,7 @@ and `bin/verify-manuscript`. All settings (`PROV_LINT`, `PROV_KAT` and so on)
 work as before. The gate still calls `typst` to evaluate the document and
 `pdffonts` to list its fonts, but needs no `jq`, `sqlite3` or hash tool.
 
-### How it was checked
+#### How it was checked
 
 - **Every check, seen failing.** Each of 114 cases breaks a copy of the project
   in one way, or changes a setting. Both gates must then give the same report,
@@ -225,7 +325,7 @@ These comparisons cannot find a fault that both gates share. They did find one
 in the shell gate, now fixed: a long `#literal[...]` with formatting or an
 apostrophe never matched its results lock, even straight after `make accept`.
 
-### Speed
+#### Speed
 
 Medians of 9 runs on 4 cores, on the sample project:
 
@@ -239,7 +339,7 @@ Medians of 9 runs on 4 cores, on the sample project:
 
 Most of what remains is Typst evaluating the document.
 
-### Differences from the shell version
+#### Differences from the shell version
 
 - The control character U+0001 in a metric's description or unit is kept. The
   shell version writes the text `u0001`.
@@ -248,7 +348,7 @@ Most of what remains is Typst evaluating the document.
 - If `typst` is missing, that is a finding in the report. The shell version
   stops without one.
 
-## Stage 3b: contracts, known answers, references and RO-Crate
+### Stage 3b: contracts, known answers, references and RO-Crate
 
 `prov-pdf build` and `prov-pdf verify` now check data contracts and run the
 known-answer tests themselves. Two commands are new:
@@ -276,7 +376,7 @@ The bibliography is a recorded step that runs `bin/make-bibliography`. Making it
 in Rust would change its action hash, so `make` and `prov-pdf` would no longer
 share results. That waits for stage 6.
 
-### How it was checked
+#### How it was checked
 
 Each part is compared with its script: files, messages, findings and exit code.
 
@@ -293,7 +393,7 @@ Each part is compared with its script: files, messages, findings and exit code.
 - **Whole project.** All 189 end-to-end tests pass with the shell version, with
   `ENGINE=rust GATE=rust`, and with BusyBox.
 
-### Speed
+#### Speed
 
 Medians of 5 runs on 4 cores, on the sample project:
 
@@ -309,7 +409,7 @@ A whole verify changes little: 0.75 s with `prov-pdf`, 0.80 s with
 `make ENGINE=rust GATE=rust` and 1.03 s with `make`. Typst takes most of it, and
 the known-answer tests run beside it.
 
-### Differences from the shell version
+#### Differences from the shell version
 
 - **The RO-Crate does not delete other files.** It replaces its folder only if
   that is empty or holds an earlier crate. A failure leaves the earlier crate as
@@ -320,7 +420,7 @@ the known-answer tests run beside it.
 - A new build of the program repeats the contracts and known-answer tests once.
 - Messages that come from `sqlite3` or `jq` themselves are worded differently.
 
-### Faults found in the scripts
+#### Faults found in the scripts
 
 The comparison, and reading the scripts closely, found four. All are fixed in
 both versions, and each let a real mistake pass:
@@ -338,7 +438,7 @@ One limit remains in both:
 - After a value that contains a line break, the line numbers of most contract
   problems are too low.
 
-## Stage 4: preview and checking in one open process
+### Stage 4: preview and checking in one open process
 
 ```sh
 prov-pdf watch                      # http://127.0.0.1:3000 and build/preview/paper.pdf
@@ -348,40 +448,9 @@ prov-pdf watch                      # http://127.0.0.1:3000 and build/preview/pa
 save it lays the paper out once, and that layout gives both the draft and the
 facts for the gate. The browser page shows the paper with the findings above it.
 
-| You change | What happens |
-|---|---|
-| The text, the styles, the lock or the DOI snapshot | The paper is laid out and checked again |
-| Data, a script, `prov.toml` or the reference list | The steps that need it, the manifest and the known-answer tests run in the background, then the paper is checked again |
-| Nothing (the same text saved again) | Nothing: content decides |
+The section [The live draft](#the-live-draft) above describes it.
 
-Options: `--port N`, `--no-serve`, `--no-build` (never run a step),
-`--claim-marks`, `-j N`, `--data [KEY=]FILE`. `make preview` and `make watch`
-are unchanged.
-
-- **A draft is never verified.** It is marked on every page and stays in
-  `build/preview/`. The store, `build/verify.json` and the results lock are not
-  touched by it. Only `prov-pdf verify` or `make verify` can verify the paper.
-- **When the paper does not compile,** the page keeps the last good draft and
-  says that it is older.
-- **When the build fails,** its findings are shown, and also an error in the
-  text, which `verify` would report only once the build is mended.
-
-### `build/preview/draft.json`
-
-It is replaced in one step after each check:
-
-| Field | Meaning |
-|---|---|
-| `state` | `checking`, `building` (some results may be old) or `checked` |
-| `verified` | Always `false` |
-| `current` | Whether the draft PDF and HTML have the last edit |
-| `files` | The SHA-256 of every file that matters, or `null` if it is missing |
-| `report` | The findings, in the format of `build/verify.json` |
-
-**A program that edits a file should wait** until `state` is `checked` and
-`files` has the hash of what it wrote. The report then covers that edit.
-
-### How it was checked
+#### How it was checked
 
 - **Same findings.** 37 kinds of edit are saved while `watch` is open: to the
   text, lock, references, data, queries, contract and `prov.toml`. Each report
@@ -398,7 +467,7 @@ It is replaced in one step after each check:
   findings are right.
 - The PDF and HTML of `make verify` are byte-identical to before.
 
-### Speed
+#### Speed
 
 Medians of 30 edits on 4 cores, on the sample project, from the moment of
 saving. They include the 40 ms that `watch` waits for an editor to finish
@@ -412,7 +481,7 @@ writing.
 The browser needs about 0.2 s more to show the new page. A `prov-pdf verify`
 takes 0.75 s, and `make verify` 1.03 s.
 
-### Differences and limits
+#### Differences and limits
 
 - **A Typst package must already be on the computer.** `watch` downloads
   nothing: run `prov-pdf verify` once after adding a package.
@@ -426,7 +495,7 @@ takes 0.75 s, and `make verify` 1.03 s.
 - Only Linux was tested. Network drives may not report changes.
 - Nine more packages are in the full build. The small build has none of them.
 
-### Faults found in the scripts
+#### Faults found in the scripts
 
 Building this stage showed two older faults. Both are fixed in both versions:
 
@@ -438,7 +507,7 @@ Building this stage showed two older faults. Both are fixed in both versions:
 - **After `#pagebreak()` or `#set page()` in the paper,** the number lint also
   read the page numbers in the footer, and reported them as bare numbers.
 
-## Stage 5: a small, independent shell verifier
+### Stage 5: a small, independent shell verifier
 
 `bin/audit` checks a project or a crate, and shares no code with either version.
 When the scripts are retired, it stays. The [README](../README.md) says what it
@@ -449,7 +518,7 @@ store, as an object named by that hash. No hash, result or table changed. The
 crate includes these texts, so its contents and metadata did change. A store
 from before this is completed by the next `prov-pdf build` or `make -B all`.
 
-### How it was checked
+#### How it was checked
 
 - **Both versions, both hashes.** Projects and crates made by the scripts and by
   `prov-pdf`, with BLAKE3 and with SHA-256, are accepted.
@@ -466,7 +535,7 @@ from before this is completed by the next `prov-pdf build` or `make -B all`.
 It takes about 90 ms on the sample paper. Keeping the text makes a cached step of
 the shell version about 3 ms slower (47 to 50 ms).
 
-### Limits
+#### Limits
 
 - It reads the marks in the exact form Typst 0.15 writes them. If it finds none,
   it reports that as a problem.
@@ -475,7 +544,7 @@ the shell version about 3 ms slower (47 to 50 ms).
 - The script is about 310 lines, more than the 250 that were planned.
 - macOS was not tested.
 
-### Fault found in the scripts
+#### Fault found in the scripts
 
 Fixed in both versions:
 
@@ -484,14 +553,42 @@ Fixed in both versions:
   gate rejected them. Registering it now makes it a dataset. An existing store
   is corrected when the file is registered again, as `make -B all` does.
 
-## Tests
+### Stage 6: retire the scripts
 
-```sh
-make verify                                  # the comparison needs a built project
-cd rust
-cargo test --release -- --include-ignored
-GATE_CASE=lock cargo test --release --test gate -- --include-ignored   # some cases
-AUDIT_CASE=forged cargo test --release --test audit -- --include-ignored
-WATCH_CASE=lock cargo test --release --test watch every_edit -- --include-ignored
-cd .. && ENGINE=rust GATE=rust sh tests/test_e2e.sh
-```
+`prov-pdf` is now the only program that builds and checks a paper, and
+`prov.toml` the only description of it. `make` calls it. `bin/audit` stays, as a
+check that shares no code with it.
+
+**What changed in results, once:**
+
+- The bibliography is made by `prov-pdf` itself. That step has a new action hash,
+  so it and the two papers run again. The bibliography, the PDF and the HTML of
+  the sample paper keep their bytes.
+- A new store always uses BLAKE3. Before, that depended on whether `b3sum` was
+  installed, so two computers could print different hashes in the same paper.
+- Crates no longer hold the scripts, the `.mk` files or the schema.
+- Messages name the parts of `prov-pdf`: `put:`, `manifest:`, `gate:`,
+  `references:`, `bibliography:` and `crate:`.
+
+**What went:** `ENGINE`, `GATE`, `--both`, `PREVIEW`, `PUBLISHED`, `METRICS`,
+`DATA_SCHEMA`, `make manifest`, and the commands of the trial.
+
+#### How it was checked
+
+- **The scripts' answers were saved first,** for all cases of the comparisons in
+  stages 1 to 5 and for 150 generated reference lists. With one fault planted in
+  each of nine parts of the program, the test of each part failed.
+- **Older stores.** Two stores made by the scripts, with BLAKE3 and with SHA-256,
+  are opened as schema versions 2 to 5. Nothing in them runs again.
+- **Whole project.** 190 end-to-end tests pass, also with BusyBox. Four of the 189
+  before went with what they tested (`PREVIEW`, twice, and a function of a
+  deleted script, twice). Five are new, for the `Makefile`.
+- **Without the old tools.** A clean copy builds and verifies the sample paper
+  with the same bytes when `make`, `jq`, `entr` and `b3sum` are missing.
+
+#### Limits
+
+- There is no second version to compare with any more. `bin/audit` and
+  `kat/oracle.awk` are independent, but they do not repeat the checks of the
+  prose.
+- Only Linux is tested.

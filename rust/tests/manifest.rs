@@ -1,15 +1,16 @@
-//! Compares `prov-pdf manifest` with `bin/emit-manifest`: the file, the table
-//! of metrics in the store, the messages, the findings and the exit code.
-//! Needs a built project (`make verify`) and the shell version's tools:
+//! `prov-pdf manifest`: the file, the table of metrics in the store, the
+//! messages, the findings and the exit code are the saved answers (see
+//! `common::Answers`), which `bin/manifest` gave. Needs a built project
+//! (`prov-pdf verify`):
 //!
 //!     cargo test --release --test manifest -- --include-ignored
 
 mod common;
 
-use common::{Copy, PROGRAM};
+use common::{Answers, Copy, PROGRAM};
 use rusqlite::Connection;
+use serde_json::{Value, json};
 
-const SHELL: &str = "bin/emit-manifest";
 const TABLE: &str = "build/table.tsv";
 
 /// Everything one program produced.
@@ -22,16 +23,13 @@ struct Outcome {
     findings: Option<String>,
 }
 
-fn run(copy: &Copy, program: &str, args: &[&str]) -> Outcome {
-    for old in ["build/case.json", "found/emit-manifest.tsv"] {
+fn run(copy: &Copy, args: &[&str]) -> Outcome {
+    for old in ["build/case.json", "found/manifest.tsv"] {
         let _ = std::fs::remove_file(copy.path(old));
     }
-    let mut command = copy.command(program);
-    if program == PROGRAM {
-        command.arg("manifest");
-    }
+    let mut command = copy.command(PROGRAM);
     command
-        .args(["-o", "build/case.json"])
+        .args(["manifest", "-o", "build/case.json"])
         .args(args)
         .env("PROV_FINDINGS", "found");
     let output = command.output().unwrap();
@@ -47,26 +45,27 @@ fn run(copy: &Copy, program: &str, args: &[&str]) -> Outcome {
     let text = |file: &str| std::fs::read_to_string(copy.path(file)).ok();
     Outcome {
         code: output.status.code(),
-        // The shell itself also names an option it does not know.
-        messages: String::from_utf8(output.stderr)
-            .unwrap()
-            .replace("Illegal option -x\n", ""),
+        messages: String::from_utf8(output.stderr).unwrap(),
         manifest: text("build/case.json"),
         metrics,
-        findings: text("found/emit-manifest.tsv"),
+        findings: text("found/manifest.tsv"),
     }
 }
 
-/// Both do the same. Returns what that was.
+/// Compare with the saved answer. Returns what happened.
 #[track_caller]
-fn same(copy: &Copy, args: &[&str]) -> Outcome {
-    let shell = run(copy, SHELL, args);
-    let rust = run(copy, PROGRAM, args);
-    assert_eq!(
-        rust, shell,
-        "Rust (left) and shell (right) differ for {args:?}"
-    );
-    rust
+fn same(copy: &Copy, answers: &Answers, args: &[&str]) -> Outcome {
+    let made = run(copy, args);
+    let mask = copy.masked();
+    let manifest = made.manifest.as_ref().map(|text| mask(text));
+    answers.next(json!({
+        "code": made.code,
+        "messages": mask(&made.messages),
+        "manifest": manifest.map(|text| serde_json::from_str::<Value>(&text).unwrap()),
+        "metrics": made.metrics.iter().map(|row| mask(row)).collect::<Vec<_>>(),
+        "findings": made.findings.as_ref().map(|text| mask(text)),
+    }));
+    made
 }
 
 /// Store a metrics table under a key.
@@ -92,6 +91,7 @@ fn table(copy: &Copy, path: &str, key: &str, text: &str) {
 #[ignore = "needs a built project"]
 fn sample_project() {
     let copy = Copy::new("manifest");
+    let answers = Answers::open("manifest/manifest");
     let lists = |what: &str| {
         let output = copy.command(PROGRAM).args(["list", what]).output().unwrap();
         String::from_utf8(output.stdout)
@@ -106,20 +106,25 @@ fn sample_project() {
     }
     args.extend(lists("published"));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let made = same(&copy, &args).manifest.unwrap();
+    let made = same(&copy, &answers, &args).manifest.unwrap();
     assert_eq!(made, copy.read(common::MANIFEST));
     // Everything with a key; metrics from a table that is not listed; a path twice.
-    same(&copy, &[]);
-    same(&copy, &["-M", args[1]]);
-    same(&copy, &["-M", args[1], "build/fig1.svg", "build/fig1.svg"]);
-    same(&copy, &["build/fig1.svg", "--", "build/fig2.svg"]);
-    same(&copy, &["--", "build/fig2.svg"]);
+    same(&copy, &answers, &[]);
+    same(&copy, &answers, &["-M", args[1]]);
+    same(
+        &copy,
+        &answers,
+        &["-M", args[1], "build/fig1.svg", "build/fig1.svg"],
+    );
+    same(&copy, &answers, &["build/fig1.svg", "--", "build/fig2.svg"]);
+    same(&copy, &answers, &["--", "build/fig2.svg"]);
 }
 
 #[test]
 #[ignore = "needs a built project"]
 fn columns_and_odd_characters() {
     let copy = Copy::new("columns");
+    let answers = Answers::open("manifest/columns");
     table(
         &copy,
         TABLE,
@@ -137,7 +142,7 @@ fn columns_and_odd_characters() {
         ),
     );
     for args in [&["-M", TABLE][..], &["-M", TABLE, "build/fig1.svg"]] {
-        let made = same(&copy, args);
+        let made = same(&copy, &answers, args);
         assert_eq!(
             (made.code, made.metrics.len()),
             (Some(0), 8),
@@ -151,8 +156,9 @@ fn columns_and_odd_characters() {
 #[ignore = "needs a built project"]
 fn mistakes() {
     let copy = Copy::new("mistakes");
+    let answers = Answers::open("manifest/mistakes");
     let fails = |args: &[&str], message: &str| {
-        let made = same(&copy, args);
+        let made = same(&copy, &answers, args);
         assert_eq!(made.code, Some(1), "{message}");
         assert!(
             made.messages.contains(message),
@@ -189,7 +195,7 @@ fn mistakes() {
         &["-M", "build/nothing.tsv"],
         "metrics table 'build/nothing.tsv' has no keyed ref",
     );
-    fails(&["-x"], "usage: emit-manifest");
+    fails(&["-x"], "usage: manifest");
     table(&copy, "build/second.tsv", "table", "b\t2\n");
     fails(
         &["-M", TABLE, "build/second.tsv"],

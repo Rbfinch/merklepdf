@@ -1,0 +1,137 @@
+{
+  "000": [
+    0,
+    "check-data: d.csv meets d.schema (2 rows, 2 columns)\n",
+    ""
+  ],
+  "001": [
+    0,
+    "check-data: d.csv meets d.schema (2 rows, 2 columns)\n",
+    ""
+  ],
+  "002": [
+    0,
+    "check-data: d.csv meets d.schema (1 rows, 2 columns)\n",
+    ""
+  ],
+  "003": [
+    0,
+    "check-data: d.csv meets d.schema (1 rows, 2 columns)\n",
+    ""
+  ],
+  "004": [
+    0,
+    "check-data: d.csv meets d.schema (0 rows, 2 columns)\n",
+    ""
+  ],
+  "005": [
+    0,
+    "check-data: d.csv meets d.schema (0 rows, 2 columns)\n",
+    ""
+  ],
+  "006": [
+    1,
+    "check-data: d.csv: line 2: b = 'x\ncheck-data: d.csv: lines y' is not one of x, y: one of x, y\ncheck-data: d.csv: line y: \ncheck-data: d.csv: line 3: b = 'q' is not one of x, y\ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: b = 'x\t\t\t\t\nerror\tdata-contract\td.csv:y' is not one of x\t\td.csv: lines y' is not one of x, y: one of x, y\tx\t\t\t\nerror\tdata-contract\td.csv:y\t\td.csv: line y: \t\t\t\t\nerror\tdata-contract\td.csv:3\t\td.csv: line 3: b = 'q' is not one of x, y\tone of x, y\tq\t\t\n"
+  ],
+  "007": [
+    1,
+    "check-data: d.csv: line 2: b = 'it''s \"x\"\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: b = 'it''s \"x\"\ty' is not one of x, y\tone of x, y it's \"x\" y\t\t\n"
+  ],
+  "008": [
+    1,
+    "check-data: d.csv: line 2: has 3 fields; the header has 2\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: has 3 fields; the header has 2\t2 fields\t3 fields\t\t\n"
+  ],
+  "009": [
+    1,
+    "check-data: d.csv: line 2: has 3 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: has 3 fields; the header has 2\t2 fields\t3 fields\t\t\nerror\tdata-contract\td.csv:4\t\td.csv: line 4: has 1 fields; the header has 2\t2 fields\t1 fields\t\t\nerror\tdata-contract\td.csv:3\t\td.csv: line 3: b is empty\ta value\t\t\t\n"
+  ],
+  "010": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: has 1 fields; the header has 2\t2 fields\t1 fields\t\t\nerror\tdata-contract\td.csv:2\t\td.csv: line 2: a is empty\ta value\t\t\t\nerror\tdata-contract\td.csv:2\t\td.csv: line 2: b is empty\ta value\t\t\t\n"
+  ],
+  "011": [
+    1,
+    "check-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: b is empty\ta value\t\t\t\n"
+  ],
+  "012": [
+    1,
+    "check-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: b is empty\ta value\t\t\t\n"
+  ],
+  "013": [
+    1,
+    "check-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: b = 'x\ncheck-data: d.csv: lines 2,y: \ncheck-data: d.csv: lines ' is not one of x, y: one of x, y\ncheck-data: d.csv: lines 2,y: \ncheck-data: d.csv: \ncheck-data: d.csv breaks its contract d.schema (5 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: has a quote that is never closed\ta closing quote\t\t\t\nerror\tdata-contract\td.csv:2\t\td.csv: line 2: b = 'x\t\t\t\t\nerror\tdata-contract\td.csv:2\t\td.csv: lines 2,y: \t\t\t\t\nerror\tdata-contract\td.csv:' is not one of x\t\td.csv: lines ' is not one of x, y: one of x, y\tx\t\t\t\nerror\tdata-contract\td.csv:2\t\td.csv: lines 2,y: \t\t\t\t\nerror\tdata-contract\td.csv\t\td.csv: \t\t\t\t\n"
+  ],
+  "014": [
+    1,
+    "check-data: d.csv: line 2: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: b = 'x\"z\ncheck-data: d.csv: lines 2,y: \ncheck-data: d.csv: lines ' is not one of x, y: one of x, y\ncheck-data: d.csv: lines 2,y: \ncheck-data: d.csv: \ncheck-data: d.csv breaks its contract d.schema (6 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: has a quote inside a quoted value that is not doubled\ttwo quotes\tone quote\t\t\nerror\tdata-contract\td.csv:2\t\td.csv: line 2: has a quote that is never closed\ta closing quote\t\t\t\nerror\tdata-contract\td.csv:2\t\td.csv: line 2: b = 'x\"z\t\t\t\t\nerror\tdata-contract\td.csv:2\t\td.csv: lines 2,y: \t\t\t\t\nerror\tdata-contract\td.csv:' is not one of x\t\td.csv: lines ' is not one of x, y: one of x, y\tx\"z\t\t\t\nerror\tdata-contract\td.csv:2\t\td.csv: lines 2,y: \t\t\t\t\nerror\tdata-contract\td.csv\t\td.csv: \t\t\t\t\n"
+  ],
+  "015": [
+    0,
+    "check-data: d.csv meets d.schema (1 rows, 2 columns)\n",
+    ""
+  ],
+  "016": [
+    1,
+    "check-data: d.csv: line 2: b = '�' is not one of x, y\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: b = '�' is not one of x, y\tone of x, y\t�\t\t\n"
+  ],
+  "017": [
+    1,
+    "check-data: d.csv: line 2: b = 'x\r' is not one of x, y\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: b = 'x\r' is not one of x, y\tone of x, y\tx\r\t\t\n"
+  ],
+  "018": [
+    1,
+    "check-data: d.csv: the header is a_1,A_2; d.schema expects a,b\n",
+    "error\tdata-contract\td.csv:1\t\td.csv: the header is a_1,A_2; d.schema expects a,b\ta,b\ta_1,A_2\t\t\n"
+  ],
+  "019": [
+    1,
+    "check-data: d.csv: the header is a,?; d.schema expects a,b\n",
+    "error\tdata-contract\td.csv:1\t\td.csv: the header is a,?; d.schema expects a,b\ta,b\ta,?\t\t\n"
+  ],
+  "020": [
+    1,
+    "check-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:3\t\td.csv: line 3: has a quote that is never closed\ta closing quote\t\t\t\n"
+  ],
+  "021": [
+    1,
+    "check-data: d.csv: line 2: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: has a quote inside a quoted value that is not doubled\ttwo quotes\tone quote\t\t\n"
+  ],
+  "022": [
+    1,
+    "check-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: has a quote that is never closed\ta closing quote\t\t\t\nerror\tdata-contract\td.csv:2\t\td.csv: line 2: b is empty\ta value\t\t\t\n"
+  ],
+  "023": [
+    0,
+    "check-data: d.csv meets d.schema (1 rows, 2 columns)\n",
+    ""
+  ],
+  "024": [
+    0,
+    "check-data: d.csv meets d.schema (1 rows, 4 columns)\n",
+    ""
+  ],
+  "025": [
+    0,
+    "check-data: d.csv meets d.schema (1 rows, 3 columns)\n",
+    ""
+  ],
+  "026": [
+    0,
+    "check-data: d.csv meets d.schema (1 rows, 1 columns)\n",
+    ""
+  ]
+}

@@ -1,10 +1,10 @@
-//! Compares `prov-pdf gate` with `bin/verify-manuscript`.
+//! `prov-pdf gate` on papers with something wrong.
 //!
-//! Each case breaks a copy of the project in one way. Both gates must then
-//! write the same report, the same messages and the same lock file, and give
-//! the same exit code. Together the cases must trigger every check there is.
-//! They need a built project (`make verify`) and the shell version's tools, so
-//! they are ignored by default:
+//! Each case breaks a copy of the project in one way. The report, the
+//! messages, the lock file and the exit code must then be the saved answers
+//! (see `common::Answers`), which `bin/gate` gave. Together the
+//! cases must trigger every check there is. They need a built project
+//! (`prov-pdf verify`), so they are ignored by default:
 //!
 //!     cargo test --release --test gate -- --include-ignored
 //!
@@ -14,14 +14,13 @@ mod common;
 
 use std::collections::BTreeSet;
 use std::panic::AssertUnwindSafe;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, OnceLock};
 
-use common::{Copy, MANIFEST, PAPER, PROGRAM, project};
-use prov_pdf::gate::{evaluation, report};
+use common::{Answers, Copy, MANIFEST, PAPER, PROGRAM, project};
+use prov_pdf::gate::report;
 use serde_json::{Value, json};
 
-const SHELL: &str = "bin/verify-manuscript";
 const LOCK: &str = "manuscript/paper.lock";
 const SNAPSHOT: &str = "manuscript/references.json";
 
@@ -254,7 +253,7 @@ const CASES: &[Case] = cases! {
     "script the step did not use" ["method lock"] "" |c| c.change("build/facts.json", |f| for m in f["methods"].as_array_mut().unwrap() { if m["key"] == "fig2" { m["path"] = json!("plots/fig1.gp"); } });
     "script changed" ["method-stale lock"] "" |c| c.edit("plots/fig2.gp", "\n", "\n# changed\n");
     "source changed" ["method lock"] "" |c| { let f = "data/sample_readings.csv"; let t = c.read(f); c.write(f, &(t + "\n")) };
-    "source not upstream" ["method lock"] "" |c| insert(c, "See #source(\"Makefile\").");
+    "source not upstream" ["method lock"] "" |c| insert(c, "See #source(\"toolchain.lock\").");
     "statement about a dataset" ["compile"] "" |c| insert(c, "See #computed-by(\"dataset\", \"Makefile\").");
     "no producing step" ["method"] "" |c| c.change("build/facts.json", |f| for m in f["methods"].as_array_mut().unwrap() { if m["key"] == "fig2" { m["action_hash"] = Value::Null; m["step"] = Value::Null; } });
     "step never succeeded" ["method execution"] "" |c| c.sql("UPDATE executions SET exit_code = 1 WHERE step = 'plot:fig2'");
@@ -285,14 +284,17 @@ const CASES: &[Case] = cases! {
         left(c, "b", ["warning", "reference-list", "references.tsv:2", "odd title"]);
         left(c, "c", ["note", "manifest", "", "a remark"]);
     };
-    "failed build with findings" ["step"] "BUILD_LOG" |c| left(c, "cas-put", ["error", "step", "query:x", "step 'query:x' failed"]);
-    "failed build without findings" ["build"] "BUILD_LOG" same;
-    "failed paper step, compile error" ["compile"] "BUILD_LOG" |c| { TYPO(c); left(c, "cas-put", ["error", "step", "typst:paper", "failed"]) };
+    "failed build with findings" ["step"] "BUILD_LOG" |c| left(c, "put", ["error", "step", "query:x", "step 'query:x' failed"]);
+    "failed build without findings" ["build"] "BUILD_LOG" |c| {
+        let lines: Vec<String> = (1..=60).map(|n| format!("line {n} of the build")).collect();
+        c.write("build/build.log", &(lines.join("\n") + "\n"));
+    };
+    "failed paper step, compile error" ["compile"] "BUILD_LOG" |c| { TYPO(c); left(c, "put", ["error", "step", "typst:paper", "failed"]) };
     "failed paper step and another" ["step data-contract"] "BUILD_LOG" |c| {
-        left(c, "cas-put", ["error", "step", "typst:paper", "paper failed"]);
+        left(c, "put", ["error", "step", "typst:paper", "paper failed"]);
         left(c, "check-data", ["error", "data-contract", "data.csv:3", "bad value"]);
     };
-    "failed paper step, paper evaluates" ["step"] "BUILD_LOG" |c| left(c, "cas-put", ["error", "step", "typst:html", "export failed"]);
+    "failed paper step, paper evaluates" ["step"] "BUILD_LOG" |c| left(c, "put", ["error", "step", "typst:html", "export failed"]);
     "many problems" ["claim lint-number lint-number-word lint-comparison lint-path lock kat kat-coverage figure-alt figure-unreferenced typst-warning execution method metric-limit reference-retracted"] "" |c| {
         FALSE_CLAIM(c); LINT(c); HYGIENE(c); KAT_FAILED(c); COVERAGE(c); LOCK_CHANGED(c);
         notice(c, "retraction", json!([2020]));
@@ -332,7 +334,7 @@ insert(c, "#literal[5 é 100% (x)] and #literal[  3  ] and é14.79–15 and it's
     "SHA-256 store" [""] "" |c| {
         std::fs::remove_dir_all(c.path(".cas")).unwrap();
         c.remove("provenance.db");
-        let output = c.command("make").args(["-B", "all"]).env("PROV_HASH", "sha256").output().unwrap();
+        let output = c.command(PROGRAM).arg("build").env("PROV_HASH", "sha256").output().unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         c.remove("build/facts.json");
     };
@@ -348,11 +350,9 @@ struct Outcome {
     lock: Option<String>,
 }
 
-fn gate(copy: &Copy, case: &Case, program: &str) -> Outcome {
-    let mut command = copy.command(program);
-    if program == PROGRAM {
-        command.arg("gate");
-    }
+fn gate(copy: &Copy, case: &Case) -> Outcome {
+    let mut command = copy.command(PROGRAM);
+    command.arg("gate");
     let mut lock = LOCK.to_string();
     command.args([
         "--json=build/case.json",
@@ -378,27 +378,60 @@ fn gate(copy: &Copy, case: &Case, program: &str) -> Outcome {
     } else {
         PAPER
     });
-    let before = std::fs::read(copy.path(&lock)).ok();
     let _ = std::fs::remove_file(copy.path("build/case.json"));
     let output = command.output().unwrap();
     let text = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap();
-    let outcome = Outcome {
+    Outcome {
         code: output.status.code(),
         out: text(output.stdout),
         messages: text(output.stderr),
         report: std::fs::read_to_string(copy.path("build/case.json")).unwrap_or_default(),
         lock: std::fs::read_to_string(copy.path(&lock)).ok(),
-    };
-    // Put the lock back for the other gate.
-    match before {
-        Some(text) => std::fs::write(copy.path(&lock), text).unwrap(),
-        None => _ = std::fs::remove_file(copy.path(&lock)),
     }
-    outcome
+}
+
+/// An outcome for the saved answers. What is the same in the report and the
+/// lock of the unchanged project (`usual`, also saved) is left out.
+fn brief(mask: impl Fn(&str) -> String, outcome: &Outcome, usual: &OnceLock<Value>) -> Value {
+    let lines = |text: &str| -> Vec<String> { mask(text).lines().map(String::from).collect() };
+    let report: Value = serde_json::from_str(&mask(&outcome.report)).unwrap_or_default();
+    let whole = json!({
+        "code": outcome.code,
+        "out": lines(&outcome.out),
+        "messages": lines(&outcome.messages),
+        "report": report,
+        "lock": outcome.lock.as_ref().map(|text| lines(text)),
+    });
+    let Some(usual) = usual.get() else {
+        return whole;
+    };
+    let mut brief = whole;
+    if let Some(report) = brief["report"].as_object_mut() {
+        report.retain(|key, value| usual["report"][key] != *value);
+        if let Some(summary) = report.get_mut("summary").and_then(Value::as_object_mut) {
+            summary.retain(|key, value| usual["report"]["summary"][key] != *value);
+        }
+        let findings = report.get_mut("findings").and_then(Value::as_array_mut);
+        for finding in findings.into_iter().flatten() {
+            let old = usual["report"]["findings"].as_array().unwrap();
+            if old.contains(finding) {
+                *finding = "as usual".into();
+            }
+        }
+    }
+    if brief["lock"] == usual["lock"] {
+        brief["lock"] = "as usual".into();
+    } else if let (Some(new), Some(old)) = (brief["lock"].as_array(), usual["lock"].as_array()) {
+        let not_in = |a: &[Value], b: &[Value]| -> Vec<Value> {
+            a.iter().filter(|line| !b.contains(line)).cloned().collect()
+        };
+        brief["lock"] = json!({"more": not_in(new, old), "less": not_in(old, new)});
+    }
+    brief
 }
 
 /// Run one case. Returns the checks that reported something.
-fn run(case: &Case) -> BTreeSet<String> {
+fn run(case: &Case, answers: &Answers, usual: &OnceLock<Value>) -> BTreeSet<String> {
     let copy = Copy::new(case.name);
     let sources = [
         PAPER,
@@ -408,6 +441,7 @@ fn run(case: &Case) -> BTreeSet<String> {
     ];
     let state = |copy: &Copy| sources.map(|file| std::fs::read(copy.path(file)).ok());
     let before = state(&copy);
+    let old = copy.masked();
     (case.change)(&copy);
     let missing = !copy.path("build/facts.json").exists();
     let keep = copy.path("build/keep-facts").exists() || !copy.path(MANIFEST).exists();
@@ -423,32 +457,16 @@ fn run(case: &Case) -> BTreeSet<String> {
             &["gate", "--eval-only", "--facts=build/facts.json", paper],
         );
     }
-    let shell = gate(&copy, case, SHELL);
-    let mut rust = gate(&copy, case, PROGRAM);
-    // The shell names itself in messages about its own use.
-    rust.messages = rust
-        .messages
-        .replace("gate: error:", "verify-manuscript: error:");
-    for (what, rust, shell) in [
-        ("report", &rust.report, &shell.report),
-        ("messages", &rust.messages, &shell.messages),
-        ("output", &rust.out, &shell.out),
-    ] {
-        let differ = rust
-            .lines()
-            .zip(shell.lines())
-            .find(|(rust, shell)| rust != shell);
-        assert!(
-            rust == shell,
-            "{what} differ, first at (Rust, shell): {differ:#?}\nRust:\n{rust}\nshell:\n{shell}"
-        );
-    }
-    assert_eq!(rust, shell);
+    let made = gate(&copy, case);
+    answers.same(
+        case.name,
+        brief(|text| old(&copy.masked()(text)), &made, usual),
+    );
     if case.expect == "-" {
-        assert_eq!((rust.code, rust.report.as_str()), (Some(1), ""));
+        assert_eq!((made.code, made.report.as_str()), (Some(1), ""));
         return BTreeSet::new();
     }
-    let report: Value = serde_json::from_str(&rust.report).unwrap();
+    let report: Value = serde_json::from_str(&made.report).unwrap();
     let findings = report["findings"].as_array().unwrap();
     // The sample paper cites a work with an addendum, which is always noted.
     let standing = |f: &&Value| f["check"] == "reference-updated" && f["key"] == "wilkinson2016";
@@ -460,16 +478,16 @@ fn run(case: &Case) -> BTreeSet<String> {
     assert_eq!(
         checks, expected,
         "checks (left: found, right: expected)\n{}",
-        rust.messages
+        made.messages
     );
     let errors = findings.iter().filter(|f| f["severity"] == "error").count();
-    assert_eq!(rust.code, Some(i32::from(errors > 0)));
+    assert_eq!(made.code, Some(i32::from(errors > 0)));
     checks
 }
 
 #[test]
 #[ignore = "needs a built project"]
-fn both_gates_agree_on_every_case() {
+fn every_case_gives_the_saved_answer() {
     let wanted = std::env::var("GATE_CASE").unwrap_or_default();
     let cases: Vec<&Case> = CASES
         .iter()
@@ -478,12 +496,28 @@ fn both_gates_agree_on_every_case() {
     let next = AtomicUsize::new(0);
     let seen = Mutex::new(BTreeSet::new());
     let failed = Mutex::new(Vec::new());
+    let answers = Answers::open("gate/cases");
+    let usual = OnceLock::new();
+    {
+        let copy = Copy::new("usual");
+        let case = Case {
+            name: "",
+            expect: "",
+            settings: "",
+            change: same,
+        };
+        let outcome = gate(&copy, &case);
+        let whole = brief(copy.masked(), &outcome, &usual);
+        answers.same("(the unchanged project)", whole.clone());
+        usual.set(whole).unwrap();
+    }
     std::panic::set_hook(Box::new(|_| {}));
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(2, |n| n.get()) {
             scope.spawn(|| {
                 while let Some(case) = cases.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    match std::panic::catch_unwind(AssertUnwindSafe(|| run(case))) {
+                    match std::panic::catch_unwind(AssertUnwindSafe(|| run(case, &answers, &usual)))
+                    {
                         Ok(checks) => seen.lock().unwrap().extend(checks),
                         Err(problem) => {
                             let text = problem.downcast_ref::<String>().cloned();
@@ -512,97 +546,64 @@ fn both_gates_agree_on_every_case() {
         let never: Vec<&str> = report::HINTS
             .iter()
             .map(|(check, _)| *check)
-            .filter(|check| *check != "gate" && !seen.contains(*check))
+            .filter(|check| !seen.contains(*check))
             .collect();
         assert!(never.is_empty(), "checks that no case triggers: {never:?}");
     }
 }
 
-/// The query and the list of checks with their advice are the shell's.
-#[test]
-fn query_and_hints_are_the_shell_versions() {
-    let script = std::fs::read_to_string(project().join(SHELL)).unwrap();
-    assert!(script.contains(&format!("q='{}'", evaluation::QUERY.trim_end())));
-    let start = script.find("hints='{").unwrap() + "hints='".len();
-    let end = start + script[start..].find("}'\n").unwrap() + 1;
-    let hints = script[start..end].replace("'\"'\"'", "'");
-    let mut hints: Value = serde_json::from_str(&hints).unwrap();
-    hints["gate"] = report::HINTS
-        .iter()
-        .find(|(check, _)| *check == "gate")
-        .unwrap()
-        .1
-        .into();
-    let ours: serde_json::Map<_, _> = report::HINTS
-        .iter()
-        .map(|(check, hint)| (check.to_string(), Value::from(*hint)))
-        .collect();
-    assert_eq!(Value::from(ours), hints);
-}
-
-/// Without --facts, each gate evaluates the document itself; the files that
-/// --eval-only saves are the same; and --json alone writes to stdout.
+/// Without --facts the gate evaluates the document itself, and says the same.
+/// --eval-only saves that; and --json alone writes to stdout.
 #[test]
 #[ignore = "needs a built project"]
 fn evaluation_and_output_options() {
     let copy = Copy::new("options");
     HYGIENE(&copy);
-    let both = |args: &[&str]| {
-        let rust: Vec<&str> = [&["gate"], args].concat();
-        [(PROGRAM, rust.as_slice()), (SHELL, args)].map(|(program, args)| {
-            let output = copy.command(program).args(args).output().unwrap();
-            let saved = ["", ".err", ".rc"]
-                .map(|end| std::fs::read(copy.path(&format!("new/f.json{end}"))).ok());
-            (output.status.code(), output.stdout, output.stderr, saved)
-        })
+    let gate = |args: &[&str]| {
+        let mut command = copy.command(PROGRAM);
+        let output = command.arg("gate").args(args).output().unwrap();
+        let text = |bytes| String::from_utf8(bytes).unwrap();
+        (
+            output.status.code(),
+            text(output.stdout),
+            text(output.stderr),
+        )
     };
-    let [rust, shell] = both(&["--eval-only", "--facts=new/f.json", PAPER]);
-    assert!(rust == shell && rust.0 == Some(0) && rust.3.iter().all(Option::is_some));
-    let [rust, shell] = both(&["--json"]);
-    assert_eq!(
-        String::from_utf8(rust.1).unwrap(),
-        String::from_utf8(shell.1).unwrap()
+    let (code, out, _) = gate(&["--eval-only", "--facts=new/f.json", PAPER]);
+    assert_eq!((code, out.as_str()), (Some(0), ""));
+    assert_eq!(copy.read("new/f.json.rc").trim(), "0");
+    let evaluated = gate(&["--json"]);
+    assert_eq!(evaluated.0, Some(1));
+    let report: Value = serde_json::from_str(&evaluated.1).unwrap();
+    assert_eq!(report["ok"], false);
+    assert_eq!(gate(&["--json", "--facts=new/f.json"]), evaluated);
+    let (code, _, said) = gate(&["--facts=nowhere.json"]);
+    assert_eq!(code, Some(1));
+    assert!(
+        said.contains("no document evaluation at nowhere.json"),
+        "{said}"
     );
-    assert_eq!(
-        String::from_utf8(rust.2).unwrap(),
-        String::from_utf8(shell.2).unwrap()
-    );
-    let [rust, shell] = both(&["--facts=nowhere.json"]);
-    assert_eq!((rust.0, &rust.2), (Some(1), &shell.2));
 }
 
-/// Typst writes long formatted text over several lines. It is still one item,
-/// and the lock that either gate writes is good for both.
+/// Typst writes long formatted text over several lines. It is still one item
+/// of the lock.
 #[test]
 #[ignore = "needs a built project"]
 fn a_long_literal_is_one_item_in_the_lock() {
     let copy = Copy::new("long literal");
-    let original = copy.read(LOCK);
     insert(
         &copy,
         "At most #literal[the maker's stated limit of 5 units, _not_ measured here].",
     );
-    let gate = |program: &str, policy: &str| {
-        let mut command = copy.command(program);
-        if program == PROGRAM {
-            command.arg("gate");
-        }
-        let output = command.env("PROV_LOCK", policy).output().unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-    };
-    let locks = [SHELL, PROGRAM].map(|program| {
-        copy.write(LOCK, &original);
-        gate(program, "update");
-        gate(SHELL, "require");
-        gate(PROGRAM, "require");
-        copy.read(LOCK)
-    });
-    assert_eq!(locks[0], locks[1]);
-    let literals = locks[0]
+    for policy in ["update", "require"] {
+        let mut command = copy.command(PROGRAM);
+        let output = command.arg("gate").env("PROV_LOCK", policy).output();
+        let output = output.unwrap();
+        let said = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{policy}: {said}");
+    }
+    let lock = copy.read(LOCK);
+    let literals = lock
         .lines()
         .filter(|line| line.starts_with("literal\tsequence("));
     assert_eq!(literals.count(), 1);

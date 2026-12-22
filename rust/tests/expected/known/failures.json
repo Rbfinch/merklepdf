@@ -1,0 +1,234 @@
+{
+  "000": [
+    1,
+    "kat: FAIL line: pipeline -: expected succeeds, got failed\nkat: line: 1 check(s), 1 failed\nkat: sample-data: 19 check(s), 0 failed\nkat: error: 1 known-answer check(s) failed (report: build/case.json)\n",
+    {
+      "checks": [
+        {
+          "actual": "failed",
+          "expected": "succeeds",
+          "key": "-",
+          "kind": "pipeline",
+          "ok": false,
+          "test": "line"
+        },
+        {
+          "actual": "126",
+          "expected": "126 (±0.5)",
+          "key": "n_readings",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_sensors",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "14",
+          "expected": "14 (±0.5)",
+          "key": "n_days",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_replicates",
+          "kind": "known",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "12.19",
+          "expected": "12.19300366 (±0.005)",
+          "key": "intercept",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "14.79",
+          "expected": "14.79166667 (±0.005)",
+          "key": "mean",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "14",
+          "expected": "14 (±0.5)",
+          "key": "n_days",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "126",
+          "expected": "126 (±0.5)",
+          "key": "n_readings",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_replicates",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3",
+          "expected": "3 (±0.5)",
+          "key": "n_sensors",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.607",
+          "expected": "0.6071269974 (±0.0005)",
+          "key": "r_squared",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "5.55",
+          "expected": "5.55 (±0.005)",
+          "key": "range_alpha",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "3.35",
+          "expected": "3.35 (±0.005)",
+          "key": "range_beta",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "7.21",
+          "expected": "7.21 (±0.005)",
+          "key": "range_gamma",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "1.80",
+          "expected": "1.799723868 (±0.005)",
+          "key": "sd",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.346",
+          "expected": "0.3464884005 (±0.0005)",
+          "key": "slope",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.347",
+          "expected": "0.3474505495 (±0.0005)",
+          "key": "slope_alpha",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.196",
+          "expected": "0.1956776557 (±0.0005)",
+          "key": "slope_beta",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.496",
+          "expected": "0.4963369963 (±0.0005)",
+          "key": "slope_gamma",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        }
+      ],
+      "covered": [
+        "intercept",
+        "mean",
+        "n_days",
+        "n_readings",
+        "n_replicates",
+        "n_sensors",
+        "r_squared",
+        "range_alpha",
+        "range_beta",
+        "range_gamma",
+        "sd",
+        "slope",
+        "slope_alpha",
+        "slope_beta",
+        "slope_gamma"
+      ],
+      "failures": 1,
+      "schema": "prov-pdf/kat-v1"
+    },
+    "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
+  ],
+  "001": [
+    1,
+    "kat: FAIL line: pipeline -: expected succeeds, got failed\nkat: line: 1 check(s), 1 failed\nkat: error: 1 known-answer check(s) failed (report: build/case.json)\n",
+    {
+      "checks": [
+        {
+          "actual": "failed",
+          "expected": "succeeds",
+          "key": "-",
+          "kind": "pipeline",
+          "ok": false,
+          "test": "line"
+        }
+      ],
+      "covered": [],
+      "failures": 1,
+      "schema": "prov-pdf/kat-v1"
+    },
+    "error\tbuild\t\t\tkat: 1 known-answer check(s) failed (report: build/case.json)\t\t\t\t\n"
+  ],
+  "002": [
+    1,
+    "kat: error: no such known-answer test: kat/none\n",
+    null,
+    "error\tbuild\t\t\tkat: no such known-answer test: kat/none\t\t\t\t\n"
+  ],
+  "003": [
+    1,
+    "kat: error: usage: kat [-o REPORT] [KATDIR...]\n",
+    null,
+    "error\tbuild\t\t\tkat: usage: kat [-o REPORT] [KATDIR...]\t\t\t\t\n"
+  ],
+  "004": [
+    1,
+    "kat: error: kat/empty has nothing to check (metrics.tsv, files/ or kat/oracle.awk)\n",
+    null,
+    "error\tbuild\t\t\tkat: kat/empty has nothing to check (metrics.tsv, files/ or kat/oracle.awk)\t\t\t\t\n"
+  ],
+  "005": [
+    1,
+    "kat: error: no such known-answer test: kat/*\n",
+    null,
+    "error\tbuild\t\t\tkat: no such known-answer test: kat/*\t\t\t\t\n"
+  ]
+}

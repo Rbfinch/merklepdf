@@ -21,7 +21,7 @@ the agent can act on.
 - Every cited value and figure traces back to a dataset.
 - The same inputs and the same pinned tools give the same PDF and HTML bytes.
 - Every failure says what is wrong, where, and how to fix it.
-- The pipeline can be read and audited with ordinary command-line tools.
+- The record can be read and audited with ordinary command-line tools.
 
 **Non-goals**
 
@@ -33,14 +33,14 @@ the agent can act on.
 
 ```mermaid
 flowchart TB
-  data[("Dataset")] --> contract["Check the data contract<br/>check-data"]
-  contract --> register["Register the dataset root<br/>cas-put -r"]
-  register --> steps["Run the analysis steps<br/>cas-put"]
+  data[("Dataset")] --> contract["Check the data contract"]
+  contract --> register["Register the dataset root"]
+  register --> steps["Run the analysis steps<br/>prov.toml"]
   code["Analysis code and<br/>DOI reference snapshot"] --> steps
   steps --> manifest["Publish keys, values and hashes<br/>build/provenance.json"]
   manifest --> typst["Compile and evaluate the paper<br/>typst"]
   paper["Manuscript<br/>paper.typ + prov.typ"] --> typst
-  typst --> verify{"Do all checks pass?<br/>verify-manuscript"}
+  typst --> verify{"Do all checks pass?<br/>the gate"}
   expected["Known-answer tests<br/>and results lock"] --> verify
   verify -->|yes| good["Verified paper<br/>PDF + HTML"]
   verify -->|no| findings["Findings: what, where, how to fix<br/>build/verify.json"]
@@ -56,7 +56,7 @@ readable, it leaves out three details:
 
 - Registering a dataset and compiling the paper are recorded in the store too.
 - A failure at any earlier stage, such as a broken data contract, also ends in
-  `build/verify.json` when the build is run by `make verify`.
+  `build/verify.json` when the build is run by `prov-pdf verify`.
 - The PDF and HTML are written before the gate runs. Passing the gate is what
   makes them verified.
 
@@ -64,22 +64,27 @@ readable, it leaves out three details:
 
 | Component | Responsibility |
 |---|---|
-| `Makefile`, `*/*.mk` | Decide what runs and in what order. Each step is one small rule file that adds its outputs to `PUBLISHED`. |
-| `prov.toml` | The same steps in one file, for the optional Rust runner (`prov-pdf build` and `prov-pdf verify`). |
-| `bin/check-data` | Checks a CSV against its `.schema` before it is registered. |
-| `bin/cas-put` | Runs a step, stores its outputs by hash and records the execution. The only way into the store for datasets and steps. |
-| `schema/init.sql` | Defines the store's tables and lineage views. |
-| `bin/emit-manifest` | Writes the published keys, values and hashes to `build/provenance.json`. |
+| `prov.toml` | Describes the project: the paper, its datasets, tools and steps. The order follows from the paths each step reads and writes. |
 | `manuscript/prov.typ` | Provides the citation helpers and the prose lint, and leaves a marker for each citation. |
-| `bin/verify-manuscript` | The gate: compares the document's markers with the store. |
-| `rust/src/manifest.rs`, `rust/src/gate/` | The same manifest and gate in Rust, used by `prov-pdf`; `make` uses them with `ENGINE=rust` and `GATE=rust`. |
-| `rust/src/contract.rs`, `known.rs`, `references.rs`, `crate_.rs` | Data contracts, known-answer tests, DOI snapshots and the RO-Crate in Rust, used by `prov-pdf` and by `make ENGINE=rust`. |
-| `bin/verify-facts.jq` | Turns the evaluated document and the manifest into the values the gate needs. |
-| `bin/kat` | Runs the real pipeline on fixtures and compares it with answers worked out separately. |
-| `bin/fetch-references`, `bin/make-bibliography` | Snapshot DOI metadata (needs the network), then build the bibliography from it (offline). |
-| `bin/build-crate` | Packages the paper and its lineage as an RO-Crate. |
-| `bin/audit` | Checks a project or a crate independently. Shares no code with anything above. |
-| `bin/toolchain` | Compares the installed tools and fonts with `toolchain.lock`. |
+| `kat/` | Small datasets with answers worked out by hand, and a second implementation of the metrics in awk. |
+| `bin/audit` | Checks a project or a crate independently. Shares no code with `prov-pdf`. |
+| `bin/toolchain` | Installs the pinned tools and fonts, and compares them with `toolchain.lock`. |
+| `Makefile` | Short names for the commands. Optional. |
+
+Everything else is one program, `prov-pdf`. Its parts are in `rust/src/`:
+
+| Part | Responsibility |
+|---|---|
+| `config.rs`, `runner.rs` | Read `prov.toml`, and decide what runs and when. |
+| `contract.rs` | Checks a CSV against its contract before it is registered. |
+| `put.rs`, `action.rs` | Run a step, store its outputs by hash and record the execution. The only way into the store for datasets and steps. |
+| `store.rs`, `../schema.sql` | The store, its tables and lineage views. |
+| `manifest.rs` | Writes the published keys, values and hashes to `build/provenance.json`. |
+| `gate/` | Compares the document's markers with the store, and runs every other check of the paper. |
+| `known.rs` | Runs the real pipeline on the datasets in `kat/` and compares it with the answers. |
+| `references.rs`, `bibliography.rs` | Save DOI metadata (needs the network), then make the bibliography from it (offline). |
+| `watch.rs`, `world.rs`, `compile.rs` | Keep the paper open in memory, with Typst as a library, and check it after every save. |
+| `crate_.rs` | Packages the paper and its lineage as an RO-Crate. |
 
 ## The provenance store
 
@@ -105,7 +110,8 @@ Artifacts are never changed. Only `refs` moves when a result changes, which is
 how the gate recognises a stale citation. Recursive views walk the edges to
 find an artifact's dataset roots and every execution upstream of it.
 
-The store uses BLAKE3 or SHA-256, chosen when it is created and never mixed.
+The store uses BLAKE3, or SHA-256 if asked for when it is created, and never
+mixes them.
 The results lock always uses SHA-256, so it reads the same with either.
 
 ## Running a step
@@ -152,7 +158,7 @@ document once, collects the markers and checks them in these groups:
 - **Output:** no Typst warnings, missing alt text, unreferenced figures or
   unembedded fonts.
 - **Results lock:** what the reader sees is what was last accepted with
-  `make accept`.
+  `prov-pdf accept`.
 
 Findings from the build and the gate go to `build/verify.json`. Each has a
 stable check id and a message and, where they apply, a key, page, expected and
@@ -160,28 +166,27 @@ actual values, and a hint. An unknown key also lists the valid keys.
 
 ## Two loops
 
-| | `make preview` | `make verify` |
+| | `prov-pdf watch` | `prov-pdf verify` |
 |---|---|---|
 | Purpose | Fast feedback while writing | The authoritative result |
-| Runs | `typst watch` | The build, known-answer tests and every check |
-| Recorded in the store | No | Yes |
+| Runs | One open process: a draft and every check after each save | The build, known-answer tests and every check |
+| Recorded in the store | Only steps that ran again | Yes |
 | Output | Marked "Preview: not verified" | `build/paper.pdf`, `build/paper.html` |
 
-`prov-pdf watch`, in the optional Rust version, joins them for writing: one open
-process shows the marked draft and runs every check of the gate after each save.
-It records nothing for the draft, so `verify` stays the only authority.
+The draft itself leaves no trace in the record, so `verify` stays the only
+authority.
 
 ## Design decisions
 
 | Decision | Reason | Cost |
 |---|---|---|
-| POSIX `sh`, Make and SQLite | Portable, and easy to audit | Starting processes is slow, so calls are batched |
+| One compiled program, and SQLite | Fast, and it behaves the same everywhere | It must be compiled, and is harder to read than a script. `bin/audit` stays a script that anyone can read |
 | Content hashes for identity | Detects any change, and allows results to be reused | The same records in another order count as different data |
-| Make for order, `cas-put` for identity | Make stays simple, while the store decides whether work is needed | Two mechanisms to understand |
+| One description, `prov.toml` | Mistakes are found before anything runs, and the order cannot disagree with the paths | Less freedom than a general build language |
 | Manifest between store and Typst | Typst reads one plain JSON file and needs no database access | One more generated file to keep current |
 | Checks after compiling, as well as during it | Typst cannot query the store or hash objects | The document is evaluated once more, in parallel with the compile |
-| Network only in `make references` | Builds work offline and do not change with a registry | Retractions are found only when the snapshot is refreshed |
-| A separate `make accept` | A person confirms that changed results are intended | An extra step after a real change |
+| Network only in `prov-pdf references` | Builds work offline and do not change with a registry | Retractions are found only when the snapshot is refreshed |
+| A separate `prov-pdf accept` | A person confirms that changed results are intended | An extra step after a real change |
 
 ## Determinism
 
@@ -219,13 +224,12 @@ plan for addressing them.
 
 ## Extending it
 
-- **Add a step:** write one `.mk` file next to its script. See "Adding an
-  analysis step" in the README. If you also use the Rust runner, add the step
-  to `prov.toml`.
-- **Add a dataset:** register it with `cas-put -r` and its own key. If the
-  paper cites more than one dataset, declare them with `#allow-datasets(...)`.
-- **Add a check:** collect what it needs in the evaluation query, call
-  `report` in `bin/verify-manuscript` with a new check id and a hint, and add
-  a case to `tests/test_e2e.sh` that makes it fail. Then do the same in
-  `rust/src/gate/`, with a case in `rust/tests/gate.rs`: that test fails while
-  only one of the two gates has the check.
+- **Add a step:** add an entry to `prov.toml`. See "Adding an analysis step" in
+  the README.
+- **Add a dataset:** add a `[dataset.KEY]` table. If the paper cites more than
+  one dataset, declare them with `#allow-datasets(...)`.
+- **Add a check:** collect what it needs in `rust/src/gate/facts.typ`, add the
+  check in `rust/src/gate/` with an id and a hint in `report.rs`, and a case to
+  `rust/tests/gate.rs` that makes it fail. That test fails while an id has no
+  case. `RECORD=1` saves the new answer; see "Tests" in
+  [rust/PORT.md](rust/PORT.md#tests).

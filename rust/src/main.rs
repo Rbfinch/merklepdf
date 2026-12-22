@@ -1,24 +1,21 @@
 //! The `prov-pdf` command.
 
-#[cfg(feature = "paper")]
-mod trial;
-
 use std::process::ExitCode;
 
 use prov_pdf::put::place;
-use prov_pdf::{contract, gate, known, manifest, put, references, runner};
+use prov_pdf::{bibliography, contract, gate, known, manifest, put, references, runner};
 
 const MORE: &str = "
-One part at a time, with the options of the script it replaces:
+One part at a time:
 
-       prov-pdf put ...                       bin/cas-put (see prov-pdf put -h)
-       prov-pdf manifest ...                  bin/emit-manifest
-       prov-pdf gate ...                      bin/verify-manuscript
-       prov-pdf check-data SCHEMA CSV         bin/check-data
-       prov-pdf kat ...                       bin/kat
-       prov-pdf references [-f] [TSV] [JSON]  bin/fetch-references
-       prov-pdf crate --no-build [FOLDER]     bin/build-crate
-       prov-pdf trial ...                     the trial's commands (see rust/TRIAL.md)
+       prov-pdf put ...                       run and record one step (see prov-pdf put -h)
+       prov-pdf manifest ...                  write build/provenance.json
+       prov-pdf gate ...                      check the paper, and build nothing
+       prov-pdf check-data SCHEMA CSV         check a dataset against its contract
+       prov-pdf kat ...                       run the known-answer tests
+       prov-pdf references [-f] [TSV] [JSON]  ask the DOI registry about the references
+       prov-pdf bibliography [TSV] [JSON]     print the bibliography made from them
+       prov-pdf crate --no-build [FOLDER]     package what is built as an RO-Crate
 ";
 
 fn main() -> ExitCode {
@@ -46,6 +43,7 @@ fn main() -> ExitCode {
         "check-data" => contract::main(rest),
         "kat" => known::main(rest),
         "references" => references::main(rest),
+        "bibliography" => bibliography::main(rest),
         "manifest" => {
             let (db, cas) = (place("PROV_DB", "provenance.db"), place("PROV_CAS", ".cas"));
             manifest::main(rest, &db, &cas)
@@ -61,14 +59,6 @@ fn main() -> ExitCode {
             );
             2
         }
-        #[cfg(feature = "paper")]
-        "trial" => match trial::run(rest.to_vec()) {
-            Ok(good) => u8::from(!good),
-            Err(message) => {
-                eprintln!("prov-pdf: {message}");
-                2
-            }
-        },
         "-h" | "--help" => {
             print!("{}{MORE}", runner::USAGE);
             0

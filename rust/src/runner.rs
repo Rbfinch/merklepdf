@@ -9,11 +9,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, TryLockError};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::{Condvar, Mutex, MutexGuard};
 use std::time::Instant;
 
 use crate::action::Output;
+use crate::bibliography;
 use crate::config::{BIBLIOGRAPHY, Config, FILE, MANIFEST, Problem, Step};
 use crate::contract;
 use crate::crate_;
@@ -21,7 +21,7 @@ use crate::findings::{self, Finding};
 use crate::gate::evaluation::Evaluation;
 use crate::gate::{self, Facts, Settings};
 use crate::json;
-use crate::known::{self, Builder};
+use crate::known;
 use crate::manifest::{self, save};
 use crate::project::{CAS, DB, FINDINGS, Surroundings, report};
 use crate::put::{self, Context, Failure, Outcome, Request};
@@ -33,8 +33,6 @@ const STAMPS: &str = "build/.runner";
 const FACTS: &str = "build/facts.json";
 pub(crate) const KAT: &str = "build/kat.json";
 const REPORT: &str = "build/verify.json";
-const SHELL_REPORT: &str = "build/verify.shell.json";
-const MAKE_BIBLIOGRAPHY: &str = "bin/make-bibliography";
 /// Folders of a project, besides those that prov.toml names.
 const FOLDERS: [&str; 5] = ["bin", "data", "queries", "plots", "analysis"];
 
@@ -55,8 +53,6 @@ Run from the project's root, where prov.toml is.
   -j N               run N steps at once (default: the number of CPUs)
   --data [KEY=]FILE  use FILE for the dataset KEY (default: the first one)
   --claim-marks      put a tick after each claim in the paper
-  --both             verify: also run the shell version of the gate, and fail
-                     unless both give the same report
   --no-build         crate: package what is there
 ";
 
@@ -65,7 +61,6 @@ struct Options {
     jobs: Option<usize>,
     data: Vec<String>,
     claim_marks: bool,
-    both: bool,
     no_build: bool,
     words: Vec<String>,
 }
@@ -82,7 +77,6 @@ impl Options {
             };
             match arg.as_str() {
                 "--claim-marks" => options.claim_marks = true,
-                "--both" => options.both = true,
                 "--no-build" => options.no_build = true,
                 a if a == "--data" || a.starts_with("--data=") => {
                     options.data.push(value("--data")?);
@@ -107,7 +101,6 @@ pub fn main(command: &str, args: &[String]) -> u8 {
     }
     let result = Options::parse(args).and_then(|options| match command {
         "list" => list(&options),
-        _ if options.both && command != "verify" => Err("--both is for verify".into()),
         _ if options.no_build && command != "crate" => Err("--no-build is for crate".into()),
         "crate" => package(&options),
         "verify" | "accept" if !options.words.is_empty() => Err(format!("{command} takes no PATH")),
@@ -182,7 +175,7 @@ fn package(options: &Options) -> Result<u8, String> {
         }
         _ => {
             let mut folders: BTreeSet<String> = FOLDERS.map(String::from).into();
-            folders.extend(["kat", "manuscript", "schema"].map(String::from));
+            folders.extend(["kat", "manuscript"].map(String::from));
             if let Ok(config) = Config::load() {
                 folders.extend(named(&config));
             }
@@ -280,7 +273,6 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
         for suffix in ["", ".err", ".rc"] {
             let _ = fs::remove_file(format!("{FACTS}{suffix}"));
         }
-        let _ = fs::remove_file(SHELL_REPORT);
     }
     let log = match File::create(LOG) {
         Ok(log) => log,
@@ -303,9 +295,7 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
     }
     let (built, document, surroundings) = match ready {
         Ok((config, surroundings)) => {
-            let jobs = options
-                .jobs
-                .unwrap_or_else(|| std::thread::available_parallelism().map_or(2, |n| n.get()));
+            let jobs = options.jobs.unwrap_or_else(processors);
             let build = Build::new(&config, &surroundings, options.claim_marks, jobs, log);
             let built = match build.and_then(|b| b.run(goal, &options.words, begin)) {
                 Ok(built) => built,
@@ -343,7 +333,7 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
         return Ok(u8::from(!built));
     }
     let environment = surroundings.map(|s| s.environment).unwrap_or_default();
-    match gate(built, &document, environment, goal, options.both) {
+    match gate(built, &document, environment, goal) {
         Ok(passed) => Ok(u8::from(!(built && passed))),
         Err(message) => failed(message),
     }
@@ -386,7 +376,6 @@ fn gate(
     document: &str,
     environment: Vec<(&'static str, PathBuf)>,
     goal: Goal,
-    both: bool,
 ) -> Result<bool, String> {
     let mut settings = settings(document, environment)?;
     settings.findings = Some(FINDINGS.into());
@@ -403,45 +392,13 @@ fn gate(
     } else {
         Facts::Evaluate
     };
-    let mut verdict = gate::run(&settings, facts, &mut std::io::stderr());
-    if both {
-        verdict.compare(shell_gate(&settings, saved), &mut std::io::stderr());
-    }
+    let verdict = gate::run(&settings, facts, &mut std::io::stderr());
     if let Some(line) = verdict.summary.as_ref().filter(|_| verdict.ok) {
         println!("{line}");
     }
     save(REPORT.as_ref(), &json::pretty(&verdict.report))
         .map_err(|e| format!("could not write {REPORT}: {e}"))?;
     Ok(verdict.ok)
-}
-
-/// Run the shell version of the gate on the same facts, with the same
-/// settings. Returns whether the paper passed, and the report.
-fn shell_gate(settings: &Settings, saved: bool) -> Result<(bool, String), String> {
-    let mut gate = Command::new("bin/verify-manuscript");
-    gate.args([
-        &format!("--json={SHELL_REPORT}"),
-        &format!("--findings={FINDINGS}"),
-    ]);
-    if settings.build_log.is_some() {
-        gate.arg(format!("--build-log={LOG}"));
-    }
-    if saved {
-        gate.arg(format!("--facts={FACTS}"));
-    }
-    gate.arg(&settings.document)
-        .envs(settings.environment.iter().map(|(k, v)| (k, v)))
-        .envs([("PROV_DB", DB), ("PROV_CAS", CAS), ("MANIFEST", MANIFEST)])
-        .env("PROV_LOCK", &settings.lock);
-    let output = gate.output().map_err(|e| e.to_string())?;
-    let report = fs::read_to_string(SHELL_REPORT).map_err(|_| {
-        let said = String::from_utf8_lossy(&output.stderr);
-        format!(
-            "it wrote no report: {}",
-            said.lines().last().unwrap_or("(it said nothing)")
-        )
-    })?;
-    Ok((output.status.success(), report))
 }
 
 enum Stop {
@@ -782,7 +739,10 @@ impl<'a> Build<'a> {
             }],
             step: "bib:references".into(),
             inputs: bibliography_reads(list).into(),
-            args: vec![MAKE_BIBLIOGRAPHY.into(), list.into(), snapshot],
+            params: vec![bibliography::FORMAT.into()],
+            args: ["prov-pdf", "bibliography", list, &snapshot]
+                .map(String::from)
+                .into(),
             ..Request::default()
         };
         self.put(&request, store, out)
@@ -866,11 +826,7 @@ impl<'a> Build<'a> {
 
     fn known_answers(&self, store: &mut Store, out: &mut Vec<u8>) -> Done {
         let config = self.config;
-        // The tests build in a copy of the project, which holds these folders
-        // and whatever else prov.toml names.
         let reads = sources(config);
-        let mut extra = named(config);
-        extra.retain(|top| !FOLDERS.contains(&top.as_str()));
         let stamp = |store: &Store| -> Result<String, Failure> {
             let mut stamp = Stamp::new(store).files(reads.iter().map(String::as_str))?;
             stamp.words(&self.surroundings.tools);
@@ -883,25 +839,14 @@ impl<'a> Build<'a> {
         if self.stamped("known-answer tests", &stamp(store)?) {
             return Ok(Outcome::Cached);
         }
-        let program = std::env::current_exe()
-            .map_err(|e| Failure::Error(format!("could not find this program: {e}")))?;
-        let environment = self.environment().into_iter();
-        let settings = known::Settings {
-            report: KAT.into(),
-            tests: known_answers(),
-            builder: Builder::Runner {
-                program,
-                jobs: self.workers,
-            },
-            data: config
-                .datasets
-                .first()
-                .map_or(String::new(), |d| d.file.clone()),
-            copy: extra.into_iter().collect(),
-            environment: environment
-                .map(|(name, value)| (name.to_string(), value.as_os_str().to_owned()))
-                .collect(),
-        };
+        let settings = known_settings(
+            config,
+            self.surroundings,
+            self.workers,
+            KAT.into(),
+            known_answers(),
+        )
+        .map_err(Failure::Error)?;
         known::run(&settings, Some(Path::new(FINDINGS)), out)
             .map_err(|known::Reported| Failure::Step(1))?;
         self.stamp("known-answer tests", stamp(store)?);
@@ -1062,6 +1007,56 @@ fn known_answers() -> Vec<String> {
     tests
 }
 
+/// What `prov-pdf kat` needs: the settings for these tests, or for all when
+/// none are named, whether or not anything changed.
+pub(crate) fn known_answers_alone(
+    report: PathBuf,
+    tests: Vec<String>,
+) -> Result<known::Settings, String> {
+    let ready = Config::load().and_then(|config| {
+        let surroundings = Surroundings::look(&config.tools)?;
+        Ok((config, surroundings))
+    });
+    let (config, surroundings) = ready.map_err(|problems| {
+        let lines = problems.iter();
+        let lines = lines.map(|p| format!("{FILE}:{}: {}", p.line, p.message));
+        lines.collect::<Vec<_>>().join("\n")
+    })?;
+    known_settings(&config, &surroundings, processors(), report, tests)
+}
+
+fn known_settings(
+    config: &Config,
+    surroundings: &Surroundings,
+    jobs: usize,
+    report: PathBuf,
+    tests: Vec<String>,
+) -> Result<known::Settings, String> {
+    let program =
+        std::env::current_exe().map_err(|e| format!("could not find this program: {e}"))?;
+    // The tests build in a copy of the project, which holds these folders and
+    // whatever else prov.toml names.
+    let mut copy = named(config);
+    copy.retain(|top| !FOLDERS.contains(&top.as_str()));
+    let environment = surroundings.environment.iter();
+    let first = config.datasets.first();
+    Ok(known::Settings {
+        report,
+        tests,
+        program,
+        jobs,
+        data: first.map_or(String::new(), |d| d.file.clone()),
+        copy: copy.into_iter().collect(),
+        environment: environment
+            .map(|(name, value)| (name.to_string(), value.as_os_str().to_owned()))
+            .collect(),
+    })
+}
+
+fn processors() -> usize {
+    std::thread::available_parallelism().map_or(2, |n| n.get())
+}
+
 /// Every source file that the steps and the known-answer tests read, and
 /// prov.toml.
 pub(crate) fn sources(config: &Config) -> BTreeSet<String> {
@@ -1088,9 +1083,9 @@ pub(crate) fn source_folders() -> impl Iterator<Item = &'static str> {
     FOLDERS.into_iter().chain(["kat"])
 }
 
-/// What the bibliography is made from: the list, its snapshot and the script.
-pub(crate) fn bibliography_reads(list: &str) -> [String; 3] {
-    [list.into(), snapshot_of(list), MAKE_BIBLIOGRAPHY.into()]
+/// What the bibliography is made from: the list and its snapshot.
+pub(crate) fn bibliography_reads(list: &str) -> [String; 2] {
+    [list.into(), snapshot_of(list)]
 }
 
 fn files_under(folder: &Path, files: &mut BTreeSet<String>) {

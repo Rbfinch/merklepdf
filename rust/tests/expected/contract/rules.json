@@ -1,0 +1,202 @@
+{
+  "000": [
+    0,
+    "check-data: d.csv meets d.schema (2 rows, 4 columns)\n",
+    ""
+  ],
+  "001": [
+    0,
+    "check-data: d.csv meets d.schema (2 rows, 4 columns)\n",
+    ""
+  ],
+  "002": [
+    0,
+    "check-data: d.csv meets d.schema (2 rows, 4 columns)\n",
+    ""
+  ],
+  "003": [
+    0,
+    "check-data: d.csv meets d.schema (2 rows, 4 columns)\n",
+    ""
+  ],
+  "004": [
+    0,
+    "check-data: d.csv meets d.schema (2 rows, 4 columns)\n",
+    ""
+  ],
+  "005": [
+    0,
+    "check-data: d.csv meets d.schema (2 rows, 4 columns)\n",
+    ""
+  ],
+  "006": [
+    0,
+    "check-data: d.csv meets d.schema (2 rows, 4 columns)\n",
+    ""
+  ],
+  "007": [
+    1,
+    "check-data: d.csv: line 3: s = 'b' is not one of a, c\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:3\t\td.csv: line 3: s = 'b' is not one of a, c\tone of a, c\tb\t\t\n"
+  ],
+  "008": [
+    1,
+    "check-data: d.csv: line 2: s = 'a' is not one of it's\ncheck-data: d.csv: line 3: s = 'b' is not one of it's\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: s = 'a' is not one of it's\tone of it's\ta\t\t\nerror\tdata-contract\td.csv:3\t\td.csv: line 3: s = 'b' is not one of it's\tone of it's\tb\t\t\n"
+  ],
+  "009": [
+    1,
+    "check-data: d.csv: line 3: n = -2 is outside 0..\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:3\t\td.csv: line 3: n = -2 is outside 0..\t0..\t-2\t\t\n"
+  ],
+  "010": [
+    1,
+    "check-data: d.csv: line 2: n = 1 is outside ..0\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: n = 1 is outside ..0\t..0\t1\t\t\n"
+  ],
+  "011": [
+    1,
+    "check-data: d.csv: line 2: n = '1' is not a date (YYYY-MM-DD)\ncheck-data: d.csv: line 3: n = '-2' is not a date (YYYY-MM-DD)\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: n = '1' is not a date (YYYY-MM-DD)\ta date (YYYY-MM-DD)\t1\t\t\nerror\tdata-contract\td.csv:3\t\td.csv: line 3: n = '-2' is not a date (YYYY-MM-DD)\ta date (YYYY-MM-DD)\t-2\t\t\n"
+  ],
+  "012": [
+    1,
+    "check-data: d.csv: line 2: n = '1' is not a date (YYYY-MM-DD)\ncheck-data: d.csv: line 3: n = '-2' is not a date (YYYY-MM-DD)\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: n = '1' is not a date (YYYY-MM-DD)\ta date (YYYY-MM-DD)\t1\t\t\nerror\tdata-contract\td.csv:3\t\td.csv: line 3: n = '-2' is not a date (YYYY-MM-DD)\ta date (YYYY-MM-DD)\t-2\t\t\n"
+  ],
+  "013": [
+    1,
+    "check-data: d.csv: line 2: r = '1.5' is not an integer\ncheck-data: d.csv: line 3: r = '-.5e1' is not an integer\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: r = '1.5' is not an integer\tan integer\t1.5\t\t\nerror\tdata-contract\td.csv:3\t\td.csv: line 3: r = '-.5e1' is not an integer\tan integer\t-.5e1\t\t\n"
+  ],
+  "014": [
+    1,
+    "check-data: d.csv: line 2: r = 1.5 is outside -1..1\ncheck-data: d.csv: line 3: r = -.5e1 is outside -1..1\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: r = 1.5 is outside -1..1\t-1..1\t1.5\t\t\nerror\tdata-contract\td.csv:3\t\td.csv: line 3: r = -.5e1 is outside -1..1\t-1..1\t-.5e1\t\t\n"
+  ],
+  "015": [
+    1,
+    "check-data: d.csv: line 2: s = 'a' is not a number\ncheck-data: d.csv: line 3: s = 'b' is not a number\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: line 2: s = 'a' is not a number\ta number\ta\t\t\nerror\tdata-contract\td.csv:3\t\td.csv: line 3: s = 'b' is not a number\ta number\tb\t\t\n"
+  ],
+  "016": [
+    1,
+    "check-data: d.csv: line 3: d = 2023-12-01 is outside 2024-01-01..\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:3\t\td.csv: line 3: d = 2023-12-01 is outside 2024-01-01..\t2024-01-01..\t2023-12-01\t\t\n"
+  ],
+  "017": [
+    1,
+    "check-data: d.csv: the dataset has 2 rows; the schema expects 3\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv\t\td.csv: the dataset has 2 rows; the schema expects 3\t3 rows\t2 rows\t\t\n"
+  ],
+  "018": [
+    1,
+    "check-data: d.csv: the dataset has 2 rows; the schema expects 3..9\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv\t\td.csv: the dataset has 2 rows; the schema expects 3..9\t3..9 rows\t2 rows\t\t\n"
+  ],
+  "019": [
+    1,
+    "check-data: d.csv: the dataset has 2 rows; the schema expects ..1\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv\t\td.csv: the dataset has 2 rows; the schema expects ..1\t..1 rows\t2 rows\t\t\n"
+  ],
+  "020": [
+    1,
+    "check-data: d.csv: the header is s,n,r,d; d.schema expects z,n,r,d\n",
+    "error\tdata-contract\td.csv:1\t\td.csv: the header is s,n,r,d; d.schema expects z,n,r,d\tz,n,r,d\ts,n,r,d\t\t\n"
+  ],
+  "021": [
+    1,
+    "check-data: d.csv: the header is s,n,r,d; d.schema expects n,s,r,d\n",
+    "error\tdata-contract\td.csv:1\t\td.csv: the header is s,n,r,d; d.schema expects n,s,r,d\tn,s,r,d\ts,n,r,d\t\t\n"
+  ],
+  "022": [
+    1,
+    "check-data: d.csv: the header is s,n,r,d; d.schema expects s,n,r\n",
+    "error\tdata-contract\td.csv:1\t\td.csv: the header is s,n,r,d; d.schema expects s,n,r\ts,n,r\ts,n,r,d\t\t\n"
+  ],
+  "023": [
+    1,
+    "check-data: error: d.schema:5: expected 'rows N' or 'rows MIN..MAX'\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:5: expected 'rows N' or 'rows MIN..MAX'\t\t\t\t\n"
+  ],
+  "024": [
+    1,
+    "check-data: error: d.schema:5: expected 'rows N' or 'rows MIN..MAX'\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:5: expected 'rows N' or 'rows MIN..MAX'\t\t\t\t\n"
+  ],
+  "025": [
+    1,
+    "check-data: error: d.schema:5: malformed row count 'x'\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:5: malformed row count 'x'\t\t\t\t\n"
+  ],
+  "026": [
+    1,
+    "check-data: error: d.schema:5: malformed row count '-1'\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:5: malformed row count '-1'\t\t\t\t\n"
+  ],
+  "027": [
+    1,
+    "check-data: error: d.schema:5: malformed row range '1..x'\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:5: malformed row range '1..x'\t\t\t\t\n"
+  ],
+  "028": [
+    1,
+    "check-data: error: sqlite3\n",
+    "error\tdata-contract\t\t\tcheck-data:"
+  ],
+  "029": [
+    1,
+    "check-data: error: d.schema:5: expected 'unique COL [COL...]'\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:5: expected 'unique COL [COL...]'\t\t\t\t\n"
+  ],
+  "030": [
+    1,
+    "check-data: d.csv: lines 2, 3: duplicate (nope) = ('nope')\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: lines 2, 3: duplicate (nope) = ('nope')\tunique (nope)\t2 rows\t\t\n"
+  ],
+  "031": [
+    1,
+    "check-data: error: d.schema:4: expected 'COL TYPE [RANGE | VALUE...]'\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:4: expected 'COL TYPE [RANGE | VALUE...]'\t\t\t\t\n"
+  ],
+  "032": [
+    1,
+    "check-data: error: d.schema:4: unknown type 'day' (use integer, real, text or date)\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:4: unknown type 'day' (use integer, real, text or date)\t\t\t\t\n"
+  ],
+  "033": [
+    1,
+    "check-data: error: d.schema:4: column 's' is listed twice\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:4: column 's' is listed twice\t\t\t\t\n"
+  ],
+  "034": [
+    1,
+    "check-data: error: d.schema:2: expected one range LO..HI for integer column 'n'\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:2: expected one range LO..HI for integer column 'n'\t\t\t\t\n"
+  ],
+  "035": [
+    1,
+    "check-data: error: d.schema:2: malformed range '5' for integer column 'n'\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:2: malformed range '5' for integer column 'n'\t\t\t\t\n"
+  ],
+  "036": [
+    1,
+    "check-data: error: d.schema:2: malformed range 'a..5' for integer column 'n'\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:2: malformed range 'a..5' for integer column 'n'\t\t\t\t\n"
+  ],
+  "037": [
+    1,
+    "check-data: error: sqlite3\n",
+    "error\tdata-contract\t\t\tcheck-data:"
+  ],
+  "038": [
+    1,
+    "check-data: error: d.schema:4: malformed range '2024..2025' for date column 'd'\n",
+    "error\tdata-contract\t\t\tcheck-data: d.schema:4: malformed range '2024..2025' for date column 'd'\t\t\t\t\n"
+  ],
+  "039": [
+    1,
+    "check-data: d.csv: lines 2, 3: duplicate (a, b) = ('1', 'x')\ncheck-data: d.csv: lines 2, 3, 4: duplicate (b) = ('x')\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n",
+    "error\tdata-contract\td.csv:2\t\td.csv: lines 2, 3: duplicate (a, b) = ('1', 'x')\tunique (a, b)\t2 rows\t\t\nerror\tdata-contract\td.csv:2\t\td.csv: lines 2, 3, 4: duplicate (b) = ('x')\tunique (b)\t3 rows\t\t\n"
+  ]
+}

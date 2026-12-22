@@ -3,7 +3,7 @@
 #
 # Runs in a scratch copy of the repository, so your build/, .cas/ and
 # provenance.db are left alone. Checks:
-#   1. a clean build passes `make verify`, and a second `make` does nothing;
+#   1. a clean build passes `make verify`, and a second `make` runs nothing;
 #   2. bit-for-bit determinism: two clean builds give identical hashes;
 #   3. drift: mixing dataset roots makes `make verify` fail;
 #   4. stale citation: an artifact rebuilt without re-emitting the manifest fails;
@@ -14,9 +14,9 @@
 #   9. a store pinned to SHA-256 builds and verifies as well;
 #  10. bin/toolchain prints valid install scripts for every OS/arch pair and
 #      detects a font that does not match toolchain.lock;
-#  11. cas-put {out}/{outN} placeholders and multi-output steps;
-#  12. a new rule file in analysis/ adds PNG + PDF figures and a metrics table
-#      with no Makefile edits, and removing it drops them from the manifest;
+#  11. put {out}/{outN} placeholders and multi-output steps;
+#  12. new steps in prov.toml add PNG + PDF figures and a metrics table, and
+#      removing them drops their outputs from the manifest;
 #  13. #allow-datasets permits declared datasets and rejects the rest;
 #  14. the number lint flags typed numbers (prose, equation decimals) and the
 #      gate fails false claims; malformed claims do not compile.
@@ -55,11 +55,12 @@
 #  26. unknown keys (metric, artifact, field, claim name, citation, label,
 #      dataset): the error suggests the closest known key and lists them
 #      all; the finding has actual, expected and a replacement hint.
-#  27. a faster loop: batched hashing, verify reusing the evaluation made in
-#      the parallel build (never a stale one), the typst watch preview, and
-#      serial and parallel builds giving the same bytes.
+#  27. a faster loop: verify reusing the evaluation made in the parallel build
+#      (never a stale one), the draft of prov-pdf watch, and serial and
+#      parallel builds giving the same bytes;
 #  28. the independent verifier: it accepts the project and its crate, finds
-#      an edited database, value and object, and changes nothing.
+#      an edited database, value and object, and changes nothing;
+#  29. the Makefile: a missing program and settings of earlier versions.
 set -eu
 
 src=$(cd "$(dirname "$0")/.." && pwd)
@@ -75,23 +76,21 @@ done
 [ ! -d "$src/.toolchain" ] || ln -s "$src/.toolchain" "$work/.toolchain"
 cd "$work"
 
-# ENGINE=rust runs every step with the Rust program instead of bin/cas-put.
-ENGINE=${ENGINE:-sh}
+# The program under test. The Makefile uses the same variable.
 PROV_RS=${PROV_RS:-$src/rust/target/release/prov-pdf}
-export ENGINE PROV_RS
-case $ENGINE in
-  sh) CASPUT=bin/cas-put CHECK_DATA=bin/check-data ;;
-  rust) CASPUT="$PROV_RS put" CHECK_DATA="$PROV_RS check-data"; [ -x "$PROV_RS" ] || { echo "no Rust program at $PROV_RS" >&2; exit 1; } ;;
-  *) echo "ENGINE must be sh or rust" >&2; exit 1 ;;
-esac
-# GATE=rust checks every paper with the Rust gate instead of the script.
-GATE=${GATE:-sh}
-export GATE
-case $GATE in
-  sh) GATE_CMD=bin/verify-manuscript ;;
-  rust) GATE_CMD="$PROV_RS gate"; [ -x "$PROV_RS" ] || { echo "no Rust program at $PROV_RS" >&2; exit 1; } ;;
-  *) echo "GATE must be sh or rust" >&2; exit 1 ;;
-esac
+[ -x "$PROV_RS" ] || { echo "no program at $PROV_RS: run (cd rust && cargo build --release), or set PROV_RS" >&2; exit 1; }
+export PROV_RS
+PUT="$PROV_RS put" GATE="$PROV_RS gate" CHECK_DATA="$PROV_RS check-data"
+# The gate tests keep their own settings; a build uses prov.toml.
+MK_METRICS=$("$PROV_RS" list metrics) MK_PUBLISHED=$("$PROV_RS" list published)
+# manifest [-M TABLE] [PATH...]: write the manifest from what is in the store,
+# with more tables and paths than prov.toml lists, and build nothing.
+manifest() {
+  _tables=
+  for _t in $MK_METRICS; do _tables="$_tables -M $_t"; done
+  # shellcheck disable=SC2086 # no path here has spaces
+  "$PROV_RS" manifest -o build/provenance.json $_tables "$@" $MK_PUBLISHED
+}
 
 pass=0 failn=0
 ok()   { pass=$((pass + 1)); printf '  ok   %s\n' "$*"; }
@@ -120,7 +119,7 @@ echo "prov-pdf e2e tests (scratch dir: $work)"
 
 # 1. Clean build + verify + incremental no-op
 expect_ok "clean build and verify" make all verify
-if make -q all > /dev/null 2>&1; then ok "second make is a no-op (make -q)"; else bad "make -q all reports work to do"; fi
+if run make all && grep -q ": 0 run, " "$log"; then ok "a second make runs nothing"; else bad "a second make runs something"; fi
 # Check the mode bits rather than `test -w`, which is always true for root.
 case $(readlink build/fig1.svg 2>/dev/null):$(ls -lL build/fig1.svg | cut -c1-10) in
   ../.cas/objects/*:-r--r--r--) ok "build/fig1.svg is a relative symlink to a 0444 CAS object" ;;
@@ -136,37 +135,37 @@ if cmp -s "$work/.h1" "$work/.h2"; then ok "bit-for-bit identical outputs across
 else diff "$work/.h1" "$work/.h2" > "$log" || true; bad "outputs differ between clean builds"; fi
 
 # 3. Drift: Fig. 1 from another dataset, metrics from the original one
-run make -B build/fig1.svg DATA=tests/fixtures/alt_readings.csv
-run make manifest
+run make build/fig1.svg DATA=tests/fixtures/alt_readings.csv
+run manifest
 # make verify would rebuild and so repair this state: check it with the gate itself.
-expect_fail "mixed dataset roots fail verify" "distinct dataset roots" $GATE_CMD
-expect_ok "restore consistent state" make -B all verify
+expect_fail "mixed dataset roots fail verify" "distinct dataset roots" $GATE
+expect_ok "restore consistent state" make all verify
 
 # 4. Stale citation: summary rebuilt from another dataset, manifest not re-emitted
-run make -B build/summary_stats.tsv DATA=tests/fixtures/alt_readings.csv
-expect_fail "stale citation fails verify" "stale citation" $GATE_CMD
-expect_ok "restore consistent state" make -B all verify
+run make build/summary_stats.tsv DATA=tests/fixtures/alt_readings.csv
+expect_fail "stale citation fails verify" "stale citation" $GATE
+expect_ok "restore consistent state" make all verify
 
 # 5. Corruption of a cited CAS object
 obj=$(fig1_obj)
 chmod u+w "$obj"; printf '<!-- tampered -->' >> "$obj"; chmod 444 "$obj"
 expect_fail "corrupted CAS object fails verify" "corrupted" make verify
 rm -f "$obj"
-expect_ok "restore after corruption" make -B all verify
+expect_ok "restore after corruption" make all verify
 
-# 6. Unverified lineage
+# 6. Unverified lineage (make verify would run the step again)
 fa=$(jq -r '.artifacts.fig1.action_hash' build/provenance.json)
 sql "UPDATE executions SET exit_code = 1 WHERE action_hash = X'$fa';"
-expect_fail "failed execution in lineage fails verify" "failed execution" make verify
+expect_fail "failed execution in lineage fails verify" "failed execution" $GATE
 sql "UPDATE executions SET exit_code = 0 WHERE action_hash = X'$fa';"
 sa=$(jq -r '.artifacts.summary_stats.action_hash' build/provenance.json)
 sh=$(jq -r '.artifacts.summary_stats.hash' build/provenance.json)
 sql "DELETE FROM edges WHERE src = X'$sa' AND dst = X'$sh' AND kind = 'out';"
-expect_fail "artifact without a producing execution fails verify" "no successful execution" make verify
+expect_fail "artifact without a producing execution fails verify" "no successful execution" $GATE
 expect_ok "restore after lineage tampering" sh -c 'make distclean && make all verify'
 
 # 7. A failing step publishes nothing
-if run $CASPUT -o build/broken.txt -s broken -i build/data.csv -- sh -c 'echo partial; exit 3'; then
+if run $PUT -o build/broken.txt -s broken -i build/data.csv -- sh -c 'echo partial; exit 3'; then
   bad "failing step should exit non-zero"
 else
   rc=$(sql "SELECT exit_code FROM executions WHERE step = 'broken';")
@@ -225,40 +224,49 @@ expect_fail "unsupported OS is refused" "unsupported" bin/toolchain install-comm
 # 11. Placeholders and multi-output steps
 run make distclean
 run make build/data.csv
-if run $CASPUT -o build/p.svg -s t:ext -- sh -c 'case $1 in *.svg) printf "<svg/>" > "$1" ;; *) exit 9 ;; esac' sh '{out}'
+if run $PUT -o build/p.svg -s t:ext -- sh -c 'case $1 in *.svg) printf "<svg/>" > "$1" ;; *) exit 9 ;; esac' sh '{out}'
 then ok "{out} is a temporary path with the extension of -o"; else bad "{out} placeholder"; fi
-if run $CASPUT -o build/m1.txt -k m1 -o build/m2.txt -k m2 -s t:multi -- \
+if run $PUT -o build/m1.txt -k m1 -o build/m2.txt -k m2 -s t:multi -- \
      sh -c 'printf one > "$1"; printf two > "$2"' sh '{out1}' '{out2}' &&
    [ "$(cat build/m1.txt)$(cat build/m2.txt)" = onetwo ] &&
-   run $CASPUT -o build/m1.txt -k m1 -o build/m2.txt -k m2 -s t:multi -- \
+   run $PUT -o build/m1.txt -k m1 -o build/m2.txt -k m2 -s t:multi -- \
      sh -c 'printf one > "$1"; printf two > "$2"' sh '{out1}' '{out2}' && grep -q cached "$log"
 then ok "multi-output step publishes both outputs and is cached as a unit"; else bad "multi-output step"; fi
 expect_fail "unwritten placeholder output fails" "did not write {out2}" \
-  $CASPUT -o build/u1.txt -o build/u2.txt -s t:unwritten -- sh -c 'printf x > "$1"' sh '{out1}' '{out2}'
+  $PUT -o build/u1.txt -o build/u2.txt -s t:unwritten -- sh -c 'printf x > "$1"' sh '{out1}' '{out2}'
 if [ ! -e build/u1.txt ]; then ok "nothing published by the failed multi-output step"
 else : > "$log"; bad "partial publish"; fi
 expect_fail "placeholder without a matching -o fails" "no matching -o" \
-  $CASPUT -o build/r.txt -s t:range -- sh -c ':' sh '{out2}'
+  $PUT -o build/r.txt -s t:range -- sh -c ':' sh '{out2}'
 expect_fail "several outputs without placeholders fail" "must write them through" \
-  $CASPUT -o build/a.txt -o build/b.txt -s t:nostdout -- echo hi
+  $PUT -o build/a.txt -o build/b.txt -s t:nostdout -- echo hi
 
-# 12. A new rule file: multi-output PNG + PDF figures and a metrics table.
-# (The test owns this scratch copy; analysis/ is created and removed here.)
+# 12. New steps: multi-output PNG + PDF figures and a metrics table.
+cp prov.toml .prov.orig
 mkdir analysis
-cat > analysis/swatch.mk <<'MK'
-PUBLISHED += build/swatch.png build/swatch.pdf build/extra_metrics.tsv
-METRICS += build/extra_metrics.tsv
-build/swatch.png: build/data.csv tests/fixtures/swatch.typ $(THIS) $(TOOLS) | $(DB)
-	$(CASPUT) -o build/swatch.png -k swatch_png -m image/png \
-	          -o build/swatch.pdf -k swatch_pdf -m application/pdf -s render:swatch \
-	  -i build/data.csv -i tests/fixtures/swatch.typ -p 'typst=$(TYPST_V)' -- sh -c \
-	  '$(TYPST) compile --ignore-system-fonts --ppi 72 "$$0" "$$1" && $(TYPST) compile --ignore-system-fonts --creation-timestamp 0 "$$0" "$$2"' \
-	  tests/fixtures/swatch.typ '{out1}' '{out2}'
-build/swatch.pdf: build/swatch.png
-build/extra_metrics.tsv: build/data.csv $(THIS) $(TOOLS) | $(DB)
-	$(CASPUT) -o $@ -k extra_metrics -m text/tab-separated-values -s query:extra \
-	  -i build/data.csv -- sh -c 'printf "%s\t%s\n" n_rows "$$(($$(wc -l < build/data.csv) - 1))"'
-MK
+cat > analysis/swatch.sh <<'SH'
+typst compile --ignore-system-fonts --ppi 72 "$1" "$2" &&
+typst compile --ignore-system-fonts --creation-timestamp 0 "$1" "$3"
+SH
+cat >> prov.toml <<'TOML'
+
+[tool.typst]
+version = ["typst", "--version"]
+
+[step."render:swatch"]
+run = ["sh", "analysis/swatch.sh", "tests/fixtures/swatch.typ", "{out1}", "{out2}"]
+inputs = ["build/data.csv", "tests/fixtures/swatch.typ", "analysis/swatch.sh"]
+tools = ["typst"]
+out = [
+  { path = "build/swatch.png", key = "swatch_png", type = "image/png" },
+  { path = "build/swatch.pdf", key = "swatch_pdf", type = "application/pdf" },
+]
+
+[step."query:extra"]
+run = ["sh", "-c", "printf '%s\\t%s\\n' n_rows \"$(($(wc -l < build/data.csv) - 1))\""]
+inputs = ["build/data.csv"]
+out = { path = "build/extra_metrics.tsv", key = "extra_metrics", type = "text/tab-separated-values", metrics = true }
+TOML
 cp manuscript/paper.typ .paper.orig
 cp manuscript/paper.lock .lock.orig
 cat >> manuscript/paper.typ <<'TYP'
@@ -272,30 +280,31 @@ expect_ok "make accept records them" make accept
 if run make all verify && grep -q "4 figure(s)" "$log" &&
    [ "$(jq -r '.metrics.n_rows.value' build/provenance.json)" = 126 ] &&
    [ "$(jq -r '.artifacts.swatch_png.media_type' build/provenance.json)" = image/png ]
-then ok "rule file in analysis/ adds PNG + PDF figures and a metric with no Makefile edits"
-else bad "analysis rule file"; fi
-rm analysis/swatch.mk
+then ok "steps added to prov.toml give PNG + PDF figures and a metric"
+else bad "steps added to prov.toml"; fi
+rm analysis/swatch.sh
 rmdir analysis
+cp .prov.orig prov.toml
 cp .paper.orig manuscript/paper.typ
 cp .lock.orig manuscript/paper.lock
 if run make all verify && [ "$(jq -r '.artifacts | has("swatch_png")' build/provenance.json)" = false ] &&
    [ "$(jq -r '.metrics | has("n_rows")' build/provenance.json)" = false ]
-then ok "removing the rule file drops its outputs from the manifest"; else bad "stale outputs after removing rule file"; fi
+then ok "removing the steps drops their outputs from the manifest"; else bad "stale outputs after removing steps"; fi
 
 # 13. Declared datasets: a second dataset with its own key and figure.
-run $CASPUT -r -o build/alt.csv -k alt -m text/csv tests/fixtures/alt_readings.csv
-run $CASPUT -o build/alt.tsv -k alt_data -m text/tab-separated-values -s query:alt -i build/alt.csv \
+run $PUT -r -o build/alt.csv -k alt -m text/csv tests/fixtures/alt_readings.csv
+run $PUT -o build/alt.tsv -k alt_data -m text/tab-separated-values -s query:alt -i build/alt.csv \
   -I queries/fig1_summary.sql -- sqlite3 -batch -bail -cmd '.import --csv build/alt.csv readings' :memory:
-run $CASPUT -o build/alt.svg -k altfig -m image/svg+xml -s plot:alt -I build/alt.tsv -i plots/fig1.gp -- gnuplot plots/fig1.gp
-run make manifest PUBLISHED="build/data.csv build/fig1.svg build/fig1.tsv build/fig2.svg build/summary_stats.tsv build/sensor_stats.tsv build/references.yml build/alt.svg"
+run $PUT -o build/alt.svg -k altfig -m image/svg+xml -s plot:alt -I build/alt.tsv -i plots/fig1.gp -- gnuplot plots/fig1.gp
+run manifest build/alt.svg
 for v in none ok narrow; do
   { cat manuscript/paper.typ; printf '\nSee @fig:alt.\n#verified-fig("altfig", [Second campaign.], alt: "Daily means, second campaign.") <fig:alt>\n'
     case $v in ok) printf '#allow-datasets("dataset", "alt")\n' ;; narrow) printf '#allow-datasets("dataset")\n' ;; esac
   } > "manuscript/two_$v.typ"
 done
-expect_fail "two datasets without #allow-datasets fail" "distinct dataset roots" $GATE_CMD manuscript/two_none.typ
-expect_ok "two declared datasets pass" $GATE_CMD manuscript/two_ok.typ
-expect_fail "an undeclared dataset fails" "does not list" $GATE_CMD manuscript/two_narrow.typ
+expect_fail "two datasets without #allow-datasets fail" "distinct dataset roots" $GATE manuscript/two_none.typ
+expect_ok "two declared datasets pass" $GATE manuscript/two_ok.typ
+expect_fail "an undeclared dataset fails" "does not list" $GATE manuscript/two_narrow.typ
 
 # 14. Number lint and claims (variants of the paper, checked with the gate)
 run make all
@@ -309,19 +318,19 @@ Words on a page of their own.'
 variant false '#claim("slope_alpha > slope_gamma")[alpha drifts fastest].'
 variant nometric '#claim("1 < 2")[a tautology].'
 variant notbool '#claim("slope_alpha + 1")[not a test].'
-expect_fail "a number typed in prose fails the lint" "bare number on page .*14.79" $GATE_CMD manuscript/v_prose.typ
-expect_fail "a decimal typed in an equation fails the lint" "bare number on page .*12.19" $GATE_CMD manuscript/v_mathdec.typ
-expect_ok "integers in equations pass the lint" $GATE_CMD manuscript/v_mathint.typ
-expect_ok "#literal[] exempts a deliberate constant" $GATE_CMD manuscript/v_literal.typ
-expect_ok "the footer's page numbers pass the lint after a page break" $GATE_CMD manuscript/v_newpage.typ
-if PROV_LINT=warn run $GATE_CMD manuscript/v_prose.typ && grep -q "WARN: bare number" "$log"
+expect_fail "a number typed in prose fails the lint" "bare number on page .*14.79" $GATE manuscript/v_prose.typ
+expect_fail "a decimal typed in an equation fails the lint" "bare number on page .*12.19" $GATE manuscript/v_mathdec.typ
+expect_ok "integers in equations pass the lint" $GATE manuscript/v_mathint.typ
+expect_ok "#literal[] exempts a deliberate constant" $GATE manuscript/v_literal.typ
+expect_ok "the footer's page numbers pass the lint after a page break" $GATE manuscript/v_newpage.typ
+if PROV_LINT=warn run $GATE manuscript/v_prose.typ && grep -q "WARN: bare number" "$log"
 then ok "PROV_LINT=warn reports without failing"; else bad "PROV_LINT=warn"; fi
-expect_ok "PROV_LINT=off skips the lint" env PROV_LINT=off $GATE_CMD manuscript/v_prose.typ
+expect_ok "PROV_LINT=off skips the lint" env PROV_LINT=off $GATE manuscript/v_prose.typ
 { printf '#import "prov.typ": metric\nSlope #metric("slope").\n'; } > manuscript/v_nolint.typ
-expect_fail "a document without the lint active fails" "lint is not active" $GATE_CMD manuscript/v_nolint.typ
-expect_fail "a false claim fails verify" "claim does not hold: slope_alpha > slope_gamma" $GATE_CMD manuscript/v_false.typ
-expect_fail "a claim naming no metric does not compile" "names no numeric metric" $GATE_CMD manuscript/v_nometric.typ
-expect_fail "a claim that is not a boolean does not compile" "not a boolean test" $GATE_CMD manuscript/v_notbool.typ
+expect_fail "a document without the lint active fails" "lint is not active" $GATE manuscript/v_nolint.typ
+expect_fail "a false claim fails verify" "claim does not hold: slope_alpha > slope_gamma" $GATE manuscript/v_false.typ
+expect_fail "a claim naming no metric does not compile" "names no numeric metric" $GATE manuscript/v_nometric.typ
+expect_fail "a claim that is not a boolean does not compile" "not a boolean test" $GATE manuscript/v_notbool.typ
 
 # 15. Claim markers as a compile option
 run make all
@@ -330,8 +339,8 @@ expect_ok "CLAIM_MARKS=on builds" make all CLAIM_MARKS=on
 pdf_on=$(cksum < build/paper.pdf)
 if [ "$pdf_on" != "$pdf_off" ]; then ok "markers change the PDF"; else bad "markers change the PDF"; fi
 if [ "$(grep -o 'class="prov-mark holds"' build/paper.html | wc -l | tr -d ' ')" = 3 ]; then ok "HTML marks all 3 claims"; else bad "HTML marks all 3 claims"; fi
-expect_ok "CLAIM_MARKS=on is up to date on a second run" make -q CLAIM_MARKS=on build/paper.pdf build/paper.html
-if run make all && grep -q 'typst:pdf .*cached' "$log" && [ "$(cksum < build/paper.pdf)" = "$pdf_off" ]
+if run make CLAIM_MARKS=on && grep -q ": 0 run, " "$log"; then ok "CLAIM_MARKS=on is up to date on a second run"; else bad "CLAIM_MARKS=on a second time"; fi
+if run make all && grep -q 'typst:pdf .*cached' build/build.log && [ "$(cksum < build/paper.pdf)" = "$pdf_off" ]
 then ok "switching back to off reuses the cached unmarked PDF"; else bad "switching back to off"; fi
 if ! grep -q 'class="prov-mark' build/paper.html; then ok "unmarked HTML has no markers"; else bad "unmarked HTML has no markers"; fi
 expect_fail "an invalid CLAIM_MARKS is rejected" "must be on or off" make all CLAIM_MARKS=maybe
@@ -347,9 +356,9 @@ then ok "manifest carries units and descriptions"; else bad "manifest carries un
 variant unitok 'Mean #metric("mean", unit: "a.u.").'
 variant unitbad 'Mean #metric("mean", unit: "kg").'
 variant unitnone 'Days #metric("n_days", unit: auto).'
-expect_ok "a matching unit: passes" $GATE_CMD manuscript/v_unitok.typ
-expect_fail "a wrong unit: does not compile" "is in 'a.u.', not 'kg'" $GATE_CMD manuscript/v_unitbad.typ
-expect_fail "unit: auto on a metric without a unit does not compile" "has no unit" $GATE_CMD manuscript/v_unitnone.typ
+expect_ok "a matching unit: passes" $GATE manuscript/v_unitok.typ
+expect_fail "a wrong unit: does not compile" "is in 'a.u.', not 'kg'" $GATE manuscript/v_unitbad.typ
+expect_fail "unit: auto on a metric without a unit does not compile" "has no unit" $GATE manuscript/v_unitnone.typ
 if grep -q 'title="Mean of all readings' build/paper.html; then ok "HTML tooltips show descriptions"; else bad "HTML tooltips show descriptions"; fi
 if [ "$(jq -r '.artifacts.fig1.step + " " + (.artifacts.fig1.inputs | join(","))' build/provenance.json)" = "plot:fig1 build/fig1.tsv,plots/fig1.gp" ] &&
    grep -q 'title="made by step plot:fig1 from build/fig1.tsv, plots/fig1.gp' build/paper.html
@@ -357,11 +366,10 @@ then ok "figure tooltips name the step and its inputs"; else bad "figure tooltip
 if grep -q 'title="claim holds: range_gamma .* range_gamma = 7.21 a.u."' build/paper.html
 then ok "claim tooltips show the values tested"; else bad "claim tooltips show the values tested"; fi
 printf 'extra_n\t5\n' > extra_metrics.tsv
-run $CASPUT -r -o build/extra.tsv -k extra -m text/tab-separated-values extra_metrics.tsv
-run make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/extra.tsv" \
-  PUBLISHED="build/data.csv build/fig1.svg build/fig2.svg build/fig1.tsv build/summary_stats.tsv build/sensor_stats.tsv build/references.yml build/extra.tsv"
+run $PUT -r -o build/extra.tsv -k extra -m text/tab-separated-values extra_metrics.tsv
+run manifest -M build/extra.tsv build/extra.tsv
 variant undesc '#allow-datasets("dataset", "extra") Extra #metric("extra_n").'
-if run $GATE_CMD manuscript/v_undesc.typ && grep -q "without a description: extra_n" "$log"
+if run $GATE manuscript/v_undesc.typ && grep -q "without a description: extra_n" "$log"
 then ok "verify notes cited metrics without a description"; else bad "verify notes cited metrics without a description"; fi
 # A step whose output is its input makes a loop in the lineage. In a store from
 # before v5 the lineage view follows it for ever, so the update must replace it.
@@ -374,7 +382,7 @@ within() {  # SECONDS CMD...: fail if CMD takes longer
   done
   wait "$_pid"
 }
-run $CASPUT -o build/same.csv -s copy:dataset -i build/data.csv -- cat build/data.csv
+run $PUT -o build/same.csv -s copy:dataset -i build/data.csv -- cat build/data.csv
 expect_ok "a step that copies its input does not make the lineage endless" \
   within 20 sqlite3 -batch provenance.db "SELECT count(*) FROM v_roots;"
 run sqlite3 provenance.db "DROP VIEW v_lineage; CREATE VIEW v_lineage AS
@@ -384,7 +392,7 @@ run sqlite3 provenance.db "DROP VIEW v_lineage; CREATE VIEW v_lineage AS
 run sqlite3 provenance.db "ALTER TABLE metrics DROP COLUMN unit; ALTER TABLE metrics DROP COLUMN description;
   ALTER TABLE metrics DROP COLUMN limits;
   UPDATE meta SET value = '2' WHERE key = 'schema_version';"
-if run within 120 make -B all verify && [ "$(sqlite3 provenance.db "SELECT value FROM meta WHERE key = 'schema_version'")" = 5 ] &&
+if run within 120 make all verify && [ "$(sqlite3 provenance.db "SELECT value FROM meta WHERE key = 'schema_version'")" = 5 ] &&
    [ "$(jq -r '.metrics.r_squared.limits' build/provenance.json)" = "[0,1]" ]
 then ok "a schema v2 store is migrated to v5 (units, descriptions, limits, lineage)"; else bad "a schema v2 store is migrated to v5"; fi
 
@@ -400,19 +408,19 @@ then ok "Crossref journal articles keep their journal"; else bad "Crossref journ
 variant bib 'See @ada2021 and @fixdata.
 #import "prov.typ": verified-bibliography
 #verified-bibliography()'
-if run $GATE_CMD manuscript/v_bib.typ && grep -q "\([0-9]*\) reference(s) (\1 DOI-verified, 0 retracted)" "$log"
+if run $GATE manuscript/v_bib.typ && grep -q "\([0-9]*\) reference(s) (\1 DOI-verified, 0 retracted)" "$log"
 then ok "verified references pass and are counted"; else bad "verified references pass and are counted"; fi
 variant plainbib 'See @ada2021.
 #bibliography("/build/references.yml")'
-expect_fail "a plain #bibliography is rejected" "not placed with #verified-bibliography" $GATE_CMD manuscript/v_plainbib.typ
+expect_fail "a plain #bibliography is rejected" "not placed with #verified-bibliography" $GATE manuscript/v_plainbib.typ
 cp tests/fixtures/extra.yml manuscript/extra.yml
 variant extra 'See @ada2021 and @nodoi.
 #import "prov.typ": verified-bibliography
 #verified-bibliography(extra: "/manuscript/extra.yml")'
-if run $GATE_CMD manuscript/v_extra.typ && grep -q "1 cited reference(s) not verified by DOI: nodoi" "$log"
+if run $GATE manuscript/v_extra.typ && grep -q "1 cited reference(s) not verified by DOI: nodoi" "$log"
 then ok "unverified extra entries are counted"; else bad "unverified extra entries are counted"; fi
 expect_fail "PROV_UNVERIFIED_REFS=error fails on them" "not verified by DOI: nodoi" \
-  env PROV_UNVERIFIED_REFS=error $GATE_CMD manuscript/v_extra.typ
+  env PROV_UNVERIFIED_REFS=error $GATE manuscript/v_extra.typ
 sed 's/	Ångström	2021$/	Lovelace	2021/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
 expect_fail "a DOI whose first author differs fails the build" "lists 'Ångström' as first author" make all
 sed 's/	Lovelace	2021$/	Ångström	2020/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
@@ -435,13 +443,13 @@ variant retro 'See @retro2018, @ada2021 and @fixdata.
 #verified-bibliography()'
 expect_fail "citing a retracted work fails verify" \
   "reference retro2018 (10.5555/prov-pdf.test.3) has been retracted: retraction notice 10.5555/prov-pdf.notice.2 (2020-6-1)" \
-  $GATE_CMD manuscript/v_retro.typ
+  $GATE manuscript/v_retro.typ
 if grep -q "note: reference retro2018 .* has an update notice (correction): 10.5555/prov-pdf.notice.1" "$log"
 then ok "a correction notice is noted"; else bad "a correction notice is noted"; fi
-if run env PROV_RETRACTED=warn $GATE_CMD manuscript/v_retro.typ && grep -q "WARN: reference retro2018" "$log" &&
+if run env PROV_RETRACTED=warn $GATE manuscript/v_retro.typ && grep -q "WARN: reference retro2018" "$log" &&
    grep -q "1 retracted" "$log"
 then ok "PROV_RETRACTED=warn reports without failing"; else bad "PROV_RETRACTED=warn"; fi
-if run $GATE_CMD manuscript/v_bib.typ && grep -q "WARN: reference retro2018 is listed but never cited" "$log"
+if run $GATE manuscript/v_bib.typ && grep -q "WARN: reference retro2018 is listed but never cited" "$log"
 then ok "a listed but uncited reference warns"; else bad "a listed but uncited reference warns"; fi
 sed 's/	retracted test record$/	an unrelated title/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
 expect_fail "a title fragment the registry title lacks fails the build" \
@@ -477,21 +485,21 @@ expect_fail "a scrambled column fails the file check" "FAIL line: file fig1.tsv@
 cp .fig.orig queries/fig1_summary.sql
 expect_ok "fixed again" make kat
 jq '.covered -= ["mean"]' build/kat.json > kat-gap.json
-if KAT_REPORT=kat-gap.json run $GATE_CMD && grep -q "not checked by a known-answer test: mean" "$log"
+if KAT_REPORT=kat-gap.json run $GATE && grep -q "not checked by a known-answer test: mean" "$log"
 then ok "verify notes a cited metric without a known-answer test"; else bad "verify notes uncovered metrics"; fi
 expect_fail "PROV_KAT=error fails on it" "not checked by a known-answer test: mean" \
-  env KAT_REPORT=kat-gap.json PROV_KAT=error $GATE_CMD
+  env KAT_REPORT=kat-gap.json PROV_KAT=error $GATE
 jq '.failures = 1' build/kat.json > kat-failed.json
 expect_fail "verify fails on a report with failed checks" "known-answer check(s) failed" \
-  env KAT_REPORT=kat-failed.json $GATE_CMD
+  env KAT_REPORT=kat-failed.json $GATE
 
 # 19. Results lock
 if run make all verify && grep -q "results match manuscript/paper.lock" "$log"
 then ok "make verify matches the results lock"; else bad "make verify matches the results lock"; fi
 mv manuscript/paper.lock .lock.saved
 expect_fail "make verify requires a results lock" "no results lock at manuscript/paper.lock" make verify
-if run $GATE_CMD && grep -q "note: no results lock" "$log"
-then ok "verify-manuscript alone only notes a missing lock"; else bad "missing lock note"; fi
+if run $GATE && grep -q "note: no results lock" "$log"
+then ok "the gate alone only notes a missing lock"; else bad "missing lock note"; fi
 mv .lock.saved manuscript/paper.lock
 sed "s|SELECT 'mean',       printf('%.2f', mx)|SELECT 'mean',       printf('%.3f', mx)|" .sql.orig > queries/summary_stats.sql
 run make all
@@ -505,12 +513,12 @@ cp .sql.orig queries/summary_stats.sql
 run make all
 run make accept
 expect_fail "accept refuses a paper that fails verify" "not updated: fix the problems above first" \
-  env PROV_LOCK=update $GATE_CMD manuscript/v_false.typ
+  env PROV_LOCK=update $GATE manuscript/v_false.typ
 if [ ! -f manuscript/v_false.lock ]; then ok "and writes no lock"; else bad "and writes no lock"; fi
 # Typst writes long text with formatting or an apostrophe over several lines.
 variant longlit "At most #literal[the maker's stated limit of 5 units, _not_ measured here]."
-if run env PROV_LOCK=update $GATE_CMD manuscript/v_longlit.typ &&
-   run env PROV_LOCK=require $GATE_CMD manuscript/v_longlit.typ
+if run env PROV_LOCK=update $GATE manuscript/v_longlit.typ &&
+   run env PROV_LOCK=require $GATE manuscript/v_longlit.typ
 then ok "a long formatted #literal[] matches its lock"; else bad "a long formatted #literal[] matches its lock"; fi
 
 # 20. Wider prose lint
@@ -520,26 +528,26 @@ variant claimed '#claim("slope_alpha > slope_beta")[Alpha drifts faster than bet
 variant litword 'The #literal[twelve] apostles. One sensor is enough.'
 variant words 'We used #metric("n_sensors", words: true) sensors. #metric("n_sensors", words: "cap") sensors drift.'
 variant wordsbad 'Mean #metric("mean", words: true).'
-expect_fail "a number word fails the lint" "number word on page .*: twelve" $GATE_CMD manuscript/v_numword.typ
+expect_fail "a number word fails the lint" "number word on page .*: twelve" $GATE manuscript/v_numword.typ
 expect_fail "a comparison outside a claim fails the lint" "comparison not backed by a claim on page .*: faster" \
-  $GATE_CMD manuscript/v_compare.typ
-expect_ok "a comparison inside a claim passes" $GATE_CMD manuscript/v_claimed.typ
-expect_ok "#literal[] exempts a number word; 'one' is not flagged" $GATE_CMD manuscript/v_litword.typ
-if run $GATE_CMD manuscript/v_words.typ &&
+  $GATE manuscript/v_compare.typ
+expect_ok "a comparison inside a claim passes" $GATE manuscript/v_claimed.typ
+expect_ok "#literal[] exempts a number word; 'one' is not flagged" $GATE manuscript/v_litword.typ
+if run $GATE manuscript/v_words.typ &&
    typst compile --root . --features html --format html manuscript/v_words.typ v_words.html 2>/dev/null &&
    grep -q '>three</span> sensors' v_words.html && grep -q '>Three</span> sensors drift' v_words.html
 then ok "#metric(words:) writes an integer as a word"; else bad "#metric(words:) writes an integer as a word"; fi
-expect_fail "words: on a decimal does not compile" "cannot be written as a word" $GATE_CMD manuscript/v_wordsbad.typ
+expect_fail "words: on a decimal does not compile" "cannot be written as a word" $GATE manuscript/v_wordsbad.typ
 
 # 21. verify --json
-if $GATE_CMD --json manuscript/paper.typ > ok.json 2> "$log" &&
+if $GATE --json manuscript/paper.typ > ok.json 2> "$log" &&
    jq -e '.ok and .summary.citations > 0 and all(.findings[]; .severity != "error") and .summary.lint.number_words == 0' ok.json >/dev/null &&
    grep -q "verify: OK" "$log"
 then ok "--json reports success on stdout, the summary line on stderr"; else bad "--json success report"; fi
 if run make verify && jq -e '.ok and .summary.lock.status == "match"' build/verify.json >/dev/null
 then ok "make verify writes build/verify.json"; else bad "make verify writes build/verify.json"; fi
 jcheck() {  # DESCRIPTION DOC JQ-TEST: verify --json DOC fails and the report passes JQ-TEST
-  if ! $GATE_CMD --json "$2" > f.json 2> "$log" && jq -e "$3" f.json >/dev/null
+  if ! $GATE --json "$2" > f.json 2> "$log" && jq -e "$3" f.json >/dev/null
   then ok "$1"; else jq . f.json > "$log" 2>&1 || true; bad "$1"; fi
 }
 jcheck "--json: a bare number with its page" manuscript/v_prose.typ \
@@ -549,7 +557,7 @@ jcheck "--json: a false claim with expected and actual" manuscript/v_false.typ \
 jcheck "--json: a compile error at its call site" manuscript/v_unitbad.typ \
   'any(.findings[]; .check == "compile" and (.key | test("^manuscript/v_unitbad.typ:[0-9]+:[0-9]+$")) and (.message | test("not .kg.")))'
 sed 's/^metric	mean	14.79 a.u.$/metric	mean	14.80 a.u./' manuscript/paper.lock > alt.lock
-if ! PROV_LOCK_FILE=alt.lock $GATE_CMD --json manuscript/paper.typ > f.json 2>/dev/null &&
+if ! PROV_LOCK_FILE=alt.lock $GATE --json manuscript/paper.typ > f.json 2>/dev/null &&
    jq -e 'any(.findings[]; .check == "lock" and .key == "metric mean" and .expected == "14.80 a.u." and .actual == "14.79 a.u.")' f.json >/dev/null
 then ok "--json: a lock change with old and new values"; else bad "--json: a lock change"; fi
 
@@ -561,16 +569,16 @@ variant nofile 'Data from #source("queries/nope.sql").'
 variant notup 'Data from #source("tests/fixtures/alt_readings.csv").'
 variant methok 'See #source("queries/sensor_stats.sql") and #computed-by(("mean", "fig1_data"), "build/data.csv").'
 expect_fail "a file path in the prose fails the lint" "file path not checked on page .*: queries/sensor_stats.sql" \
-  $GATE_CMD manuscript/v_path.typ
+  $GATE manuscript/v_path.typ
 if grep -q "file path not checked on page .*: fig2.gp" "$log"; then ok "... in plain text too"; else bad "plain-text path lint"; fi
 expect_fail "#computed-by with a file the step did not use does not compile" \
   "'slope' was not computed by queries/sensor_stats.sql: its step query:summary_stats used build/data.csv, queries/summary_stats.sql" \
-  $GATE_CMD manuscript/v_wrongby.typ
-expect_fail "#source of a missing file does not compile" "file not found" $GATE_CMD manuscript/v_nofile.typ
+  $GATE manuscript/v_wrongby.typ
+expect_fail "#source of a missing file does not compile" "file not found" $GATE manuscript/v_nofile.typ
 # Section 13 built byte-identical outputs from this file; only the current build counts.
 expect_fail "#source of a file outside the current build fails" "alt_readings.csv (#[0-9a-f]*) is not upstream" \
-  $GATE_CMD manuscript/v_notup.typ
-expect_ok "#source and #computed-by (several keys) pass when true" $GATE_CMD manuscript/v_methok.typ
+  $GATE manuscript/v_notup.typ
+expect_ok "#source and #computed-by (several keys) pass when true" $GATE manuscript/v_methok.typ
 cp plots/fig2.gp fig2.gp.orig
 echo '# edited after the build' >> plots/fig2.gp
 jcheck "an edited script is a stale Methods statement" manuscript/paper.typ \
@@ -578,13 +586,13 @@ jcheck "an edited script is a stale Methods statement" manuscript/paper.typ \
 if jq -e 'any(.findings[]; .check == "lock" and .key == "source plots/fig2.gp")' f.json >/dev/null
 then ok "... and the results lock shows the file changed"; else bad "lock records Methods files"; fi
 cp fig2.gp.orig plots/fig2.gp
-if run $GATE_CMD --json=m.json manuscript/paper.typ &&
+if run $GATE --json=m.json manuscript/paper.typ &&
    jq -e '.summary.methods.computed_by > 0 and .summary.methods.sources > 0 and .summary.lint.file_paths == 0' m.json >/dev/null &&
    grep -q "^source	queries/summary_stats.sql	sha256:" manuscript/paper.lock
 then ok "the paper's Methods statements verify and are locked"; else bad "paper Methods statements"; fi
 
 # 23. Data and value contracts
-touch data/sample_readings.schema
+rm -f build/.runner  # what the checks last passed on
 if run make all && grep -q "meets data/sample_readings.schema (126 rows, 3 columns)" "$log"
 then ok "the dataset is checked against its schema before it is registered"; else bad "dataset checked against its schema"; fi
 before=$(sqlite3 provenance.db "SELECT hex(hash) FROM refs WHERE name = 'build/data.csv'")
@@ -619,17 +627,15 @@ expect_fail "an unclosed quote fails" "quote.csv: line 3: has a quote that is ne
 sed 's/^day .*/day integer 1..x/' data/sample_readings.schema > badrange.schema
 expect_fail "a malformed schema is rejected" "malformed range '1..x'" $CHECK_DATA badrange.schema data/sample_readings.csv
 run make all
-DEFAULT_PUB="build/data.csv build/fig1.svg build/fig1.tsv build/fig2.svg build/summary_stats.tsv build/sensor_stats.tsv build/references.yml"
 printf 'extra_r\t1.4\t-\tA ratio that must lie in [0, 1]\t[0,1]\n' > lim_metrics.tsv
-run $CASPUT -r -o build/lim.tsv -k lim -m text/tab-separated-values lim_metrics.tsv
-run make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/lim.tsv" PUBLISHED="$DEFAULT_PUB build/lim.tsv"
+run $PUT -r -o build/lim.tsv -k lim -m text/tab-separated-values lim_metrics.tsv
+run manifest -M build/lim.tsv build/lim.tsv
 jcheck "a metric outside its declared limits fails verify, cited or not" manuscript/paper.typ \
   'any(.findings[]; .check == "metric-limit" and .key == "extra_r" and .expected == "[0,1]" and .actual == "1.4")'
 printf 'extra_r\t0.4\t-\tA ratio\t[0,x]\n' > lim_metrics.tsv
-run $CASPUT -r -o build/lim.tsv -k lim -m text/tab-separated-values lim_metrics.tsv
+run $PUT -r -o build/lim.tsv -k lim -m text/tab-separated-values lim_metrics.tsv
 expect_fail "malformed limits are rejected when the manifest is built" "metric 'extra_r' has malformed limits: \[0,x\]" \
-  make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/lim.tsv" PUBLISHED="$DEFAULT_PUB build/lim.tsv"
-run make manifest
+  manifest -M build/lim.tsv build/lim.tsv
 if run make verify && jq -e '.summary.metric_limits == 9' build/verify.json >/dev/null
 then ok "the paper's metrics meet their limits"; else bad "the paper's metrics meet their limits"; fi
 
@@ -640,18 +646,18 @@ variant horphan '#verified-fig("fig1", [Again.], alt: "Daily means.") <fig:again
 variant hnoalt 'See @fig:again. #verified-fig("fig1", [Again.]) <fig:again>'
 variant hok 'See @fig:again. #verified-fig("fig1", [Again.], alt: "Daily means.") <fig:again>'
 expect_fail "a Typst warning fails verify" "Typst warning at manuscript/v_hwarn.typ:[0-9]*:[0-9]*: unknown font family: nosuchfont" \
-  $GATE_CMD manuscript/v_hwarn.typ
+  $GATE manuscript/v_hwarn.typ
 expect_fail "an unlabelled figure fails" "image figure 3 on page [0-9]* has no label and is never referenced" \
-  $GATE_CMD manuscript/v_hunref.typ
+  $GATE manuscript/v_hunref.typ
 expect_fail "a labelled figure the text never references fails" "image figure 3 <fig:again> on page [0-9]* is never referenced" \
-  $GATE_CMD manuscript/v_horphan.typ
+  $GATE manuscript/v_horphan.typ
 expect_fail "an image without alt text fails" "image 'fig1' on page [0-9]* has no alt text" \
-  $GATE_CMD manuscript/v_hnoalt.typ
-expect_ok "a referenced figure with alt text passes" $GATE_CMD manuscript/v_hok.typ
-if run env PROV_HYGIENE=warn $GATE_CMD manuscript/v_hnoalt.typ && grep -q "WARN: image 'fig1'" "$log"
+  $GATE manuscript/v_hnoalt.typ
+expect_ok "a referenced figure with alt text passes" $GATE manuscript/v_hok.typ
+if run env PROV_HYGIENE=warn $GATE manuscript/v_hnoalt.typ && grep -q "WARN: image 'fig1'" "$log"
 then ok "PROV_HYGIENE=warn reports without failing"; else bad "PROV_HYGIENE=warn"; fi
 expect_fail "a PDF with a font that is not embedded fails" "1 font(s) not embedded: Helvetica" \
-  env PROV_PDF=tests/fixtures/unembedded.pdf $GATE_CMD manuscript/paper.typ
+  env PROV_PDF=tests/fixtures/unembedded.pdf $GATE manuscript/paper.typ
 if run make verify && jq -e '.summary.hygiene | .typst_warnings == 0 and .unreferenced_figures == 0 and .images_without_alt == 0 and .pdf_fonts > 0 and .unembedded_fonts == 0' build/verify.json >/dev/null
 then ok "the paper is clean: no warnings, every figure referenced and described, fonts embedded"; else bad "paper hygiene"; fi
 
@@ -663,7 +669,7 @@ complete='all(.findings[]; (.severity | IN("error", "warning", "note")) and (.ch
 variant many 'The mean was 14.79 over twelve days, faster than `queries/x.sql`.
 #claim("slope_alpha > slope_gamma")[alpha drifts fastest].
 #verified-fig("fig1", [Again.])'
-$GATE_CMD --json manuscript/v_many.typ > f.json 2>/dev/null || true
+$GATE --json manuscript/v_many.typ > f.json 2>/dev/null || true
 if jq -e "(.ok | not) and $complete and (.findings | length) >= 6" f.json >/dev/null &&
    jq -e 'all(.findings[] | select(.check | test("^(lint-|claim|figure-)")); (.page | type) == "number")' f.json >/dev/null &&
    jq -e 'any(.findings[]; .check == "claim" and .expected == "holds" and (.page | type) == "number")' f.json >/dev/null &&
@@ -689,12 +695,19 @@ if ! run make verify &&
    jq -e 'any(.findings[]; .check == "reference-list" and (.key | test("^manuscript/references.tsv:[0-9]+$")) and .expected == "2013" and .actual == "2014")' build/verify.json >/dev/null
 then ok "make verify reports a reference that does not match the registry"; else bad "reference list in build/verify.json"; fi
 cp refs.orig manuscript/references.tsv
-if ! run make verify METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/lim.tsv" PUBLISHED="$DEFAULT_PUB build/lim.tsv" &&
+cat >> prov.toml <<'TOML'
+
+[step."query:lim"]
+run = ["cat", "lim_metrics.tsv"]
+inputs = ["lim_metrics.tsv"]
+out = { path = "build/lim.tsv", key = "lim", type = "text/tab-separated-values", metrics = true }
+TOML
+if ! run make verify &&
    jq -e 'any(.findings[]; .check == "metric-limit" and .key == "extra_r" and .actual == "[0,x]")' build/verify.json >/dev/null &&
    jq -e '[.findings[] | select(.severity == "error")] | length == 1' build/verify.json >/dev/null
 then ok "make verify reports malformed limits once, keyed by metric"; else bad "malformed limits in build/verify.json"; fi
-run make manifest
-if run make verify && jq -e '.ok and all(.findings[]; .severity != "error")' build/verify.json >/dev/null && [ ! -d build/findings ]
+cp .prov.orig prov.toml
+if run make verify && jq -e '.ok and all(.findings[]; .severity != "error")' build/verify.json >/dev/null && [ -z "$(ls build/findings 2>/dev/null)" ]
 then ok "a clean run leaves no build findings"; else bad "clean run after build failures"; fi
 
 # 26. Unknown keys: the error names the key, the closest known key and all
@@ -726,58 +739,55 @@ then ok "make verify reports an unknown key in the paper at its line, with the f
 cp .paper.orig manuscript/paper.typ
 expect_ok "and passes again once it is fixed" make verify
 
-# 27. A faster loop: batched hashing, one document evaluation shared with
-#     the parallel build, serial and parallel builds agree, and the preview.
-hf=$(PROV_HOME=$PWD sh -c '. bin/prov-lib.sh; p_algo
-  p_hash_files bin/kat Makefile bin/kat; for f in bin/kat Makefile bin/kat; do p_hash_file "$f"; done' 2>&1)
-if [ "$(printf '%s\n' "$hf" | sed -n 1,3p)" = "$(printf '%s\n' "$hf" | sed -n 4,6p)" ] && [ "$(printf '%s\n' "$hf" | grep -c .)" -eq 6 ]
-then ok "p_hash_files gives each file's digest, in order, from one run"; else bad "p_hash_files: $hf"; fi
-if PROV_HOME=$PWD sh -c '. bin/prov-lib.sh; p_algo; p_hash_files bin/kat no-such-file' > "$log" 2>&1
-then bad "p_hash_files accepted a missing file"; else ok "p_hash_files fails on a missing file"; fi
-
-run $GATE_CMD --eval-only --facts=build/f1.json manuscript/paper.typ
+# 27. A faster loop: one document evaluation shared with the parallel build,
+#     serial and parallel builds agree, and the draft.
+run $GATE --eval-only --facts=build/f1.json manuscript/paper.typ
 if [ -f build/f1.json ] && [ -f build/f1.json.err ] && [ "$(cat build/f1.json.rc)" = 0 ] &&
-   run $GATE_CMD --json=build/plain.json manuscript/paper.typ &&
-   run $GATE_CMD --json=build/reuse.json --facts=build/f1.json manuscript/paper.typ &&
+   run $GATE --json=build/plain.json manuscript/paper.typ &&
+   run $GATE --json=build/reuse.json --facts=build/f1.json manuscript/paper.typ &&
    cmp -s build/plain.json build/reuse.json
 then ok "--facts reuses an evaluation from --eval-only and reports the same"; else bad "--eval-only / --facts"; fi
 variant ffail '#metric("slope_alfa")'
-run $GATE_CMD --eval-only --facts=build/f2.json manuscript/v_ffail.typ
+run $GATE --eval-only --facts=build/f2.json manuscript/v_ffail.typ
 if [ "$(cat build/f2.json.rc)" != 0 ] &&
-   ! run $GATE_CMD --json=build/f2r.json --facts=build/f2.json manuscript/v_ffail.typ &&
+   ! run $GATE --json=build/f2r.json --facts=build/f2.json manuscript/v_ffail.typ &&
    jq -e 'any(.findings[]; .check == "compile" and .actual == "slope_alfa")' build/f2r.json >/dev/null
 then ok "--eval-only records a failed evaluation; --facts reports it as a compile finding"; else bad "failed evaluation via --facts"; fi
-if run make verify && grep -q -- '--facts=build/facts.json' "$log" && [ -f build/facts.json ]
+# A toolchain whose typst counts the evaluations.
+count=$work/.count; mkdir -p "$count/bin"
+[ ! -d .toolchain/fonts ] || ln -s "$work/.toolchain/fonts" "$count/fonts"
+for t in typst gnuplot; do
+  real=$(PATH=$work/.toolchain/bin:$PATH command -v $t)
+  printf '#!/bin/sh\n[ "$1" != eval ] || echo eval >> "%s/evals"\nexec "%s" "$@"\n' "$count" "$real" > "$count/bin/$t"
+  chmod +x "$count/bin/$t"
+done
+if run env TOOLCHAIN="$count" make verify && [ "$(grep -c . "$count/evals")" = 1 ] && [ -f build/facts.json ]
 then ok "make verify evaluates the paper in the parallel build and reuses it"; else bad "make verify with build/facts.json"; fi
 echo '{"refs": []}' > build/facts.json; echo 0 > build/facts.json.rc; : > build/facts.json.err
-if ! run make verify PUBLISHED="$DEFAULT_PUB build/no-such-output.tsv" && [ ! -f build/facts.json ] &&
+cp queries/sensor_stats.sql .ss.orig
+printf 'SELEKT nonsense;\n' >> queries/sensor_stats.sql
+if ! run make verify && [ ! -f build/facts.json ] &&
    jq -e 'all(.findings[]; .check != "setup")' build/verify.json >/dev/null
 then ok "a failed build never reuses an old evaluation"; else bad "stale build/facts.json after a failed build"; fi
+cp .ss.orig queries/sensor_stats.sql
 expect_ok "and the next build is clean" make verify
 
-# The preview: typst watch with the preview marker, outside the store.
+# The draft, which is marked and outside the store.
 run make -n preview
-if grep -q 'typst watch .*--input preview=on .*manuscript/paper.typ build/preview/paper.pdf' "$log"
-then ok "make preview runs typst watch into build/preview/ with the preview marker"; else bad "make -n preview"; fi
-run make -n preview PREVIEW=html PREVIEW_PORT=3107
-if grep -q -- '--features html --format html --port 3107 .*build/preview/paper.html' "$log"
-then ok "PREVIEW=html serves HTML on PREVIEW_PORT"; else bad "make -n preview PREVIEW=html"; fi
-pcmd=$(grep 'typst watch' "$log" | sed 's/--port 3107/--no-serve/' | tail -n 1)  # no HTTP server in the test
-expect_fail "PREVIEW must be pdf or html" "PREVIEW must be pdf or html" make preview PREVIEW=svg
-rm -rf build/preview; mkdir -p build/preview  # as the make target does
-sh -c "exec $pcmd" > "$work/.preview.log" 2>&1 &
+if grep -q 'prov-pdf watch\|prov-e2e watch' "$log"; then ok "make preview runs prov-pdf watch"; else bad "make -n preview"; fi
+rm -rf build/preview
+"$PROV_RS" watch --no-serve > "$work/.preview.log" 2>&1 &
 ppid=$!
-i=0; while [ ! -s build/preview/paper.html ] && [ "$i" -lt 120 ]; do sleep 0.25; i=$((i + 1)); done
-grep -q 'class="prov-preview"' build/preview/paper.html 2>/dev/null && p1=1 || p1=''
+seen() { i=0; while ! grep -q "$1" build/preview/paper.html 2>/dev/null && [ "$i" -lt 120 ]; do sleep 0.25; i=$((i + 1)); done; grep -q "$1" build/preview/paper.html 2>/dev/null; }
+seen 'class="prov-preview"' && p1=1 || p1=''
 cp manuscript/paper.typ .paper.orig
 printf '\nA sentence added while the preview runs.\n' >> manuscript/paper.typ
-i=0; while ! grep -q 'added while the preview runs' build/preview/paper.html 2>/dev/null && [ "$i" -lt 120 ]; do sleep 0.25; i=$((i + 1)); done
-grep -q 'added while the preview runs' build/preview/paper.html 2>/dev/null && p2=1 || p2=''
+seen 'added while the preview runs' && p2=1 || p2=''
 kill "$ppid" 2>/dev/null || true
 wait "$ppid" 2>/dev/null || true
 cp .paper.orig manuscript/paper.typ
-if [ -n "$p1" ] && [ -n "$p2" ]; then ok "the preview is marked unverified and recompiles on save"
-else cp "$work/.preview.log" "$log"; bad "typst watch preview (marked: ${p1:-no}, updated: ${p2:-no})"; fi
+if [ -n "$p1" ] && [ -n "$p2" ]; then ok "the draft is marked unverified and follows a save"
+else cp "$work/.preview.log" "$log"; bad "the draft (marked: ${p1:-no}, updated: ${p2:-no})"; fi
 if ! grep -q 'class="prov-preview"' build/paper.html && [ -z "$(sql "SELECT 1 FROM refs WHERE name LIKE 'build/preview/%' LIMIT 1;")" ]
 then ok "the verified paper has no preview marker; the store has no preview"; else bad "preview leaked into the build"; fi
 
@@ -792,8 +802,7 @@ else diff "$work/.hpar" "$work/.hser" > "$log" 2>&1; bad "serial and parallel bu
 
 # A step reads the raw file before it is registered: it must still count as data.
 run make distclean
-run make provenance.db
-run $CASPUT -o build/early.txt -s early:count -i data/sample_readings.csv -- wc -l data/sample_readings.csv
+run $PUT -o build/early.txt -s early:count -i data/sample_readings.csv -- wc -l data/sample_readings.csv
 expect_ok "a dataset that a step read before it was registered still counts as data" make verify
 
 # 28. bin/audit, which shares no code with the build
@@ -817,6 +826,15 @@ expect_ok "... and accepts it when the edit is undone" bin/audit
 hashes > "$work/.haud2"
 if cmp -s "$work/.haud" "$work/.haud2"; then ok "bin/audit changes nothing"; else bad "bin/audit changed the project"; fi
 expect_fail "bin/audit refuses other folders" "neither a project" bin/audit tests
+
+# 29. The Makefile
+expect_fail "make names the command that builds a missing program" "cargo build --release" make PROV_RS=/none/prov-pdf
+expect_fail "ENGINE=sh is refused" "ENGINE=sh and GATE=sh are gone" make ENGINE=sh
+expect_fail "GATE=sh is refused" "ENGINE=sh and GATE=sh are gone" make verify GATE=sh
+: > plots/old.mk
+expect_fail "a leftover .mk file is not ignored" "plots/old.mk: steps are described in prov.toml" make
+rm plots/old.mk
+expect_ok "and make works again" make
 
 echo "prov-pdf e2e: $pass passed, $failn failed"
 [ "$failn" -eq 0 ]

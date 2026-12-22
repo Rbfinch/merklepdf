@@ -1,8 +1,18 @@
 //! Writes `build/provenance.json`, which the paper reads its values and
-//! figures from. The same file as `bin/emit-manifest` writes.
+//! figures from.
 //!
 //! It holds the published artifacts and the metrics read from the published
-//! tables. It has no timestamps and its keys are sorted, so it is identical
+//! tables. Each artifact names the step that made it and that step's inputs.
+//! `dag_root` is the hash of the sorted `key<TAB>hash` lines of all artifacts.
+//!
+//! A metrics table has one metric a line. Blank lines and those that start with
+//! '#' are skipped, and an empty unit or '-' means none:
+//!
+//! ```text
+//! key<TAB>value[<TAB>unit[<TAB>description[<TAB>limits]]]
+//! ```
+//!
+//! It has no timestamps and its keys are sorted, so it is identical
 //! whenever the pipeline's results are.
 
 use std::collections::BTreeMap;
@@ -17,7 +27,7 @@ use crate::json;
 use crate::limits::{self, Problem};
 use crate::store::Store;
 
-const USAGE: &str = "usage: emit-manifest [-o OUT] [-M PATH]... [PATH...]";
+const USAGE: &str = "usage: manifest [-o OUT] [-M PATH]... [PATH...]";
 const FORMS: &str = ">=N, >N, <=N, <N, [A,B], (A,B)";
 
 /// What to publish.
@@ -135,7 +145,7 @@ pub fn publish(
         Ok((changed, made)) => {
             let _ = writeln!(
                 out,
-                "emit-manifest: wrote {} (dag_root {}, {} artifacts, {} metrics)",
+                "manifest: wrote {} (dag_root {}, {} artifacts, {} metrics)",
                 request.out.display(),
                 &made.dag_root[..12],
                 made.artifacts,
@@ -151,8 +161,8 @@ pub fn publish(
 }
 
 fn report(failure: &Failure, dir: Option<&Path>, out: &mut dyn Write) {
-    let _ = writeln!(out, "emit-manifest: error: {}", failure.message);
-    let message = format!("emit-manifest: {}", failure.message);
+    let _ = writeln!(out, "manifest: error: {}", failure.message);
+    let message = format!("manifest: {}", failure.message);
     let expected = format!("int, {FORMS}");
     let finding = match &failure.metric {
         Some([key, message, actual, hint]) => Finding {
@@ -170,7 +180,7 @@ fn report(failure: &Failure, dir: Option<&Path>, out: &mut dyn Write) {
             ..Default::default()
         },
     };
-    findings::report(dir, "emit-manifest", &finding);
+    findings::report(dir, "manifest", &finding);
 }
 
 /// Replace a file in one step.

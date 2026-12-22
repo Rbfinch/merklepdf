@@ -6,47 +6,65 @@ figure in the manuscript is bound to a content hash in a provenance DAG
 stored in SQLite, and the build **fails** when a citation is stale, comes
 from a failed step, is corrupted, or traces back to a different dataset.
 
-The pipeline is POSIX `sh`, a Makefile, `sqlite3`, `jq`, `gnuplot` and
-`typst`. There are no Python or Node toolchains and no daemons.
+One program, `prov-pdf` (written in Rust), builds and checks the paper. The steps
+of the analysis are described in `prov.toml` and can be any command: the sample
+paper uses `sqlite3` and `gnuplot`. There are no Python or Node toolchains and no
+daemons.
 
 [DESIGN.md](DESIGN.md) explains how it works, with a diagram.
 [ROADMAP.md](ROADMAP.md) lists the current limitations and what is planned.
 
+## Quick start
+
+Install the [requirements](#requirements), then build the program once and make
+the sample paper:
+
 ```sh
-make doctor        # check tools, fonts and the store's hash algorithm
-make               # data -> TSV -> SVG -> manifest -> build/paper.pdf + build/paper.html
-make verify        # consistency gate on the manuscript's <prov-ref> citations
-make preview       # live draft view while you write (typst watch; PREVIEW=html)
-make watch         # rebuild + verify on every save (entr)
-make watch-paper   # the same, watching only the manuscript
-make crate         # RO-Crate 1.1 package in dist/crate/
-make audit         # check the record with a separate, small script
-make references    # snapshot DOI metadata for manuscript/references.tsv (network)
-make references-refresh  # re-fetch every DOI (new retractions, corrections)
-make test          # end-to-end tests (determinism, drift, corruption, ...)
-make kat           # known-answer tests of the analysis steps (verify runs them)
-make accept        # record the paper's current results in manuscript/paper.lock
-make toolchain-check  # compare typst/gnuplot/fonts with toolchain.lock
-make distclean     # remove build/, dist/, .cas/ and provenance.db
+(cd rust && cargo build --release)            # once, and after an update
+export PATH="$PWD/rust/target/release:$PATH"  # so that prov-pdf is found
+prov-pdf verify                               # build/paper.pdf, build/paper.html
 ```
+
+| Command | With make | What it does |
+|---|---|---|
+| `prov-pdf build` | `make` | data → tables → figures → manifest → PDF and HTML |
+| `prov-pdf verify` | `make verify` | build, run the known-answer tests and check the paper |
+| `prov-pdf watch` | `make watch` | show a draft and check it after every save |
+| `prov-pdf accept` | `make accept` | record the paper's current results in `manuscript/paper.lock` |
+| `prov-pdf kat` | `make kat` | the known-answer tests alone |
+| `prov-pdf references` | `make references` | save DOI metadata for `manuscript/references.tsv` (network) |
+| `prov-pdf references --refresh` | `make references-refresh` | ask again about every DOI: new retractions, corrections |
+| `prov-pdf crate` | `make crate` | RO-Crate 1.1 package in `dist/crate/` |
+| `bin/audit` | `make audit` | check the record with a separate, small script |
+| `bin/toolchain check` | `make toolchain-check` | compare typst, gnuplot and fonts with `toolchain.lock` |
+| | `make doctor` | show the tools, the fonts and the store's hash algorithm |
+| | `make test` | end-to-end tests (determinism, drift, corruption, ...) |
+| | `make distclean` | remove `build/`, `dist/`, `.cas/` and `provenance.db` |
+
+The `Makefile` only gives these commands short names, and finds the program
+without `PATH`. You can do without it. `prov-pdf --help` lists every option.
 
 ## Requirements
 
 | Tool | Tested | Install |
 |---|---|---|
-| sqlite3 ≥ 3.38 (JSON functions, `.import --csv`) | 3.45.1 | `apt install sqlite3` / `apk add sqlite` / preinstalled on macOS |
-| jq | 1.7 | `apt install jq` / `apk add jq` / `brew install jq` |
-| gnuplot (svg terminal) | 6.0.0 | `apt install gnuplot-nox` / `apk add gnuplot` / `brew install gnuplot` |
-| typst | 0.15.1 | <https://github.com/typst/typst/releases> / `brew install typst` |
-| GNU make ≥ 3.81 | 4.3 | macOS `/usr/bin/make` works |
-| DejaVu Sans fonts | | `fonts-dejavu-core` / `font-dejavu` / `brew install --cask font-dejavu` |
-| b3sum (optional) | 1.2.0 | `apt/apk/brew install b3sum` |
-| entr (only for `watch`) | 5.5 | `apt/apk/brew install entr` |
-| pdffonts (optional, font check) | 24.02 | `apt/apk install poppler-utils`, `brew install poppler` |
-| curl (only for `make references`) | 8.5 | `apt/apk/brew install curl` |
+| Rust ≥ 1.92 and a C compiler (to build `prov-pdf`) | 1.97 | <https://rustup.rs> |
+| typst | 0.15.1 | <https://github.com/typst/typst/releases> |
+| DejaVu Sans fonts | | `fonts-dejavu-core` / `font-dejavu` |
+| pdffonts (optional, font check) | 24.02 | `apt/apk install poppler-utils` |
+| curl (only for `prov-pdf references`) | 8.5 | `apt/apk install curl` |
+| awk (only for `kat/oracle.awk`) | | part of every system |
+| sqlite3 ≥ 3.38 (the sample's steps, and `bin/audit`) | 3.45.1 | `apt install sqlite3` / `apk add sqlite` |
+| gnuplot, svg terminal (the sample's figures) | 6.0.0 | `apt install gnuplot-nox` / `apk add gnuplot` |
+| b3sum (only for `bin/audit`) | 1.2.0 | `apt/apk install b3sum` |
+| GNU make (optional) | 4.3 | `apt/apk install make` |
 
-The tests pass with dash as `/bin/sh` and with BusyBox userland tools
-(`mktemp`, `ln`, `sed`, `awk`, `sha256sum`, ...).
+The first build of the program takes 5 to 6 minutes. With
+`--no-default-features` it takes about one, and lacks only `watch`.
+
+**Only Linux is tested.** `bin/toolchain` has commands for macOS, but nobody has
+tried the whole program there. The end-to-end tests also need `jq`. They pass
+with dash as `/bin/sh` and with BusyBox userland tools.
 
 ### Pinned toolchain (byte-identical output across machines)
 
@@ -71,14 +89,14 @@ bin/toolchain install-commands                         # detect this machine
 bin/toolchain install-commands --os alpine --arch aarch64
 bin/toolchain install-commands --os macos              # Apple Silicon or Intel (auto)
 bin/toolchain install-commands | sh                    # review first, then run
-make toolchain-check                                   # compare what make will use with the lock
+bin/toolchain check                                    # compare what a build will use with the lock
 ```
 
 | `--os` | System packages via | typst | gnuplot | fonts |
 |---|---|---|---|---|
 | `debian` (also Ubuntu) | `apt-get` | static musl binary | source build | upstream TTFs |
 | `alpine` | `apk` | static musl binary | source build | upstream TTFs |
-| `macos` (needs Homebrew + Xcode CLT) | `brew` | Apple Darwin binary | source build | upstream TTFs |
+| `macos` (untested; needs Homebrew + Xcode CLT) | `brew` | Apple Darwin binary | source build | upstream TTFs |
 
 The script checks every download against `toolchain.lock`, needs no root
 except for the package-manager step (`--no-packages` skips that step), and
@@ -86,7 +104,7 @@ installs into `.toolchain/` (`--prefix` changes this). Installation takes
 under a minute. gnuplot is built with only its built-in terminals, because
 the SVG terminal needs no libraries.
 
-When `.toolchain/` exists, the Makefile uses its `typst`, `gnuplot` and
+When `.toolchain/` exists, `prov-pdf` uses its `typst`, `gnuplot` and
 fonts in place of the system ones. Each typst step records the typst
 version and a `cksum` of the font file as parameters, so a toolchain change
 shows up as a new action in `provenance.db`.
@@ -94,18 +112,19 @@ shows up as a new action in `provenance.db`.
 ## How it works
 
 ```
-data/*.csv ──(cas-put -r)──▶ dataset root
+data/*.csv ──(registered)──▶ dataset root
      │
      ├─ queries/fig1_summary.sql ──▶ build/fig1.tsv ── plots/fig1.gp ──▶ build/fig1.svg ─┐
      ├─ plots/fig2.gp ({out}) ──────────────────────────────────────────▶ build/fig2.svg ─┤
-     └─ queries/summary_stats.sql ─▶ build/summary_stats.tsv (METRICS) ──────────────────┤
+     └─ queries/summary_stats.sql ─▶ build/summary_stats.tsv (metrics) ──────────────────┤
                                                                                          ▼
-                              bin/emit-manifest ──▶ build/provenance.json ──▶ typst ──▶ paper.pdf / paper.html
+                                       manifest ──▶ build/provenance.json ──▶ typst ──▶ paper.pdf / paper.html
                                                                                          │
-                                                                bin/verify-manuscript ◀──┘ (<prov-ref> markers)
+                                                                             the gate ◀──┘ (<prov-ref> markers)
 ```
 
-* **`bin/cas-put`** runs one step. It hashes every declared input, then derives
+* **The runner** reads `prov.toml` and runs each step whose inputs changed,
+  several at once. For each step it hashes every declared input, then derives
   `action_hash = H(step, argv, outputs, input hashes, params)`. It runs the
   command, capturing stdout or the files written through `{out}`/`{outN}`.
   Each output is stored read-only (`chmod 444`) at `.cas/objects/<2 hex>/<hash>`,
@@ -114,20 +133,18 @@ data/*.csv ──(cas-put -r)──▶ dataset root
   transaction. An action that already succeeded is relinked from the CAS
   without running again. A failed command, or one that leaves an output
   unwritten, is recorded with its exit code and publishes nothing.
-* **`schema/init.sql`** defines the store (`provenance.db`, WAL mode, `WITHOUT
+* **`rust/schema.sql`** defines the store (`provenance.db`, WAL mode, `WITHOUT
   ROWID` tables keyed by 32-byte BLOB hashes): `artifacts`, `executions`,
   `edges` (`in`: artifact→execution, `out`: execution→artifact), `params`,
   `refs`, `metrics` (schema v5, checked when the store is opened), plus the recursive views `v_lineage`, `v_roots` and
   `v_upstream_exec`.
 * **Hash algorithm**: chosen once per store and pinned in `meta.hash_algo`.
-  The default is BLAKE3 when `b3sum` is installed and SHA-256 otherwise
-  (`sha256sum` or `shasum -a 256`). Set `PROV_HASH=sha256` before the first
-  build to choose SHA-256 explicitly. One store never mixes algorithms, and
-  if the pinned tool is missing the tools refuse to run.
-* **`bin/emit-manifest`** writes `build/provenance.json` for exactly the
-  paths in `PUBLISHED`. It maps their logical keys (`fig1`, `summary_stats`,
+  New stores use BLAKE3. Set `PROV_HASH=sha256` before the first build to
+  choose SHA-256. One store never mixes algorithms.
+* **The manifest**, `build/provenance.json`, holds exactly the outputs that
+  `prov.toml` gives a `key`. It maps these logical keys (`fig1`, `summary_stats`,
   ...) to path, hash, action hash, media type, CAS path and dataset root, and
-  holds every scalar metric from the tables in `METRICS`. Keys are sorted and there are no
+  holds every scalar metric from the tables marked `metrics = true`. Keys are sorted and there are no
   timestamps, so the file is byte-identical whenever the DAG is.
 * **`manuscript/prov.typ`** provides `#metric("key")`,
   `#verified-fig("key", [caption])`, `#allow-datasets(...)` and the `paper`
@@ -137,7 +154,7 @@ data/*.csv ──(cas-put -r)──▶ dataset root
   `<div class="prov-figure" data-hash=… data-action-hash=…>`. Figures are
   loaded from the CAS object the manifest names, so the picture always
   matches the cited hash.
-* **`bin/verify-manuscript`** (`make verify`) collects the markers with
+* **The gate** (`prov-pdf verify`) collects the markers with
   `typst eval 'query(<prov-ref>)'` and checks that:
   - every cited hash is in the store;
   - each one was produced by a successful execution, with no failed
@@ -151,71 +168,15 @@ data/*.csv ──(cas-put -r)──▶ dataset root
   - every image figure carries a marker;
   - the known-answer tests passed and covered every cited metric, and the
     paper still matches its results lock (see below).
-* **`bin/build-crate`** (`make crate`) copies the papers, the manifest, a
+* **`prov-pdf crate`** copies the papers, the manifest, a
   `.backup` snapshot of the store, the sources, and every intermediate blob
   into `dist/crate/`. It also writes `ro-crate-metadata.json`, with one
   `CreateAction` (instrument, object, result) per current step.
 
 ## Adding an analysis step
 
-Each step is a small rule file next to its script. The Makefile includes
-every `*.mk` in `data/`, `queries/`, `plots/` and `analysis/`, so adding a
-figure, table or metric means adding a rule file and nothing else.
-`plots/fig2.mk` is a complete example:
-
-```make
-PUBLISHED += build/fig2.svg            # publish it in build/provenance.json
-build/fig2.svg: build/data.csv plots/fig2.gp $(THIS) $(TOOLS) | $(DB)
-	$(CASPUT) -o $@ -k fig2 -m image/svg+xml -s plot:fig2 \
-	  -I build/data.csv -i plots/fig2.gp -p 'gnuplot=$(GNUPLOT_V)' \
-	  -- gnuplot -e "out='{out}'" plots/fig2.gp
-```
-
-Then cite it in the paper with `#verified-fig("fig2", [Caption]) <fig:spread>`.
-
-* **Any command.** Use Python, R, Julia, awk, gnuplot, a binary, or a shell
-  pipeline. Declare every file it reads with `-i` (or `-I` for stdin), and
-  record its version with `-p name=version`. Only declared inputs are
-  tracked, and the script is responsible for its own determinism (fixed
-  seeds, sorted output, fixed float precision).
-* **Output.** By default the command's stdout is the output. Tools that write
-  to a named file get `{out}`, a temporary path ending in the `-o`
-  extension, so `ggsave()` and `savefig()` pick the right format. For
-  example: `-- Rscript plots/fig3.R {out}`.
-* **Several outputs from one run.** Repeat `-o` (each followed by its own
-  `-k`/`-m`) and write them through `{out1}`, `{out2}`, ... The outputs are
-  recorded, cached and published together. In Make, give the recipe to the
-  first output and make the others depend on it (this works in GNU make
-  3.81 too):
-  ```make
-  PUBLISHED += build/a.png build/b.pdf
-  build/a.png: build/data.csv analysis/ab.py $(THIS) $(TOOLS) | $(DB)
-  	$(CASPUT) -o build/a.png -k a -m image/png -o build/b.pdf -k b -m application/pdf \
-  	  -s plot:ab -i build/data.csv -i analysis/ab.py -- python3 analysis/ab.py '{out1}' '{out2}'
-  build/b.pdf: build/a.png
-  ```
-* **Figure formats.** `verified-fig` embeds SVG, PNG, JPEG, GIF, WebP or PDF
-  according to the step's `-m` media type. Pass `format:` to override it.
-* **Inline numbers.** Any published TSV with
-  `key<TAB>value[<TAB>unit[<TAB>description]]` rows becomes a source of
-  `#metric()` values once its rule adds `METRICS += build/x.tsv`. Blank
-  lines and `#` lines are skipped, and a key defined in two tables is an
-  error. See [Units and descriptions](#units-and-descriptions-on-metrics).
-* **More than one dataset.** Register each dataset with
-  `cas-put -r -o build/x.csv -k x`. A paper that cites artifacts from
-  several datasets declares them with `#allow-datasets("dataset", "x")`.
-  Without that declaration, `make verify` requires one dataset root that
-  every citation derives from.
-  Every cited artifact must trace back to a registered dataset, so a
-  schematic figure with no data lineage is rejected.
-* **Removing a step.** Delete its `.mk` file. Its outputs drop out of the
-  manifest on the next `make`. `make manifest` re-emits the manifest from the
-  current refs without rebuilding anything.
-
-### Without Make: `prov.toml` (optional)
-
-`prov.toml` describes the same pipeline in one file, and the Rust program runs
-it. The step above is written:
+Each step is an entry in `prov.toml`, so adding a figure, table or metric means
+adding an entry and its script. The step for Fig. 2 is a complete example:
 
 ```toml
 [step."plot:fig2"]
@@ -226,26 +187,55 @@ tools = ["gnuplot"]
 out = { path = "build/fig2.svg", key = "fig2", type = "image/svg+xml" }
 ```
 
-```sh
-(cd rust && cargo build --release)
-rust/target/release/prov-pdf build      # as make
-rust/target/release/prov-pdf verify     # as make verify; --both also runs the shell gate
-rust/target/release/prov-pdf watch      # a live draft with every check (see The writing loop)
-rust/target/release/prov-pdf accept     # as make accept
-rust/target/release/prov-pdf references # as make references
-rust/target/release/prov-pdf crate      # as make crate
-```
+Then cite it in the paper with `#verified-fig("fig2", [Caption], alt: "...")
+<fig:spread>`, refer to it with `@fig:spread`, and run `prov-pdf accept` once you
+have reviewed the result.
 
-Results are identical and share one store with `make`. Mistakes in the file are
-reported before anything runs, and one failing step does not hide another.
-`make` is still the default and reads only the `.mk` files, so **change a step
-in both places** if you use both. [rust/PORT.md](rust/PORT.md) has the full
-format and shows how to convert a `.mk` file.
+* **Any command.** Use Python, R, Julia, awk, gnuplot, a binary, or a shell
+  pipeline (`["sh", "-c", "..."]`). List every file it reads in `inputs` (or
+  `stdin`), and its tools in `tools`: each has a `[tool.NAME]` table that says
+  how to ask for its version. Only declared inputs are tracked, and the script
+  is responsible for its own determinism (fixed seeds, sorted output, fixed
+  float precision).
+* **Output.** By default the command's stdout is the output. Tools that write
+  to a named file get `{out}`, a temporary path with the extension of the
+  output's path, so `ggsave()` and `savefig()` pick the right format. For
+  example: `run = ["Rscript", "plots/fig3.R", "{out}"]`.
+* **Several outputs from one run.** Give `out` a list, and write them through
+  `{out1}`, `{out2}`, ... They are recorded, reused and published together:
+  ```toml
+  [step."plot:ab"]
+  run = ["python3", "analysis/ab.py", "{out1}", "{out2}"]
+  inputs = ["build/data.csv", "analysis/ab.py"]
+  out = [
+    { path = "build/a.png", key = "a", type = "image/png" },
+    { path = "build/b.pdf", key = "b", type = "application/pdf" },
+  ]
+  ```
+* **Figure formats.** `verified-fig` embeds SVG, PNG, JPEG, GIF, WebP or PDF
+  according to the output's `type`. Pass `format:` to override it.
+* **Inline numbers.** A TSV with
+  `key<TAB>value[<TAB>unit[<TAB>description]]` rows becomes a source of
+  `#metric()` values when its output has `metrics = true`. Blank
+  lines and `#` lines are skipped, and a key defined in two tables is an
+  error. See [Units and descriptions](#units-and-descriptions-on-metrics).
+* **More than one dataset.** Add a `[dataset.x]` table for each. A paper that
+  cites artifacts from several datasets declares them with
+  `#allow-datasets("dataset", "x")`. Without that declaration, the gate
+  requires one dataset root that every citation derives from.
+  Every cited artifact must trace back to a registered dataset, so a
+  schematic figure with no data lineage is rejected.
+* **Removing a step.** Delete its entry. Its outputs drop out of the manifest
+  on the next build.
+
+Mistakes in the file are reported before anything runs, and one failing step
+does not hide another. [rust/PORT.md](rust/PORT.md#provtoml) describes every
+field, and shows how to convert the `.mk` files of an earlier version.
 
 ## Guarding the prose: number lint and claims
 
 Provenance proves where a cited value came from. It cannot stop text that
-bypasses the citation helpers. The checks below, all run by `make verify`, narrow that gap,
+bypasses the citation helpers. The checks below, all run by `prov-pdf verify`, narrow that gap,
 which matters most when a draft is written or edited by an AI model.
 
 * **Number lint.** The paper template marks every number in the text. A
@@ -261,7 +251,7 @@ which matters most when a draft is written or edited by an AI model.
   verify:   cite it with #metric(), back it with #claim(), or mark a deliberate constant with #literal[]
   ```
 
-  `PROV_LINT=warn make verify` only reports, and `PROV_LINT=off` skips the
+  `PROV_LINT=warn prov-pdf verify` only reports, and `PROV_LINT=off` skips the
   whole prose lint (this and the next item).
 * **Number words and comparisons.** Numbers written as words also fail:
   "two" to "ninety-nine", "hundred", "thousand", "million", "billion",
@@ -300,7 +290,7 @@ which matters most when a draft is written or edited by an AI model.
 
   The test must name at least one metric and return a boolean, or the paper
   does not compile. The metrics it names are cited, so their provenance goes
-  through the same gate. `make verify` fails when a claim is false:
+  through the same gate. `prov-pdf verify` fails when a claim is false:
 
   ```
   verify: FAIL: claim does not hold: slope_alpha > slope_gamma  (slope_alpha=0.347, slope_gamma=0.496)
@@ -311,15 +301,13 @@ which matters most when a draft is written or edited by an AI model.
   `queries/sensor_stats.sql` (per-sensor slope and range).
 
   **Showing the claims.** Claims render as ordinary text by default. Build
-  with `make all CLAIM_MARKS=on` to put a green tick after each claim and a
+  with `prov-pdf build --claim-marks` (`make CLAIM_MARKS=on`) to put a green tick after each claim and a
   legend (`✓ checked claim`) in the footer. A claim whose test fails gets a
-  red cross, so a draft built without `make verify` still shows it. In HTML
+  red cross, so a draft built without the checks still shows it. In HTML
   the marker is a `sup.prov-mark`. With or without it, hovering over a claim
   shows its test, whether it holds, and the values it was evaluated on. The setting
   is passed to Typst as `--input claim-marks=on|off`, so both PDFs are stored
-  and switching back and forth reuses them without recompiling. The option
-  is remembered in `build/.options` only to trigger that rebuild: a plain
-  `make` means `off`.
+  and switching back and forth reuses them without recompiling.
 
 * **Checkable Methods statements.** A Methods section names its scripts,
   and nothing used to check those names, so an outdated or invented
@@ -342,7 +330,7 @@ which matters most when a draft is written or edited by an AI model.
          its step query:summary_stats used build/data.csv, queries/summary_stats.sql
   ```
 
-  `make verify` then checks `provenance.db`: the step ran successfully with
+  `prov-pdf verify` then checks `provenance.db`: the step ran successfully with
   that file as a recorded input, and the file has not changed since. Edit a
   script without rebuilding and verify says so (`method-stale`).
   `#source(path)` checks that the file's current content was an input
@@ -351,7 +339,7 @@ which matters most when a draft is written or edited by an AI model.
   byte-identical output does not count. Both helpers print the path in
   monospace; in HTML it is a `code.prov-source` whose tooltip says what was
   checked. Every named file is recorded in the results lock with its
-  SHA-256, so a change to a script the Methods describe needs `make accept`,
+  SHA-256, so a change to a script the Methods describe needs `prov-pdf accept`,
   which is the prompt to re-read that paragraph.
 
   The prose lint also flags file paths typed as text or as raw
@@ -398,7 +386,7 @@ columns go into `build/provenance.json` and the `metrics` table of
   or through a claim) with value, unit, description and source. The example
   paper ends with one, so a reviewer, or a second AI pass, can check each
   value's meaning against the sentence that uses it.
-* `make verify` notes cited metrics that have no description.
+* `prov-pdf verify` notes cited metrics that have no description.
 
 A store created by an earlier version (schema v2 or v3) is upgraded in place.
 
@@ -414,13 +402,13 @@ writer expects:
 wilkinson2016	10.1038/sdata.2016.18	Wilkinson	2016	FAIR guiding principles
 ```
 
-1. `make references` asks the DOI resolver (doi.org, content negotiation,
+1. `prov-pdf references` asks the DOI resolver (doi.org, content negotiation,
    covering Crossref, DataCite and mEDRA DOIs) for each new DOI's metadata. It
    saves the fields a bibliography needs in `manuscript/references.json`.
    A DOI that does not resolve fails here. This is the only step that needs
    the network, so commit the snapshot: builds stay offline and
    deterministic, and a reviewer can diff the metadata.
-2. `make` runs `bin/make-bibliography` as a recorded step. It checks each
+2. A build makes the bibliography as a recorded step. It checks each
    DOI's first author, year and title fragment against the expectation in
    the TSV, so a real DOI that points to the wrong work fails the build. The
    title fragment matters because author and year often collide (the same
@@ -428,13 +416,13 @@ wilkinson2016	10.1038/sdata.2016.18	Wilkinson	2016	FAIR guiding principles
    punctuation and markup:
 
    ```
-   make-bibliography: line 9: retro2018: the registry title of 10.5555/prov-pdf.test.3 is
+   bibliography: line 9: retro2018: the registry title of 10.5555/prov-pdf.test.3 is
      'A retracted test record', which does not contain 'an unrelated title'
    ```
- Then it writes
-   `build/references.yml` (Hayagriva) from the registry metadata alone.
+
+   Then it writes `build/references.yml` (Hayagriva) from the registry metadata alone.
 3. `#verified-bibliography()` places that file and cites it like any
-   artifact, so `make verify` checks that it is current, unaltered and built
+   artifact, so `prov-pdf verify` checks that it is current, unaltered and built
    by a successful step. Verify fails if the document has any other
    `#bibliography`.
 
@@ -447,7 +435,7 @@ fail. The summary line counts the verified ones:
 
 **Retractions and other notices.** The snapshot also keeps the update
 notices the registry links to each work (Crossref's `updated-by`, which
-includes Retraction Watch data). `make verify` fails when the paper cites a
+includes Retraction Watch data). `prov-pdf verify` fails when the paper cites a
 retracted work (also partial retractions, withdrawals and removals), warns
 on an expression of concern, and notes corrections and addenda:
 
@@ -460,8 +448,8 @@ The second line is real: the FAIR principles paper the example cites has a
 2019 addendum. `PROV_RETRACTED=warn` reports a retraction without failing,
 for a paper that discusses the retracted work. Notices appear after
 publication, and the snapshot is offline, so re-check from time to time
-with `make references-refresh`, which re-fetches every DOI. An entry saved
-before notices were recorded is re-fetched by `make references`. A
+with `prov-pdf references --refresh`, which re-fetches every DOI. An entry saved
+before notices were recorded is re-fetched by `prov-pdf references`. A
 retraction also shows in the results lock (`doi:… (retracted)`).
 
 **Unused entries.** A reference listed in `references.tsv` but never cited
@@ -475,9 +463,9 @@ supports the sentence that cites it. That still needs a reader.
 
 ## Data and value contracts
 
-**Input schema.** A dataset may carry a contract: a `.schema` file next to
-the CSV (`data/sample_readings.schema` for `data/sample_readings.csv`).
-`bin/check-data` checks it in SQLite *before* the CSV is registered, so data
+**Input schema.** A dataset may carry a contract, named by `schema` in
+`prov.toml` (`data/sample_readings.schema` for `data/sample_readings.csv`).
+`prov-pdf` checks it *before* the CSV is registered, so data
 that breaks it never reaches a step and nothing is built from it:
 
 ```
@@ -509,8 +497,9 @@ check-data: bad_readings.csv: line 128: value = 140.5 is outside 0..100
 check-data: bad_readings.csv breaks its contract bad_readings.schema (4 problem(s)); nothing was registered
 ```
 
-A dataset without a schema (`make DATA=other.csv` with no `other.schema`)
-is registered unchecked; `DATA_SCHEMA=` names a schema elsewhere. A change
+A dataset without a `schema` in `prov.toml` is registered unchecked. With
+`prov-pdf build --data other.csv` (`make DATA=other.csv`), the contract is
+`other.schema`, if there is one. A change
 to the data's shape then needs a deliberate change to the schema, visible
 in review.
 
@@ -518,7 +507,7 @@ in review.
 value must meet: `int`, `>=N`, `>N`, `<=N`, `<N`, and intervals such as
 `[0,1]`, `(0,1]` or `[0,)`, separated by spaces (`int >=1`). The example
 queries declare counts as `int >=1`, standard deviations and ranges as
-`>=0`, and R² as `[0,1]`. `make verify` checks every metric in the
+`>=0`, and R² as `[0,1]`. `prov-pdf verify` checks every metric in the
 manifest on every build, cited or not, and malformed limits fail when the
 manifest is built:
 
@@ -532,7 +521,7 @@ shows its limits.
 
 ## Output hygiene
 
-`make verify` also checks the rendered document:
+`prov-pdf verify` also checks the rendered document:
 
 * **Typst warnings are errors.** An unknown font, a missing glyph or any
   other warning from the compiler fails, with its location
@@ -552,8 +541,8 @@ shows its limits.
 
 Provenance proves *where* a number came from, not that the code computed
 the right thing. If a step divides by `n` where it should divide by
-`n - 1`, the gate still certifies the wrong value. `make kat` (also run by
-`make verify`) tests the analysis steps themselves:
+`n - 1`, the gate still certifies the wrong value. `prov-pdf kat` (also run by
+`prov-pdf verify`) tests the analysis steps themselves:
 
 * **Hand-worked answers.** `kat/<name>/data.csv` is a small fixture
   dataset designed so that its results can be worked out by hand.
@@ -565,14 +554,14 @@ the right thing. If a step divides by `n` where it should divide by
   in plain awk with textbook formulas. Each test checks the pipeline
   against it, on the fixture and, through `kat/sample-data/` (which has no
   `data.csv`), on the paper's own dataset.
-* **The real rules.** `bin/kat` runs the project's unchanged Make rules in
-  a throwaway copy with `DATA=` set to the fixture, so it tests exactly the
+* **The real steps.** The tests run the project's unchanged `prov.toml` in
+  a throwaway copy, with the fixture as its dataset, so they test exactly the
   code the paper uses.
 * Numbers must agree to the precision the step prints (half a unit in its
   last digit), unless a third column gives a tolerance.
 
 The report, `build/kat.json`, lists every check and the metric keys that
-passed one. `make verify` fails if a check failed, and notes cited metrics
+passed one. `prov-pdf verify` fails if a check failed, and notes cited metrics
 that no test covers (`PROV_KAT=error` fails on them, `off` skips this). The
 example covers all 15 cited metrics. With the SD bug above, both the hand
 answer and the oracle fail:
@@ -592,17 +581,17 @@ derivations, but a mistake now has to be made twice, independently.
 its unit, the SHA-256 of each figure, each claim and whether it holds, each
 reference's DOI, each literal, and the SHA-256 of each file a Methods
 statement names. It is committed with the paper.
-`make verify` fails when the paper no longer matches it, and says exactly
+`prov-pdf verify` fails when the paper no longer matches it, and says exactly
 what changed:
 
 ```
 verify: FAIL: results lock: changed: metric mean: 14.79 a.u. -> 14.792 a.u.
-verify:   review the changes; if they are intended, run 'make accept' to update manuscript/paper.lock
+verify:   review the changes; if they are intended, run 'prov-pdf accept' to update manuscript/paper.lock
 ```
 
 If you, a collaborator or an AI changes a query, a script or the data, the
 changes to the paper's results become a visible step in review, not a side
-effect. `make accept` writes the lock, and only when every other check
+effect. `prov-pdf accept` writes the lock, and only when every other check
 passes. `PROV_LOCK=warn` reports without failing; `off` skips the check.
 Figures are locked by SHA-256 of their bytes, whatever the store's hash, so
 a different gnuplot or font also shows up as a change (see
@@ -615,15 +604,15 @@ drafting the paper can read the problems and fix each one directly, instead
 of parsing text output. The loop is:
 
 ```sh
-make verify                         # build, run every check, write build/verify.json
+prov-pdf verify                     # build, run every check, write build/verify.json
 jq -r '.findings[] | select(.severity == "error")
        | "\(.check) \(.key) p\(.page // "-"): \(.message)\n  fix: \(.hint)"' build/verify.json
-# fix each finding at its key, run make verify again, until .ok is true
+# fix each finding at its key, run prov-pdf verify again, until .ok is true
 ```
 
-`bin/verify-manuscript --json` writes the report to stdout (the human
-messages go to stderr) and `--json=FILE` to a file. `make verify` and
-`make accept` always write `build/verify.json`. **`make verify` runs the
+`prov-pdf gate --json` runs only the checks, writes the report to stdout (the human
+messages go to stderr), or with `--json=FILE` to a file. `prov-pdf verify` and
+`prov-pdf accept` always write `build/verify.json`. **`prov-pdf verify` runs the
 build itself**, so a failure at any stage still ends in that file with a
 finding saying what to fix. That covers a dataset that breaks its contract,
 a reference that does not match the registry, malformed metric limits and a
@@ -712,7 +701,7 @@ The cases that give this kind of error are:
 "Did you mean" is a guess based on edit distance. A suggestion is given only
 when a key is close (at most max(2, a third of its length) edits away);
 otherwise the hint says to choose from `expected`. Labels for `@` references
-are found by searching the document source. If `make verify` stops because
+are found by searching the document source. If `prov-pdf verify` stops because
 the Typst compile step failed, verify still evaluates the document, so the
 report holds this finding rather than the step's raw error output.
 
@@ -729,96 +718,62 @@ The check ids are:
   `reference-retracted`, `reference-concern`, `reference-updated`,
   `reference-unused`
 * build: `data-contract`, `manifest`, `step`, `build`, `setup`, and `config`
-  (a mistake in `prov.toml`, from `prov-pdf verify`)
+  (a mistake in `prov.toml`)
 
-## The writing loop: preview, watch and verify
+## The writing loop: watch and verify
 
 There are two speeds, and only the slower one counts:
 
-| | `make preview` | `make verify` (or `make watch`) |
+| | `prov-pdf watch` | `prov-pdf verify` |
 |---|---|---|
-| What runs | `typst watch`, kept running: the document and fonts stay in memory and only what changed is recompiled | the build (only the steps whose inputs changed), the known-answer tests and every check |
-| After an edit to the paper | about 0.2 s | about 1 s |
-| Errors you see | everything `prov.typ` raises while compiling: an unknown key (with the known keys), a failing claim, a bare number | all of that, plus the provenance, reference, lock and hygiene checks, in `build/verify.json` |
-| Output | `build/preview/paper.pdf` (or HTML served with live reload), marked "Preview: not verified" on every page | `build/paper.pdf` and `build/paper.html`, recorded in the store |
+| What runs | one process, kept open: the document and fonts stay in memory. Steps that need it run again in the background | the build (only the steps whose inputs changed), the known-answer tests and every check |
+| After an edit to the paper | about 0.1 s (0.3 s in the browser) | about 1 s |
+| Checks | all of them | all of them |
+| Output | `build/preview/`, marked "Preview: not verified" on every page | `build/paper.pdf` and `build/paper.html`, recorded in the store |
 
 The times were measured in this repository's container on the sample paper
-(4 CPUs). Use the preview while drafting and `make verify` before you trust
-or share the result:
+(4 CPUs). Use `watch` while drafting, and `verify` before you trust or share the
+result:
 
 ```sh
-make preview                     # build/preview/paper.pdf; open it in a viewer that reloads
-make preview PREVIEW=html        # http://127.0.0.1:3000, reloads on save (PREVIEW_PORT=...)
-make watch                       # in another terminal: rebuild and verify on every save
+prov-pdf watch                   # http://127.0.0.1:3000 and build/preview/paper.pdf
+prov-pdf watch --port 8080       # or --no-serve: files only, no web page
 ```
 
-The preview runs outside the provenance store: it records nothing, publishes
-nothing, and its pages carry a banner, so it cannot be mistaken for the
-verified paper. It reads `build/provenance.json`, so when a rebuild changes
-the data (`make`, or `make watch` in another terminal), the preview updates
-too.
+The page shows the paper with the findings above it. An agent can read the same
+findings from `build/preview/draft.json`. The draft is outside the provenance
+store: nothing about it is recorded, and its pages carry a banner, so it cannot
+be mistaken for the verified paper. See [rust/PORT.md](rust/PORT.md) for the
+details.
 
-**Both at once (optional).** With the Rust program, one command shows the draft
-and runs every check after each save:
+What makes `prov-pdf verify` fast:
 
-```sh
-rust/target/release/prov-pdf watch   # http://127.0.0.1:3000 and build/preview/paper.pdf
-```
-
-The page shows the paper with the findings above it, about 0.1 s after a save
-(0.3 s in the browser). When data, a script or `prov.toml` changes, the steps
-that need it run in the background. An agent can read the same findings from
-`build/preview/draft.json`. It is still a draft: nothing is recorded, and only
-`verify` can verify the paper. It needs a `prov.toml`; see
-[rust/PORT.md](rust/PORT.md) for the options and the file's format.
-
-What makes `make verify` fast:
-
-* **Rust engine (optional).** `make ENGINE=rust` runs the steps with the Rust
-  version of `cas-put`, which takes about 4 ms per cached step instead of 45.
-  It shares the store with the shell version, so switching rebuilds nothing.
-  Data contracts, known-answer tests, references and the RO-Crate use it too.
-  `GATE=rust` does the same for the gate (20 ms instead of 218 ms), with an
-  identical report.
-  Build it first with `cd rust && cargo build --release`; see
-  [rust/PORT.md](rust/PORT.md).
-* **Parallel steps.** `make` runs independent steps at once, with `JOBS`
-  set to the number of CPUs (`make JOBS=1` runs one step at a time). The PDF,
-  the HTML and verify's evaluation of the document (`build/facts.json`) are
-  three Typst runs at the same time. `verify-manuscript --facts=FILE` then
-  reuses that evaluation instead of running Typst again. The evaluation is
-  removed at the start of every `make verify`, so a failed build cannot leave
-  an old one behind. A serial and a parallel build give identical bytes
-  (`make test` checks this). GNU make 3.81 (macOS's `/usr/bin/make`) ignores
-  the `-j` the Makefile sets: run `make -j4 verify` there, or use a newer
-  GNU make.
-* **Few processes.** Starting a process costs a few milliseconds, and the
-  shell used to start hundreds per run: one `sqlite3`, `jq` or hash per key.
-  The checks now read everything they need from the evaluation and the
-  manifest in one `jq` pass (`bin/verify-facts.jq`). One SQL query answers
-  checks 1 to 5 for all citations and one more answers the Methods
-  statements. Every cited object, figure and source file is hashed in one
-  run of the hash tool (`p_hash_files`), and `cas-put` hashes all of a step's
-  inputs the same way. A verify run went from about 350 processes to about
-  60, and from 1.1 s of shell work to 0.2 s.
-* **Memoization.** As before, a step whose action hash already succeeded is
+* **Parallel steps.** Independent steps run at once, by default as many as there
+  are CPUs (`-j 1` runs one at a time). The PDF, the HTML and the evaluation of
+  the document for the checks (`build/facts.json`) are three Typst runs at the
+  same time. The evaluation is removed at the start of every `verify`, so a
+  failed build cannot leave an old one behind. A serial and a parallel build
+  give identical bytes (`make test` checks this).
+* **Skipped checks.** The data contracts and known-answer tests run again only
+  when something they read has changed.
+* **Memoization.** A step whose action hash already succeeded is
   relinked from the store without running. Changing the paper and changing
   it back costs nothing.
 
 ## Checking the record independently: `bin/audit`
 
-`make verify` is run by the author, and shares code with the scripts that write
-the record. `bin/audit` is a separate script that shares none. It is for anyone
+`prov-pdf verify` is run by the author, and is the program that writes the
+record. `bin/audit` is a separate script that shares none. It is for anyone
 who wants to check a project, or a crate they were sent, without rebuilding it:
 
 ```sh
-bin/audit                 # this project (or: make audit)
-bin/audit path/to/crate   # a crate made by `make crate`
+bin/audit                 # this project
+bin/audit path/to/crate   # a crate made by `prov-pdf crate`
 ```
 
 It needs `sh`, `awk`, `sqlite3` 3.37 or newer, and the hash tool of the store
-(`b3sum`, or `sha256sum`/`shasum`). It does not need Typst, gnuplot, `jq` or
-Rust. It only reads. It starts at the two papers, follows the steps back to the
+(`b3sum`, or `sha256sum`/`shasum`). It does not need Typst, gnuplot or
+`prov-pdf`. It only reads. It starts at the two papers, follows the steps back to the
 data, and checks that:
 
 * every stored file has the hash it is recorded under;
@@ -841,14 +796,13 @@ which is on the [roadmap](ROADMAP.md).
 trust, not the one in the crate: its sender could have changed it.
 
 Each step's *action text*, from which its action hash is made, is kept in the
-store for this. Steps last run by an older version have none until the next
-`make -B all`.
+store for this. Steps last run by an older version have none until they run again.
 
 ## Determinism notes
 
 * PDF: `SOURCE_DATE_EPOCH=0` and `--creation-timestamp 0` fix the document
   date and ID. `--ignore-system-fonts` with a pinned `--font-path`
-  (DejaVu, auto-detected; override with `make FONT_DIR=…`) keeps a
+  (DejaVu, auto-detected; override with `FONT_DIR=…`) keeps a
   machine's font fallback from changing the output. Body text uses fonts
   embedded in Typst.
 * SVG: fixed size, fixed font and no JS. `LC_ALL=C` keeps the decimal

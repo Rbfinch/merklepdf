@@ -1,0 +1,602 @@
+{
+  "000": [
+    1,
+    "check-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 5: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv: line 4: b = '-2.51' is not one of x\ncheck-data: d.csv: lines 2, 5: duplicate (a, b) = ('', '')\ncheck-data: d.csv breaks its contract d.schema (10 problem(s)); nothing was registered\n"
+  ],
+  "001": [
+    1,
+    "check-data: d.csv: line 2: b = 'xx' is not one of x\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "002": [
+    1,
+    "check-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a = '-2.5\ncheck-data: d.csv: line \r: \ncheck-data: d.csv: \ncheck-data: d.csv: line ' is not an integer: an integer\ncheck-data: d.csv: line \r: \ncheck-data: d.csv: \ncheck-data: d.csv: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (9 problem(s)); nothing was registered\n"
+  ],
+  "003": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "004": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = '\r' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "005": [
+    1,
+    "check-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 5: has 1 fields; the header has 2\ncheck-data: d.csv: line 5: a is empty\ncheck-data: d.csv: line 3: a = 'x' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "006": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 9: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a = '\ncheck-data: d.csv: \ncheck-data: d.csv: \ncheck-data: d.csv: line \r: \ncheck-data: d.csv: \ncheck-data: d.csv: line \r: \ncheck-data: d.csv: lines ,1,\"\"x,' is not an integer: an integer\ncheck-data: d.csv: \ncheck-data: d.csv: \ncheck-data: d.csv: line \r: \ncheck-data: d.csv: \ncheck-data: d.csv: line \r: \ncheck-data: d.csv: lines ,1,\"\"x,: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (14 problem(s)); nothing was registered\n"
+  ],
+  "007": [
+    1,
+    "check-data: d.csv: line 3: b = '\ncheck-data: d.csv: line x' is not one of x: one of x\ncheck-data: d.csv: line x: \ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "008": [
+    1,
+    "check-data: d.csv: line 2: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 2: b = '-2.5' is not one of x\ncheck-data: d.csv breaks its contract d.schema (5 problem(s)); nothing was registered\n"
+  ],
+  "009": [
+    1,
+    "check-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 2: a = '1\"' is not an integer\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n"
+  ],
+  "010": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 5: a is empty\ncheck-data: d.csv: line 3: a = '\r\"' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 5: b = '1' is not one of x\ncheck-data: d.csv breaks its contract d.schema (11 problem(s)); nothing was registered\n"
+  ],
+  "011": [
+    1,
+    "check-data: d.csv: line 4: a = ' 3' is not an integer\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "012": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: lines 2, 3: duplicate (a, b) = ('', NULL)\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "013": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "014": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a = '\ncheck-data: d.csv: \ncheck-data: d.csv: lines ,,,,\"' is not an integer: an integer\ncheck-data: d.csv: \ncheck-data: d.csv: lines ,,,,\": \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (9 problem(s)); nothing was registered\n"
+  ],
+  "015": [
+    1,
+    "check-data: d.csv: line 3: b = 'x ' is not one of x\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "016": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = 'x\ncheck-data: d.csv: \ncheck-data: d.csv: lines ,: \ncheck-data: d.csv: line \"' is not an integer: an integer\ncheck-data: d.csv: \ncheck-data: d.csv: lines ,: \ncheck-data: d.csv: line \": \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "017": [
+    1,
+    "check-data: d.csv: line 3: has 3 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: a = '1\"' is not an integer\ncheck-data: d.csv: line 3: b = '2' is not one of x\ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n"
+  ],
+  "018": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "019": [
+    1,
+    "check-data: d.csv: line 2: b = 'xx' is not one of x\ncheck-data: d.csv: line 3: b = '\ncheck-data: d.csv: line x' is not one of x: one of x\ncheck-data: d.csv: line x: \ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n"
+  ],
+  "020": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (5 problem(s)); nothing was registered\n"
+  ],
+  "021": [
+    1,
+    "check-data: d.csv: line 3: a = '2\"' is not an integer\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "022": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 3 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 5: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 5: a is empty\ncheck-data: d.csv: line 3: a = '-2.5' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv: lines 2, 4, 5: duplicate (a, b) = ('', NULL)\ncheck-data: d.csv breaks its contract d.schema (13 problem(s)); nothing was registered\n"
+  ],
+  "023": [
+    1,
+    "check-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv: line 3: b = 'x\"-2.5\ncheck-data: d.csv: lines 3,x: \ncheck-data: d.csv: line ' is not one of x: one of x\ncheck-data: d.csv: lines 3,x: \ncheck-data: d.csv: \ncheck-data: d.csv breaks its contract d.schema (6 problem(s)); nothing was registered\n"
+  ],
+  "024": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a = '\" \"x,\ncheck-data: d.csv: lines ,: \ncheck-data: d.csv: lines 1,: \ncheck-data: d.csv: line \r: \ncheck-data: d.csv: lines x\",' is not an integer: an integer\ncheck-data: d.csv: lines ,: \ncheck-data: d.csv: lines 1,: \ncheck-data: d.csv: line \r: \ncheck-data: d.csv: lines x\",: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (17 problem(s)); nothing was registered\n"
+  ],
+  "025": [
+    1,
+    "check-data: d.csv: line 2: a = '1\"\"' is not an integer\ncheck-data: d.csv: line 2: b = 'xx' is not one of x\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n"
+  ],
+  "026": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 2: a = 'x\"\"-2.5\"\"' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv breaks its contract d.schema (9 problem(s)); nothing was registered\n"
+  ],
+  "027": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "028": [
+    1,
+    "check-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n"
+  ],
+  "029": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "030": [
+    1,
+    "check-data: d.csv: line 2: has 4 fields; the header has 2\ncheck-data: d.csv: line 2: a = ' 1\"' is not an integer\ncheck-data: d.csv: line 2: b = '-2.5\"x' is not one of x\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "031": [
+    1,
+    "check-data: d.csv: line 4: has 3 fields; the header has 2\ncheck-data: d.csv: line 3: b = '\r\"x\"' is not one of x\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n"
+  ],
+  "032": [
+    1,
+    "check-data: d.csv: line 4: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b = '\ncheck-data: d.csv: \ncheck-data: d.csv: lines  ,\"-2.5-2.5, : \ncheck-data: d.csv: line ' is not one of x: one of x\ncheck-data: d.csv: \ncheck-data: d.csv: lines  ,\"-2.5-2.5, : \ncheck-data: d.csv: \ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "033": [
+    1,
+    "check-data: d.csv: line 2: a = ' 1' is not an integer\ncheck-data: d.csv: line 4: b = 'x-2.5' is not one of x\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n"
+  ],
+  "034": [
+    1,
+    "check-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a = '-2.5x \"\"' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (5 problem(s)); nothing was registered\n"
+  ],
+  "035": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "036": [
+    1,
+    "check-data: d.csv: line 2: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 2: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n"
+  ],
+  "037": [
+    1,
+    "check-data: d.csv: line 4: a = '3-2.5' is not an integer\ncheck-data: d.csv: line 3: b = '\ncheck-data: d.csv: line x' is not one of x: one of x\ncheck-data: d.csv: line x: \ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n"
+  ],
+  "038": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a = '  1' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b = ' \"x\"' is not one of x\ncheck-data: d.csv: lines 2, 3: duplicate (a, b) = ('', NULL)\ncheck-data: d.csv breaks its contract d.schema (9 problem(s)); nothing was registered\n"
+  ],
+  "039": [
+    1,
+    "check-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "040": [
+    1,
+    "check-data: d.csv: line 3: has 3 fields; the header has 2\ncheck-data: d.csv: line 4: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 4: has a quote that is never closed\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: a = ' \"' is not an integer\ncheck-data: d.csv: line 4: a = '\"x,' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv breaks its contract d.schema (10 problem(s)); nothing was registered\n"
+  ],
+  "041": [
+    1,
+    "check-data: d.csv: line 3: b = 'x\"\"x\"' is not one of x\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "042": [
+    1,
+    "check-data: d.csv: line 2: has 4 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = '\",' is not an integer\ncheck-data: d.csv: line 3: a = '\"' is not an integer\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 2: b = '1x ' is not one of x\ncheck-data: d.csv breaks its contract d.schema (6 problem(s)); nothing was registered\n"
+  ],
+  "043": [
+    1,
+    "check-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 2: b = 'x\ncheck-data: d.csv: lines \r2,\"x' is not one of x: one of x\ncheck-data: d.csv: lines \r2,\"x: \ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n"
+  ],
+  "044": [
+    1,
+    "check-data: d.csv: line 2: has 5 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b = ' 1' is not one of x\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "045": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "046": [
+    1,
+    "check-data: d.csv: line 2: has 5 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a = '-2.5' is not an integer\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 2: b = '1' is not one of x\ncheck-data: d.csv breaks its contract d.schema (6 problem(s)); nothing was registered\n"
+  ],
+  "047": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "048": [
+    1,
+    "check-data: d.csv: line 2: has 3 fields; the header has 2\ncheck-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 5: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = '\r' is not an integer\ncheck-data: d.csv: line 3: a = '\" ,,\ncheck-data: d.csv: \ncheck-data: d.csv: line 1\"-2.5' is not an integer: an integer\ncheck-data: d.csv: \ncheck-data: d.csv: line 1\"-2.5: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (11 problem(s)); nothing was registered\n"
+  ],
+  "049": [
+    1,
+    "check-data: d.csv: line 2: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = '\"1,x\ncheck-data: d.csv: lines 2,\"x' is not an integer: an integer\ncheck-data: d.csv: lines 2,\"x: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "050": [
+    1,
+    "check-data: d.csv: line 2: has 4 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "051": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = 'x' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "052": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = ',,,\r,x' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "053": [
+    1,
+    "check-data: d.csv: line 4: has 3 fields; the header has 2\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n"
+  ],
+  "054": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 4 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (6 problem(s)); nothing was registered\n"
+  ],
+  "055": [
+    1,
+    "check-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "056": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a = '-2.5\"-2.5' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b = '-2.5' is not one of x\ncheck-data: d.csv: lines 2, 3: duplicate (a, b) = ('', NULL)\ncheck-data: d.csv breaks its contract d.schema (10 problem(s)); nothing was registered\n"
+  ],
+  "057": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 4: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b = '\"x\ncheck-data: d.csv: lines 2,\"x' is not one of x: one of x\ncheck-data: d.csv: lines 2,\"x: \ncheck-data: d.csv breaks its contract d.schema (8 problem(s)); nothing was registered\n"
+  ],
+  "058": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 5: has 1 fields; the header has 2\ncheck-data: d.csv: line 6: has a quote that is never closed\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 6: a is empty\ncheck-data: d.csv: line 5: a = 'x' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv: line 6: b = ',' is not one of x\ncheck-data: d.csv breaks its contract d.schema (13 problem(s)); nothing was registered\n"
+  ],
+  "059": [
+    1,
+    "check-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 5: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 6: a is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv: lines 4, 6: duplicate (a, b) = ('', 'x')\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "060": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 5: a is empty\ncheck-data: d.csv: line 2: a = ' \"\"\"\"' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 5: b = '\rx' is not one of x\ncheck-data: d.csv breaks its contract d.schema (10 problem(s)); nothing was registered\n"
+  ],
+  "061": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "062": [
+    1,
+    "check-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b = '\r,, ,,\ncheck-data: d.csv: lines ,1,: \ncheck-data: d.csv: line  \"' is not one of x: one of x\ncheck-data: d.csv: lines ,1,: \ncheck-data: d.csv: line  \": \ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "063": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "064": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: a = '\"x\"\ncheck-data: d.csv: lines ,x' is not an integer: an integer\ncheck-data: d.csv: lines ,x: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b = '\"' is not one of x\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "065": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "066": [
+    1,
+    "check-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = '   \ncheck-data: d.csv: lines ,1-2.5\",\"xx' is not an integer: an integer\ncheck-data: d.csv: lines ,1-2.5\",\"xx: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (6 problem(s)); nothing was registered\n"
+  ],
+  "067": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "068": [
+    1,
+    "check-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 2: b = '-2.5' is not one of x\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "069": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "070": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = ' 1x' is not an integer\ncheck-data: d.csv: line 3: a = '\ncheck-data: d.csv: \ncheck-data: d.csv: \ncheck-data: d.csv: lines x\", ' is not an integer: an integer\ncheck-data: d.csv: \ncheck-data: d.csv: \ncheck-data: d.csv: lines x\", : \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (9 problem(s)); nothing was registered\n"
+  ],
+  "071": [
+    1,
+    "check-data: d.csv: line 3: b = '-2.5x\ncheck-data: d.csv: line ' is not one of x: one of x\ncheck-data: d.csv: \ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n"
+  ],
+  "072": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has a quote that is never closed\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = 'x-2.5' is not an integer\ncheck-data: d.csv: line 3: a = '-2.5\"' is not an integer\ncheck-data: d.csv: line 4: a = '\ncheck-data: d.csv: line \": \ncheck-data: d.csv: lines ,1-2.5\"\r ' is not an integer: an integer\ncheck-data: d.csv: line \": \ncheck-data: d.csv: lines ,1-2.5\"\r : \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv breaks its contract d.schema (14 problem(s)); nothing was registered\n"
+  ],
+  "073": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "074": [
+    1,
+    "check-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 4: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 5: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 2: b = '-2.5\"' is not one of x\ncheck-data: d.csv: line 3: b = '\"1\"\ncheck-data: d.csv: line \"1' is not one of x: one of x\ncheck-data: d.csv: line \"1: \ncheck-data: d.csv breaks its contract d.schema (11 problem(s)); nothing was registered\n"
+  ],
+  "075": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "076": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: a = ' -2.5' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (6 problem(s)); nothing was registered\n"
+  ],
+  "077": [
+    1,
+    "check-data: d.csv: line 2: a = '1\rx' is not an integer\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "078": [
+    1,
+    "check-data: d.csv: line 2: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: a = '\r' is not an integer\ncheck-data: d.csv: line 2: b = 'x\"\"\r' is not one of x\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "079": [
+    1,
+    "check-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a = 21 is outside 0..5\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n"
+  ],
+  "080": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: a = '\",-2.5\ncheck-data: d.csv: lines ,,\"\"' is not an integer: an integer\ncheck-data: d.csv: lines ,,\"\": \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "081": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "082": [
+    1,
+    "check-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = '\ncheck-data: d.csv: lines  -2.5\",\r: \ncheck-data: d.csv: lines ,\"' is not an integer: an integer\ncheck-data: d.csv: lines  -2.5\",\r: \ncheck-data: d.csv: lines ,\": \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (8 problem(s)); nothing was registered\n"
+  ],
+  "083": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "084": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 5: has 1 fields; the header has 2\ncheck-data: d.csv: line 6: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 2: a = '1\"\"' is not an integer\ncheck-data: d.csv: line 5: a = '-2.51' is not an integer\ncheck-data: d.csv: line 6: a = '1\"' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv: line 6: b is empty\ncheck-data: d.csv: lines 3, 4: duplicate (a, b) = ('', NULL)\ncheck-data: d.csv breaks its contract d.schema (16 problem(s)); nothing was registered\n"
+  ],
+  "085": [
+    1,
+    "check-data: d.csv: line 2: a = '-2.51' is not an integer\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "086": [
+    1,
+    "check-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 3: a = '1\"' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b = '-2.5\"' is not one of x\ncheck-data: d.csv breaks its contract d.schema (6 problem(s)); nothing was registered\n"
+  ],
+  "087": [
+    1,
+    "check-data: d.csv: line 2: a = '1\"' is not an integer\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "088": [
+    1,
+    "check-data: d.csv: line 2: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 2: b = '-2.5 \"\"x\r1\"' is not one of x\ncheck-data: d.csv breaks its contract d.schema (5 problem(s)); nothing was registered\n"
+  ],
+  "089": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "090": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 4 fields; the header has 2\ncheck-data: d.csv: line 5: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: lines 3, 4: duplicate (a, b) = ('', '')\ncheck-data: d.csv breaks its contract d.schema (10 problem(s)); nothing was registered\n"
+  ],
+  "091": [
+    1,
+    "check-data: d.csv: line 4: has 3 fields; the header has 2\ncheck-data: d.csv: line 3: a = '2 ' is not an integer\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n"
+  ],
+  "092": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a = '\ncheck-data: d.csv: lines ,1\" \"\r: \ncheck-data: d.csv: line -2.5: \ncheck-data: d.csv: line ' is not an integer: an integer\ncheck-data: d.csv: lines ,1\" \"\r: \ncheck-data: d.csv: line -2.5: \ncheck-data: d.csv: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (12 problem(s)); nothing was registered\n"
+  ],
+  "093": [
+    1,
+    "check-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 5: has 1 fields; the header has 2\ncheck-data: d.csv: line 5: a is empty\ncheck-data: d.csv: line 3: a = '\"2,\"x' is not an integer\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv breaks its contract d.schema (8 problem(s)); nothing was registered\n"
+  ],
+  "094": [
+    1,
+    "check-data: d.csv: line 2: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 2: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b = 'x\" \" ,-2.5\ncheck-data: d.csv: lines ,' is not one of x: one of x\ncheck-data: d.csv: lines ,: \ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "095": [
+    1,
+    "check-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "096": [
+    1,
+    "check-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: a = '1\" 1' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b = '\"1' is not one of x\ncheck-data: d.csv breaks its contract d.schema (6 problem(s)); nothing was registered\n"
+  ],
+  "097": [
+    1,
+    "check-data: d.csv: line 2: a = 'x1' is not an integer\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "098": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv: line 3: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: a = 'x' is not an integer\ncheck-data: d.csv: line 3: a = '\r-2.5x\"\"-2.5 1' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "099": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "100": [
+    1,
+    "check-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a = '-2.5\"' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv breaks its contract d.schema (8 problem(s)); nothing was registered\n"
+  ],
+  "101": [
+    1,
+    "check-data: d.csv: line 2: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n"
+  ],
+  "102": [
+    1,
+    "check-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = '\", \ncheck-data: d.csv: line \r: \ncheck-data: d.csv: lines  ,' is not an integer: an integer\ncheck-data: d.csv: line \r: \ncheck-data: d.csv: lines  ,: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (8 problem(s)); nothing was registered\n"
+  ],
+  "103": [
+    1,
+    "check-data: d.csv: line 4: b = 'x\"' is not one of x\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "104": [
+    1,
+    "check-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b = ',11' is not one of x\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "105": [
+    1,
+    "check-data: d.csv: line 4: a = 31 is outside 0..5\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "106": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 6: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 5: a is empty\ncheck-data: d.csv: line 4: a = '\ncheck-data: d.csv: lines -2.5x \",,\r' is not an integer: an integer\ncheck-data: d.csv: lines -2.5x \",,\r: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv breaks its contract d.schema (14 problem(s)); nothing was registered\n"
+  ],
+  "107": [
+    1,
+    "check-data: d.csv: line 3: has 3 fields; the header has 2\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "108": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = 'x' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "109": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "110": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 3: a = '1\"\"\"' is not an integer\ncheck-data: d.csv: line 5: a = '-2.5' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 5: b = '-2.5  ' is not one of x\ncheck-data: d.csv breaks its contract d.schema (10 problem(s)); nothing was registered\n"
+  ],
+  "111": [
+    1,
+    "check-data: d.csv: line 2: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: b = '\r' is not one of x\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n"
+  ],
+  "112": [
+    1,
+    "check-data: d.csv: line 2: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = '\"-2.5' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (5 problem(s)); nothing was registered\n"
+  ],
+  "113": [
+    1,
+    "check-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a = '2,\"x' is not an integer\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n"
+  ],
+  "114": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = 'xx' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "115": [
+    1,
+    "check-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "116": [
+    1,
+    "check-data: d.csv: line 2: a = '\r\"' is not an integer\ncheck-data: d.csv: line 2: b = ' \r\"1' is not one of x\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n"
+  ],
+  "117": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "118": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a = '\" , 11' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (8 problem(s)); nothing was registered\n"
+  ],
+  "119": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "120": [
+    1,
+    "check-data: d.csv: line 5: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 5: a = 11 is outside 0..5\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv: line 3: b = '1\"\"' is not one of x\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "121": [
+    1,
+    "check-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: a = 'x' is not an integer\ncheck-data: d.csv: line 5: a = '3x' is not an integer\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv breaks its contract d.schema (5 problem(s)); nothing was registered\n"
+  ],
+  "122": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n"
+  ],
+  "123": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "124": [
+    1,
+    "check-data: d.csv: line 2: a = 'x' is not an integer\ncheck-data: d.csv: line 3: a = '\r\"\"  ' is not an integer\ncheck-data: d.csv: line 3: b = '1\"' is not one of x\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "125": [
+    1,
+    "check-data: d.csv: line 3: has 3 fields; the header has 2\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n"
+  ],
+  "126": [
+    1,
+    "check-data: d.csv: line 2: has a quote that is never closed\ncheck-data: d.csv: line 2: has 5 fields; the header has 2\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "127": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "128": [
+    1,
+    "check-data: d.csv: line 2: has 4 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 2: b = 'x\"\r-2.5' is not one of x\ncheck-data: d.csv: lines 3, 4: duplicate (a, b) = ('', NULL)\ncheck-data: d.csv breaks its contract d.schema (10 problem(s)); nothing was registered\n"
+  ],
+  "129": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "130": [
+    1,
+    "check-data: d.csv: line 3: has 3 fields; the header has 2\ncheck-data: d.csv: line 5: has 1 fields; the header has 2\ncheck-data: d.csv: line 6: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 5: a is empty\ncheck-data: d.csv: line 6: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv: line 6: b is empty\ncheck-data: d.csv: lines 5, 6: duplicate (a, b) = ('', NULL)\ncheck-data: d.csv: lines 2, 3, 4: duplicate (a, b) = ('', '')\ncheck-data: d.csv breaks its contract d.schema (15 problem(s)); nothing was registered\n"
+  ],
+  "131": [
+    1,
+    "check-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = '1,x\ncheck-data: d.csv: lines 2,\"x' is not an integer: an integer\ncheck-data: d.csv: lines 2,\"x: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b = 'x\"' is not one of x\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "132": [
+    1,
+    "check-data: d.csv: line 2: has 3 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b = '\r\"' is not one of x\ncheck-data: d.csv breaks its contract d.schema (5 problem(s)); nothing was registered\n"
+  ],
+  "133": [
+    1,
+    "check-data: d.csv: line 4: has 3 fields; the header has 2\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv breaks its contract d.schema (2 problem(s)); nothing was registered\n"
+  ],
+  "134": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 5: has 1 fields; the header has 2\ncheck-data: d.csv: line 6: has 1 fields; the header has 2\ncheck-data: d.csv: line 7: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 5: a is empty\ncheck-data: d.csv: line 7: a = '\r' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv: line 6: b is empty\ncheck-data: d.csv: line 7: b is empty\ncheck-data: d.csv: lines 2, 3, 4: duplicate (a, b) = ('', NULL)\ncheck-data: d.csv breaks its contract d.schema (18 problem(s)); nothing was registered\n"
+  ],
+  "135": [
+    1,
+    "check-data: d.csv: line 3: b = '\ncheck-data: d.csv: line x-2.5' is not one of x: one of x\ncheck-data: d.csv: line x-2.5: \ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "136": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: a = ',\ncheck-data: d.csv: lines ,: \ncheck-data: d.csv: line -2.5: \ncheck-data: d.csv: line x: \ncheck-data: d.csv: line 1' is not an integer: an integer\ncheck-data: d.csv: lines ,: \ncheck-data: d.csv: line -2.5: \ncheck-data: d.csv: line x: \ncheck-data: d.csv: line 1: \ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b = '1' is not one of x\ncheck-data: d.csv breaks its contract d.schema (13 problem(s)); nothing was registered\n"
+  ],
+  "137": [
+    1,
+    "check-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has a quote that is never closed\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b = 'x\"\ncheck-data: d.csv: lines 3,x: \ncheck-data: d.csv: line ' is not one of x: one of x\ncheck-data: d.csv: lines 3,x: \ncheck-data: d.csv: \ncheck-data: d.csv breaks its contract d.schema (8 problem(s)); nothing was registered\n"
+  ],
+  "138": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = '\r-2.51' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "139": [
+    1,
+    "check-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 6: has 1 fields; the header has 2\ncheck-data: d.csv: line 6: a is empty\ncheck-data: d.csv: line 4: a = 'x' is not an integer\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 6: b is empty\ncheck-data: d.csv breaks its contract d.schema (7 problem(s)); nothing was registered\n"
+  ],
+  "140": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 5: has 1 fields; the header has 2\ncheck-data: d.csv: line 6: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 5: a is empty\ncheck-data: d.csv: line 3: a = '-2.5' is not an integer\ncheck-data: d.csv: line 6: a = '-2.5' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv: line 5: b is empty\ncheck-data: d.csv: line 6: b is empty\ncheck-data: d.csv: lines 2, 4: duplicate (a, b) = ('', NULL)\ncheck-data: d.csv breaks its contract d.schema (15 problem(s)); nothing was registered\n"
+  ],
+  "141": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "142": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ],
+  "143": [
+    1,
+    "check-data: d.csv: line 3: b = 'x\"x\"' is not one of x\ncheck-data: d.csv breaks its contract d.schema (1 problem(s)); nothing was registered\n"
+  ],
+  "144": [
+    1,
+    "check-data: d.csv: line 3: has a quote that is never closed\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a = ' \"' is not an integer\ncheck-data: d.csv: line 3: a = '\ncheck-data: d.csv: lines ,,' is not an integer: an integer\ncheck-data: d.csv: lines ,,: \ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 2: b = '1x1 \"\"\"x' is not one of x\ncheck-data: d.csv breaks its contract d.schema (8 problem(s)); nothing was registered\n"
+  ],
+  "145": [
+    1,
+    "check-data: d.csv: line 4: a = '3-2.5' is not an integer\ncheck-data: d.csv: line 3: b = '\ncheck-data: d.csv: line x' is not one of x: one of x\ncheck-data: d.csv: line x: \ncheck-data: d.csv breaks its contract d.schema (4 problem(s)); nothing was registered\n"
+  ],
+  "146": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: a is empty\ncheck-data: d.csv: line 2: a = ' x1' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv breaks its contract d.schema (5 problem(s)); nothing was registered\n"
+  ],
+  "147": [
+    0,
+    "check-data: d.csv meets d.schema (3 rows, 2 columns)\n"
+  ],
+  "148": [
+    1,
+    "check-data: d.csv: line 2: has 1 fields; the header has 2\ncheck-data: d.csv: line 3: has 1 fields; the header has 2\ncheck-data: d.csv: line 4: has 1 fields; the header has 2\ncheck-data: d.csv: line 2: a is empty\ncheck-data: d.csv: line 4: a is empty\ncheck-data: d.csv: line 3: a = '-2.51-2.5' is not an integer\ncheck-data: d.csv: line 2: b is empty\ncheck-data: d.csv: line 3: b is empty\ncheck-data: d.csv: line 4: b is empty\ncheck-data: d.csv breaks its contract d.schema (9 problem(s)); nothing was registered\n"
+  ],
+  "149": [
+    1,
+    "check-data: d.csv: line 3: has a quote inside a quoted value that is not doubled\ncheck-data: d.csv: line 3: a = '2\"' is not an integer\ncheck-data: d.csv: line 3: b = '\"x' is not one of x\ncheck-data: d.csv breaks its contract d.schema (3 problem(s)); nothing was registered\n"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "artifacts": [
+    "50FBBCD46EB5E25089FE65430B1EFA5B7ADA3E0DF32D686B5F5FBB3A13958FAD|15|application/octet-stream|derived",
+    "A69A9CF853B37CDFB3F535926F50730C30C09F5DF3E0EC71D6F8EB7F010DCF8F|8|text/csv|dataset"
+  ],
+  "edges": [
+    "25B6B528BD170605514EBC0FA31A66E02D33C945C8046562D4B7FF41C01B0166|50FBBCD46EB5E25089FE65430B1EFA5B7ADA3E0DF32D686B5F5FBB3A13958FAD|out|0|a",
+    "A69A9CF853B37CDFB3F535926F50730C30C09F5DF3E0EC71D6F8EB7F010DCF8F|25B6B528BD170605514EBC0FA31A66E02D33C945C8046562D4B7FF41C01B0166|in|0|data.csv"
+  ],
+  "executions": [
+    "25B6B528BD170605514EBC0FA31A66E02D33C945C8046562D4B7FF41C01B0166|t:a|wc|wc data.csv|0|50FBBCD46EB5E25089FE65430B1EFA5B7ADA3E0DF32D686B5F5FBB3A13958FAD"
+  ],
+  "findings": [],
+  "links": [
+    "a -> .cas/objects/50/50fbbcd46eb5e25089fe65430b1efa5b7ada3e0df32d686b5f5fbb3a13958fad",
+    "d.csv -> .cas/objects/a6/a69a9cf853b37cdfb3f535926f50730c30c09f5df3e0ec71d6f8eb7f010dcf8f"
+  ],
+  "messages": [
+    [
+      "put: t:a [25b6b528bd17] -> a (50fbbcd46eb5)"
+    ],
+    [
+      "put: dataset d.csv -> a69a9cf853b3"
+    ],
+    [
+      "put: t:a [25b6b528bd17] cached -> a"
+    ]
+  ],
+  "meta": [
+    "hash_algo|blake3",
+    "schema_version|5"
+  ],
+  "objects": [
+    ".cas/objects/25/25b6b528bd170605514ebc0fa31a66e02d33c945c8046562d4b7ff41c01b0166 444",
+    ".cas/objects/50/50fbbcd46eb5e25089fe65430b1efa5b7ada3e0df32d686b5f5fbb3a13958fad 444",
+    ".cas/objects/a6/a69a9cf853b37cdfb3f535926f50730c30c09f5df3e0ec71d6f8eb7f010dcf8f 444"
+  ],
+  "params": [],
+  "pragma_table_info('metrics')": [
+    "artifact_hash|BLOB",
+    "description|TEXT",
+    "key|TEXT",
+    "limits|TEXT",
+    "source|TEXT",
+    "unit|TEXT",
+    "value|TEXT"
+  ],
+  "refs": [
+    "a|NULL|50FBBCD46EB5E25089FE65430B1EFA5B7ADA3E0DF32D686B5F5FBB3A13958FAD|25B6B528BD170605514EBC0FA31A66E02D33C945C8046562D4B7FF41C01B0166",
+    "d.csv|d|A69A9CF853B37CDFB3F535926F50730C30C09F5DF3E0EC71D6F8EB7F010DCF8F|"
+  ]
+}

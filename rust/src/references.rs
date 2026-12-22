@@ -1,6 +1,11 @@
 //! Takes a snapshot of what the DOI registry says about the paper's
-//! references. The same work as `bin/fetch-references`, whose header describes
-//! it. This is the only part that needs the network, and `curl` does the
+//! references: the metadata of each DOI, and the notices linked to the work,
+//! such as retractions and corrections. A DOI that does not resolve is an
+//! error, since it may be mistyped or invented. Known DOIs are asked about
+//! again only with `-f`; notices can appear long after publication.
+//! `PROV_DOI_RESOLVER` replaces `https://doi.org`.
+//!
+//! This is the only part that needs the network, and `curl` does the
 //! asking, so its settings for proxies and certificates apply.
 
 use std::io::Write;
@@ -14,8 +19,8 @@ use crate::findings::{self, read_fields};
 use crate::json;
 use crate::manifest::save;
 
-const NAME: &str = "fetch-references";
-const USAGE: &str = "usage: fetch-references [-f] [REFERENCES.tsv] [SNAPSHOT.json]";
+const NAME: &str = "references";
+const USAGE: &str = "usage: references [-f] [REFERENCES.tsv] [SNAPSHOT.json]";
 const RESOLVER: &str = "https://doi.org";
 const FORMAT: &str = "Accept: application/vnd.citationstyles.csl+json";
 

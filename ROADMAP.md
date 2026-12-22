@@ -48,7 +48,7 @@ The last column shows the roadmap phase that addresses each one.
 
 | Limitation | Consequence | Phase |
 |---|---|---|
-| Anyone, including an agent, can run `make accept` | Changed results can be accepted without the author knowing | 3 |
+| Anyone, including an agent, can run `prov-pdf accept` | Changed results can be accepted without the author knowing | 3 |
 | Nothing records who approved what | The author's responsibility is assumed, not shown | 3 |
 | Environment variables such as `PROV_LINT=off` relax checks | The gate still reports success, and the paper does not show that a check was off | 1 |
 
@@ -84,7 +84,9 @@ The last column shows the roadmap phase that addresses each one.
 | There is no continuous integration | The test suites run only when someone remembers | 0 |
 | There is no agent guide | Each agent must work out the rules from the README | 0 |
 | There is no licence | Others cannot safely reuse the project | 0 |
-| The manuscript's path is fixed in the Makefile | One repository holds one paper | 7 |
+| `prov.toml` describes one paper | One repository holds one paper | 7 |
+| `prov-pdf` must be compiled, which takes some minutes | It is harder to try than a download would be | 0 |
+| Only Linux is tested | It may fail on macOS or Windows | 0 |
 | The store is never cleaned up | `.cas/` only grows | 7 |
 | HTML export is still experimental in Typst | HTML output may change with a Typst upgrade | Outside our control |
 
@@ -118,6 +120,7 @@ limited**, because they serve the objective directly. Phase 4 needs only phase
 | `AGENTS.md`: the rules, the `verify --json` loop, and what agents must not do | P1 | S |
 | Give the gate's evaluation the same fonts and options as the compile | P1 | S |
 | Choose and add a licence (the owner's decision) | P1 | S |
+| Programs to download for each platform, tested there | P1 | M |
 
 **Done when:** a change that breaks a test is blocked before merging, and an
 agent given only `AGENTS.md` can add a metric and reach a passing gate.
@@ -132,8 +135,8 @@ sound.
 | Cache a step again after it was rerun with a different result. Today a step that is not repeatable, once rerun because an object was lost, always runs again | P2 | S |
 | Notice an input that changes while its step is running | P2 | S |
 | Detect undeclared inputs: run each step in a directory that holds only its declared inputs | P1 | M |
-| `make reproduce`: run every step twice without the cache and compare the bytes | P1 | M |
-| Canonicaliser option, `cas-put -c`: store records in a standard order and keep the original file's hash | P1 | M |
+| `prov-pdf reproduce`: run every step twice without the cache and compare the bytes | P1 | M |
+| Canonicaliser option in `prov.toml`: store records in a standard order and keep the original file's hash | P1 | M |
 | Strict profile: record every relaxed check in `verify.json` and the results lock, and mark the paper | P1 | S |
 
 An isolated directory does not stop a step from using an absolute path or the
@@ -173,13 +176,13 @@ in for it.
 
 | Item | Priority | Size |
 |---|---|---|
-| `make review`: show what needs judgement since the last signature, with each claim beside its test, and each literal, interpretation and citation | P1 | M |
-| `make sign`: sign that record, the lock and the paper's hashes with the author's SSH or GPG key | P1 | M |
+| `prov-pdf review`: show what needs judgement since the last signature, with each claim beside its test, and each literal, interpretation and citation | P1 | M |
+| `prov-pdf sign`: sign that record, the lock and the paper's hashes with the author's SSH or GPG key | P1 | M |
 | Check signatures in the gate, against a list of authors | P1 | M |
 | Show the state in the paper: draft, or signed by whom | P1 | S |
 | Several authors, each signing the whole paper or a section | P2 | M |
 
-`make accept` keeps its role for results. A signature is a separate and
+`prov-pdf accept` keeps its role for results. A signature is a separate and
 stronger statement, and any later change to what was signed makes it stale.
 This works only if the agent cannot reach the key, so the setup guide should
 recommend a key that needs a passphrase or a hardware touch. The list of
@@ -190,7 +193,7 @@ tests show that a wrong key, or a change after signing, is rejected.
 
 ### Data adapters (phases 4 to 6)
 
-The core stays POSIX `sh` and SQLite. Each format is an optional adapter, and
+The core stays one program and SQLite. Each format is an optional adapter, and
 its tool is needed only when that format is used. An adapter is one executable
 in `adapters/` that can:
 

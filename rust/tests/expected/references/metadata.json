@@ -1,0 +1,176 @@
+{
+  "000": [
+    0,
+    "references: key: 10.1/good-0: ? · ? · \nreferences: wrote r.json (1 fetched, 0 kept)\n",
+    "{\n  \"10.1/good-0\": {\n    \"doi\": \"10.1/good-0\",\n    \"updates\": []\n  }\n}\n",
+    ""
+  ],
+  "001": [
+    0,
+    "references: key: 10.1/good-1: Å · ? · A title with markup\nreferences: wrote r.json (1 fetched, 0 kept)\n",
+    "{\n  \"10.1/good-1\": {\n    \"author\": [\n      {\n        \"family\": \"Å\",\n        \"given\": \"B\"\n      },\n      {\n        \"literal\": \"A group\"\n      },\n      {},\n      {}\n    ],\n    \"doi\": \"10.1/good-1\",\n    \"title\": \"A title with markup\",\n    \"updates\": []\n  }\n}\n",
+    ""
+  ],
+  "002": [
+    0,
+    "references: key: 10.1/good-2: ? · ? · \nreferences: wrote r.json (1 fetched, 0 kept)\n",
+    "{\n  \"10.1/good-2\": {\n    \"doi\": \"10.1/good-2\",\n    \"updates\": []\n  }\n}\n",
+    ""
+  ],
+  "003": [
+    0,
+    "references: key: 10.1/good-3: ? · ? · a < b c\nreferences: wrote r.json (1 fetched, 0 kept)\n",
+    "{\n  \"10.1/good-3\": {\n    \"doi\": \"10.1/good-3\",\n    \"title\": \"a < b c\",\n    \"updates\": []\n  }\n}\n",
+    ""
+  ],
+  "004": [
+    0,
+    "references: key: 10.1/good-4: ? · 2020 · \nreferences: wrote r.json (1 fetched, 0 kept)\n",
+    "{\n  \"10.1/good-4\": {\n    \"doi\": \"10.1/good-4\",\n    \"issue\": \"3-4\",\n    \"issued\": [\n      2020,\n      3,\n      1\n    ],\n    \"page\": \"1-2\",\n    \"updates\": [],\n    \"volume\": \"12\"\n  }\n}\n",
+    ""
+  ],
+  "005": [
+    0,
+    "references: key: 10.1/good-5: ? · ? · \nreferences: wrote r.json (1 fetched, 0 kept)\n",
+    "{\n  \"10.1/good-5\": {\n    \"container\": \"J. x\",\n    \"doi\": \"10.1/good-5\",\n    \"type\": \"a\",\n    \"updates\": []\n  }\n}\n",
+    ""
+  ],
+  "006": [
+    0,
+    "references: key: 10.1/good-6: ? · ? · \nreferences: wrote r.json (1 fetched, 0 kept)\n",
+    "{\n  \"10.1/good-6\": {\n    \"doi\": \"10.1/good-6\",\n    \"publisher\": \"P & Q\",\n    \"type\": \"journal-article\",\n    \"updates\": []\n  }\n}\n",
+    ""
+  ],
+  "007": [
+    0,
+    "references: key: 10.1/good-7: L · 2020 · \nreferences: wrote r.json (1 fetched, 0 kept)\n",
+    "{\n  \"10.1/good-7\": {\n    \"author\": [\n      {\n        \"literal\": \"L\"\n      }\n    ],\n    \"doi\": \"10.1/good-7\",\n    \"issued\": [\n      \"2020\",\n      \"1\"\n    ],\n    \"updates\": []\n  }\n}\n",
+    ""
+  ],
+  "008": [
+    0,
+    "references: key: 10.1/good-8: ? · ? · \nreferences: key: 10.1/good-8 has an update notice (correction): null\nreferences: key: 10.1/good-8 has an update notice (update): null\nreferences: key: 10.1/good-8 has an update notice (retraction): 10.1/b\nreferences: key: 10.1/good-8 has an update notice (update): 10.1/b\nreferences: key: 10.1/good-8 has an update notice (expression-of-concern): 10.1/z (2021-2)\nreferences: wrote r.json (1 fetched, 0 kept)\n",
+    "{\n  \"10.1/good-8\": {\n    \"doi\": \"10.1/good-8\",\n    \"updates\": [\n      {\n        \"type\": \"correction\"\n      },\n      {\n        \"type\": \"update\"\n      },\n      {\n        \"doi\": \"10.1/b\",\n        \"label\": \"one\",\n        \"type\": \"retraction\"\n      },\n      {\n        \"doi\": \"10.1/b\",\n        \"type\": \"update\"\n      },\n      {\n        \"date\": [\n          2021,\n          2\n        ],\n        \"doi\": \"10.1/z\",\n        \"label\": \"L\",\n        \"source\": \"s\",\n        \"type\": \"expression-of-concern\"\n      }\n    ]\n  }\n}\n",
+    ""
+  ],
+  "009": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-0\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-0\t\t\t\t\n"
+  ],
+  "010": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-1\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-1\t\t\t\t\n"
+  ],
+  "011": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-2\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-2\t\t\t\t\n"
+  ],
+  "012": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-3\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-3\t\t\t\t\n"
+  ],
+  "013": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-4\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-4\t\t\t\t\n"
+  ],
+  "014": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-5\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-5\t\t\t\t\n"
+  ],
+  "015": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-6\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-6\t\t\t\t\n"
+  ],
+  "016": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-7\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-7\t\t\t\t\n"
+  ],
+  "017": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-8\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-8\t\t\t\t\n"
+  ],
+  "018": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-9\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-9\t\t\t\t\n"
+  ],
+  "019": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-10\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-10\t\t\t\t\n"
+  ],
+  "020": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-11\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-11\t\t\t\t\n"
+  ],
+  "021": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-12\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-12\t\t\t\t\n"
+  ],
+  "022": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-13\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-13\t\t\t\t\n"
+  ],
+  "023": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-14\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-14\t\t\t\t\n"
+  ],
+  "024": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-15\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-15\t\t\t\t\n"
+  ],
+  "025": [
+    1,
+    "references: error: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-16\n",
+    null,
+    "error\tbuild\t\t\treferences: key: file://FOLDER/doi returned no CSL-JSON metadata for 10.1/bad-16\t\t\t\t\n"
+  ],
+  "026": [
+    1,
+    "references: error: key: asked for 10.1/empty but the registry answered for 'nothing'\n",
+    null,
+    "error\tbuild\t\t\treferences: key: asked for 10.1/empty but the registry answered for 'nothing'\t\t\t\t\n"
+  ],
+  "027": [
+    1,
+    "references: error: key: asked for 10.1/other but the registry answered for '10.1/else'\n",
+    null,
+    "error\tbuild\t\t\treferences: key: asked for 10.1/other but the registry answered for '10.1/else'\t\t\t\t\n"
+  ],
+  "028": [
+    0,
+    "references: k: 10.1/a(b)<c>;é #?%: ? · ? · \nreferences: wrote r.json (1 fetched, 0 kept)\n",
+    "{\n  \"10.1/a(b)<c>;é #?%\": {\n    \"doi\": \"10.1/a(b)<c>;é #?%\",\n    \"updates\": []\n  }\n}\n",
+    ""
+  ]
+}

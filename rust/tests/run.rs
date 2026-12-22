@@ -1,11 +1,12 @@
 //! Tests of `prov-pdf build` and `prov-pdf verify`, each in its own copy of
 //! this project.
 //!
-//! `same_as_make` is also what keeps `prov.toml` and the `.mk` files equal:
-//! it fails when they describe different steps. The tests need the shell
-//! version's tools, so they are ignored by default:
+//! They need the tools of the sample pipeline and `jq`, so they are ignored by
+//! default:
 //!
 //!     cargo test --release --test run -- --include-ignored
+
+mod common;
 
 use std::collections::BTreeMap;
 use std::os::unix::fs::{PermissionsExt, symlink};
@@ -13,7 +14,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use common::Answers;
 use rusqlite::Connection;
+use serde_json::{Value, json};
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_prov-pdf");
 const OUTPUTS: [&str; 3] = [
@@ -54,11 +57,9 @@ impl Project {
         std::fs::create_dir_all(&dir).unwrap();
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         for part in [
-            "Makefile",
             "prov.toml",
             "toolchain.lock",
             "bin",
-            "schema",
             "data",
             "queries",
             "plots",
@@ -67,7 +68,7 @@ impl Project {
         ] {
             let copied = Command::new("cp")
                 .arg("-R")
-                .arg(root.join(part))
+                .arg(common::real(&root.join(part)))
                 .arg(&dir)
                 .status();
             assert!(copied.unwrap().success());
@@ -84,12 +85,8 @@ impl Project {
             "PROV_HASH",
             "PROV_FINDINGS",
             "PROV_LOCK",
-            "ENGINE",
-            "GATE",
             "TOOLCHAIN",
             "FONT_DIR",
-            "MAKEFLAGS",
-            "MAKELEVEL",
         ] {
             command.env_remove(name);
         }
@@ -165,11 +162,11 @@ impl Project {
     fn ran(&self) -> Vec<String> {
         let log = self.read("build/build.log");
         let steps = log.lines().filter_map(|line| {
-            let (step, rest) = line.strip_prefix("cas-put: ")?.split_once(" [")?;
+            let (step, rest) = line.strip_prefix("put: ")?.split_once(" [")?;
             (rest.contains("] -> ")).then(|| step.to_string())
         });
         let mut steps: Vec<String> = steps.collect();
-        if log.contains("emit-manifest: wrote") {
+        if log.contains("manifest: wrote") {
             steps.push("manifest".into());
         }
         if log.contains("check-data: ") {
@@ -208,100 +205,79 @@ fn add_step(name: &str, run: &str, rest: &str) -> String {
     format!("\n[step.\"{name}\"]\nrun = {run}\n{rest}\n")
 }
 
+/// Every step that made a current output, as it was recorded: its command,
+/// inputs, outputs and settings. Left out are what depends on the versions of
+/// the tools (hashes of inputs, version numbers) and the bibliography, which
+/// had another command when the answers were saved.
+fn steps(project: &Project) -> Value {
+    let query = "SELECT DISTINCT step || '|' || lower(hex(action_hash))
+                 FROM refs JOIN executions USING (action_hash) ORDER BY 1";
+    let steps = project.rows(query).into_iter().filter_map(|row| {
+        let (step, hash) = row.split_once('|').unwrap();
+        if step == "bib:references" {
+            return None;
+        }
+        let text = project.read(&format!(".cas/objects/{}/{hash}", &hash[..2]));
+        let line = |line: &str| {
+            if line.starts_with("in=") {
+                return line.split_once('\t').unwrap().0.to_string();
+            }
+            for tool in ["sqlite3", "gnuplot", "typst", "fonts"] {
+                if line.starts_with(&format!("param={tool}=")) {
+                    return format!("param={tool}=...");
+                }
+            }
+            line.to_string()
+        };
+        let mut lines: Vec<String> = text.lines().map(line).collect();
+        if let Some(fonts) = lines.iter().position(|l| l == "arg=--font-path") {
+            lines[fonts + 1] = "arg=...".into();
+        }
+        Some((step.to_string(), json!(lines)))
+    });
+    Value::Object(steps.collect())
+}
+
+/// The recorded steps are the saved answers, which `make` and its `.mk` files
+/// gave.
 #[track_caller]
-fn same_as_make(name: &str, make: &[&str], prov: &[&str], prepare: impl Fn(&Project)) {
+fn same_steps(name: &str, options: &[&str], prepare: impl Fn(&Project)) {
     let project = Project::new(name);
     prepare(&project);
-    let sorted = |text: &str| {
-        let mut words: Vec<String> = text.split_whitespace().map(String::from).collect();
-        words.sort();
-        words
-    };
-    for list in ["PUBLISHED", "METRICS"] {
-        let theirs = project
-            .call("make", &["-s", &format!("print-{list}")])
-            .good()
-            .text;
-        let ours = project.prov(&["list", &list.to_lowercase()]).good().text;
-        assert_eq!(
-            sorted(&ours),
-            sorted(&theirs),
-            "prov.toml (left) and the .mk files: {list}"
-        );
-    }
-    let mut both = vec!["all"];
-    both.extend(make);
-    project.call("make", &both).good();
-    let (refs, files) = (project.refs(), project.bytes(&OUTPUTS));
-
-    let mut both = vec!["build"];
-    both.extend(prov);
-    project.prov(&both).good();
-    let ran = project.ran();
-    let steps: Vec<_> = ran
-        .iter()
-        .filter(|s| !["manifest", "contract"].contains(&&***s))
-        .collect();
-    assert!(
-        steps.is_empty(),
-        "prov.toml and the .mk files differ in: {steps:?}"
-    );
-    assert_eq!(project.refs(), refs);
-    assert!(
-        project.bytes(&OUTPUTS) == files,
-        "outputs differ after make"
-    );
-
-    project.clear();
-    project.prov(&both).good();
-    assert_eq!(project.refs(), refs);
-    assert!(
-        project.bytes(&OUTPUTS) == files,
-        "outputs differ from scratch"
-    );
-    let mut both = vec!["-B", "all"];
-    both.extend(make);
-    let again = project.call("make", &both).good();
-    assert!(
-        !again.text.contains("] -> "),
-        "make ran a step again:\n{}",
-        again.text
-    );
+    let answers = Answers::open(&format!("steps/{name}"));
+    project.prov(&[&["build"], options].concat()).good();
+    answers.same("steps", steps(&project));
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
-fn same_as_make_plain() {
-    same_as_make("plain", &[], &[], |_| {});
+#[ignore = "needs the pipeline's tools"]
+fn same_steps_plain() {
+    same_steps("plain", &[], |_| {});
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
-fn same_as_make_with_claim_marks() {
-    same_as_make("marks", &["CLAIM_MARKS=on"], &["--claim-marks"], |_| {});
+#[ignore = "needs the pipeline's tools"]
+fn same_steps_with_claim_marks() {
+    same_steps("marks", &["--claim-marks"], |_| {});
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
-fn same_as_make_with_other_data() {
-    same_as_make(
-        "data",
-        &["DATA=other.csv"],
-        &["--data", "other.csv"],
-        |project| {
-            // The same rows in another order: other bytes, but a paper that still builds.
-            let text = project.read("data/sample_readings.csv");
-            let mut lines: Vec<&str> = text.lines().collect();
-            lines.swap(1, 2);
-            project.write("other.csv", &(lines.join("\n") + "\n"));
-        },
-    );
+#[ignore = "needs the pipeline's tools"]
+fn same_steps_with_other_data() {
+    same_steps("data", &["--data", "other.csv"], |project| {
+        // The same rows in another order: other bytes, but a paper that still builds.
+        let text = project.read("data/sample_readings.csv");
+        let mut lines: Vec<&str> = text.lines().collect();
+        lines.swap(1, 2);
+        project.write("other.csv", &(lines.join("\n") + "\n"));
+    });
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
-fn same_as_make_with_a_pinned_toolchain() {
-    same_as_make("toolchain", &[], &[], |project| {
+#[ignore = "needs the pipeline's tools"]
+fn a_pinned_toolchain_is_used() {
+    let project = Project::new("toolchain");
+    {
         // A gnuplot that only exists here, and reports its own version.
         let script = "#!/bin/sh\n[ \"$1\" != --version ] || { echo 'gnuplot pinned 1'; exit; }\n\
                       PATH=${PATH#*:} exec gnuplot \"$@\"\n";
@@ -312,23 +288,22 @@ fn same_as_make_with_a_pinned_toolchain() {
             std::fs::create_dir(project.0.join(".toolchain/fonts")).unwrap();
             symlink(fonts, project.0.join(".toolchain/fonts/dejavu-test")).unwrap();
         }
-    });
+    }
+    project.prov(&["build"]).good();
+    Answers::open("steps/toolchain").same("steps", steps(&project));
+    let query = "SELECT DISTINCT value FROM params WHERE name = 'gnuplot'";
+    assert_eq!(project.rows(query), ["gnuplot pinned 1"]);
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
-fn verify_agrees_with_make_verify() {
+#[ignore = "needs the pipeline's tools"]
+fn an_unknown_key_is_reported_at_its_line() {
     let project = Project::new("verify");
     project.prov(&["verify"]).good().says("verify: OK");
-    let files = ["build/verify.json", "build/kat.json"];
-    let ours = project.bytes(&files);
-    project.call("make", &["verify"]).good();
-    assert!(project.bytes(&files) == ours);
-
     // An unknown key in the paper stops the paper, and is reported at its line.
     project.append("manuscript/paper.typ", "\n#metric(\"slope_alhpa\")\n");
-    for (program, args) in [("make", &["verify"][..]), (PROGRAM, &["verify"])] {
-        assert_ne!(project.call(program, args).code, 0);
+    {
+        assert_eq!(project.prov(&["verify"]).code, 1);
         let findings = project.findings();
         assert_eq!(findings.len(), 1, "{findings:?}");
         let (key, message) = findings.first_key_value().unwrap();
@@ -338,7 +313,7 @@ fn verify_agrees_with_make_verify() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
+#[ignore = "needs the pipeline's tools"]
 fn only_changed_content_runs_again() {
     let project = Project::new("edits");
     project.prov(&["build"]).good();
@@ -377,7 +352,7 @@ fn only_changed_content_runs_again() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
+#[ignore = "needs the pipeline's tools"]
 fn skipped_scripts_notice_every_change() {
     let project = Project::new("stamps");
     project.prov(&["verify"]).good();
@@ -401,7 +376,7 @@ fn skipped_scripts_notice_every_change() {
         &comment("data/sample_readings.schema"),
         &["contract", "kat"],
     );
-    check(&comment("bin/prov-lib.sh"), &["kat"]);
+    check(&comment("bin/audit"), &["kat"]);
     // The manifest.
     let manifest = project.bytes(&["build/provenance.json"]);
     check(
@@ -441,7 +416,7 @@ fn skipped_scripts_notice_every_change() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
+#[ignore = "needs the pipeline's tools"]
 fn failures_are_all_reported() {
     let project = Project::new("failures");
     project.append("queries/sensor_stats.sql", "SELECT nothing FROM nowhere;\n");
@@ -466,7 +441,7 @@ fn failures_are_all_reported() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
+#[ignore = "needs the pipeline's tools"]
 fn failures_before_the_steps_are_reported() {
     let project = Project::new("early");
     let break_and_check = |file: &str, from: &str, to: &str, key: &str, message: &str| {
@@ -526,7 +501,7 @@ fn failures_before_the_steps_are_reported() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
+#[ignore = "needs the pipeline's tools"]
 fn more_steps_and_datasets() {
     let project = Project::new("more");
     project.write(
@@ -576,7 +551,7 @@ fn more_steps_and_datasets() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
+#[ignore = "needs the pipeline's tools"]
 fn order_and_number_of_workers_change_nothing() {
     let project = Project::new("workers");
     project.prov(&["build", "-j", "1"]).good();
@@ -588,7 +563,7 @@ fn order_and_number_of_workers_change_nothing() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
+#[ignore = "needs the pipeline's tools"]
 fn two_runs_take_turns_and_a_killed_one_does_no_harm() {
     let project = Project::new("turns");
     project.append(
@@ -638,7 +613,7 @@ fn two_runs_take_turns_and_a_killed_one_does_no_harm() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
+#[ignore = "needs the pipeline's tools"]
 fn wrong_commands() {
     let project = Project::new("usage");
     for (args, wanted) in [
@@ -649,7 +624,6 @@ fn wrong_commands() {
         (&["build", "--data", "none.csv"], "no such file: none.csv"),
         (&["verify", "build/fig1.svg"], "verify takes no PATH"),
         (&["accept", "build/fig1.svg"], "accept takes no PATH"),
-        (&["build", "--both"], "--both is for verify"),
         (&["build", "--no-build"], "--no-build is for crate"),
         (&["crate", "a", "b"], "crate takes one FOLDER"),
         (&["list", "all"], "list steps, published or metrics"),
@@ -666,64 +640,8 @@ fn wrong_commands() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
-fn both_gates_and_a_disagreement() {
-    let project = Project::new("both");
-    project
-        .prov(&["verify", "--both"])
-        .good()
-        .says("verify: the shell gate agrees");
-    let report = project.bytes(&["build/verify.json"]);
-    assert!(project.bytes(&["build/verify.shell.json"]) == report);
-
-    // They also agree on a bad paper and on a failed build.
-    let paper = project.read("manuscript/paper.typ");
-    project.append("manuscript/paper.typ", "\nA typed 14.79.\n");
-    let done = project.prov(&["verify", "--both"]);
-    assert_eq!(done.code, 1);
-    done.says("verify: the shell gate agrees");
-    project.write(
-        "manuscript/paper.typ",
-        &(paper.clone() + "\n#metric(\"slope_alhpa\")\n"),
-    );
-    let done = project.prov(&["verify", "--both"]);
-    assert_eq!(done.code, 1);
-    done.says("verify: the shell gate agrees");
-    project.write("manuscript/paper.typ", &paper);
-
-    // A shell gate that finds nothing wrong, or something else, is noticed.
-    project.append("manuscript/paper.typ", "\nA typed 14.79.\n");
-    let gate = project.read("bin/verify-manuscript");
-    project.replace(
-        "bin/verify-manuscript",
-        "lint=${PROV_LINT:-error}",
-        "lint=off",
-    );
-    let done = project.prov(&["verify", "--both"]);
-    assert_eq!(done.code, 1);
-    done.says("the two gates disagree: the paper fails in Rust and passes in the shell version");
-    assert!(
-        project.findings().contains_key("gate null"),
-        "{:?}",
-        project.findings()
-    );
-    project.write("manuscript/paper.typ", &paper);
-    project.write(
-        "bin/verify-manuscript",
-        &gate.replacen("fails=0", "fails=1", 1),
-    );
-    let done = project.prov(&["verify", "--both"]);
-    assert_eq!(done.code, 1);
-    done.says("the paper passes in Rust and fails in the shell version");
-    assert!(!done.text.contains("verify: OK"), "{}", done.text);
-    // Without --both the shell gate has no say, and its old report goes.
-    project.prov(&["verify"]).good();
-    assert!(!project.0.join("build/verify.shell.json").exists());
-}
-
-#[test]
-#[ignore = "needs the shell version's tools"]
-fn accept_writes_the_lock_that_make_accept_writes() {
+#[ignore = "needs the pipeline's tools"]
+fn accept_writes_the_lock() {
     let project = Project::new("accept");
     let lock = "manuscript/paper.lock";
     let original = project.read(lock);
@@ -737,10 +655,8 @@ fn accept_writes_the_lock_that_make_accept_writes() {
         .says("verify: accepted: added: literal 7: 1");
     let ours = project.read(lock);
     assert_ne!(ours, original);
+    assert!(ours.contains("literal\t7\t1\n"), "{ours}");
     project.prov(&["verify"]).good();
-    project.write(lock, &original);
-    project.call("make", &["accept"]).good();
-    assert_eq!(project.read(lock), ours);
 
     // A paper with a problem changes nothing.
     project.append("manuscript/paper.typ", "\nA typed 14.79 and #literal[8].\n");
@@ -748,10 +664,9 @@ fn accept_writes_the_lock_that_make_accept_writes() {
     assert_eq!(project.read(lock), ours);
 }
 
-/// Once the scripts' own results are stored, a verify works without the tools
-/// that the shell versions of the manifest and the gate need.
+/// The program itself needs none of these tools.
 #[test]
-#[ignore = "needs the shell version's tools"]
+#[ignore = "needs the pipeline's tools"]
 fn manifest_and_gate_need_no_jq_sqlite_or_hash_tool() {
     let project = Project::new("tools");
     project.prov(&["verify"]).good();
@@ -788,7 +703,7 @@ fn manifest_and_gate_need_no_jq_sqlite_or_hash_tool() {
         assert!(!text.contains("was used"), "{text}");
         text
     };
-    assert!(verify().contains("emit-manifest: wrote"));
+    assert!(verify().contains("manifest: wrote"));
     // The contract and the known-answer tests too. The sample's own steps use
     // sqlite3, and its oracle is an awk program.
     for used in ["sqlite3", "awk"] {
@@ -803,40 +718,23 @@ fn manifest_and_gate_need_no_jq_sqlite_or_hash_tool() {
 }
 
 #[test]
-#[ignore = "needs the shell version's tools"]
+#[ignore = "needs the pipeline's tools"]
 fn references_and_crate() {
     let project = Project::new("crate");
     let done = project.prov(&["references"]).good();
     done.says("manuscript/references.json unchanged");
-    // It builds first, and describes the same crate as `make crate`.
+    // It builds first.
     project
         .prov(&["crate"])
         .good()
-        .says("build-crate: wrote dist/crate");
+        .says("crate: wrote dist/crate");
     let metadata = "dist/crate/ro-crate-metadata.json";
     let made = std::fs::read_to_string(project.0.join(metadata)).unwrap();
-    project.call("make", &["crate"]).good();
-    let shell = std::fs::read_to_string(project.0.join(metadata)).unwrap();
-    // The database holds the times of the builds, and make adds to it.
-    let same = |text: &str| -> Vec<String> {
-        let mut text: serde_json::Value = serde_json::from_str(text).unwrap();
-        for entity in text["@graph"].as_array_mut().unwrap() {
-            if entity["@id"] == "provenance.db" {
-                entity["contentSize"].take();
-            }
-        }
-        serde_json::to_string_pretty(&text)
-            .unwrap()
-            .lines()
-            .map(String::from)
-            .collect()
-    };
-    assert_eq!(same(&made), same(&shell));
     // A failed build leaves the crate as it was.
     project.append("data/sample_readings.csv", "alpha,3,14,72\n");
     assert_eq!(project.prov(&["crate"]).code, 1);
     assert_eq!(
         std::fs::read_to_string(project.0.join(metadata)).unwrap(),
-        shell
+        made
     );
 }

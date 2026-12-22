@@ -79,7 +79,7 @@ CREATE INDEX IF NOT EXISTS refs_key ON refs (key);
 -- Scalar values the manuscript cites inline, each tied to the blob it was
 -- read from and to that blob's logical key (source). unit, description and
 -- limits are optional (NULL when the metrics table leaves them out). limits
--- holds the bounds the value must meet (see p_limits in bin/prov-lib.sh).
+-- holds the bounds the value must meet (see rust/src/manifest.rs).
 CREATE TABLE IF NOT EXISTS metrics (
   key           TEXT PRIMARY KEY,
   value         TEXT NOT NULL,
