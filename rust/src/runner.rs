@@ -31,15 +31,18 @@ use crate::store::Store;
 const LOG: &str = "build/build.log";
 const STAMPS: &str = "build/.runner";
 const FACTS: &str = "build/facts.json";
-const KAT: &str = "build/kat.json";
+pub(crate) const KAT: &str = "build/kat.json";
 const REPORT: &str = "build/verify.json";
 const SHELL_REPORT: &str = "build/verify.shell.json";
+const MAKE_BIBLIOGRAPHY: &str = "bin/make-bibliography";
 /// Folders of a project, besides those that prov.toml names.
 const FOLDERS: [&str; 5] = ["bin", "data", "queries", "plots", "analysis"];
 
 pub const USAGE: &str = "\
 usage: prov-pdf build [OPTION]... [PATH]...   make everything, or only PATH and what it needs
        prov-pdf verify [OPTION]...            build, run the known-answer tests and the full gate
+       prov-pdf watch [OPTION]...             show a draft of the paper and check it after every
+                                              save (see prov-pdf watch -h)
        prov-pdf accept [OPTION]...            verify, then record what the paper now shows as its lock
        prov-pdf list steps|published|metrics  show what prov.toml describes
        prov-pdf references [--refresh]        ask the DOI registry about new references, or
@@ -108,9 +111,9 @@ pub fn main(command: &str, args: &[String]) -> u8 {
         _ if options.no_build && command != "crate" => Err("--no-build is for crate".into()),
         "crate" => package(&options),
         "verify" | "accept" if !options.words.is_empty() => Err(format!("{command} takes no PATH")),
-        "verify" => start(Goal::Verify, &options),
-        "accept" => start(Goal::Accept, &options),
-        _ => start(Goal::Build, &options),
+        "verify" => start(Goal::Verify, &options, None),
+        "accept" => start(Goal::Accept, &options, None),
+        _ => start(Goal::Build, &options, None),
     });
     result.unwrap_or_else(|message| {
         eprint!("prov-pdf: {message}\n{USAGE}");
@@ -167,7 +170,7 @@ fn package(options: &Options) -> Result<u8, String> {
             claim_marks: options.claim_marks,
             ..Options::default()
         };
-        let code = start(Goal::Build, &build)?;
+        let code = start(Goal::Build, &build, None)?;
         if code != 0 {
             return Ok(code);
         }
@@ -209,13 +212,53 @@ enum Goal {
     Verify,
     /// Verify, and make what the paper shows its results lock.
     Accept,
+    /// Everything but the paper: what a draft shows (see `watch`).
+    Draft,
+}
+
+impl Goal {
+    fn checks(self) -> bool {
+        matches!(self, Self::Verify | Self::Accept)
+    }
+}
+
+/// Bring the results up to date for a draft, without making the paper. What
+/// the build found and said is left in `kept`, where later builds do not
+/// change it. Returns whether everything succeeded.
+pub fn refresh(data: &[String], jobs: Option<usize>, kept: &Kept) -> Result<bool, String> {
+    let options = Options {
+        jobs,
+        data: data.to_vec(),
+        ..Options::default()
+    };
+    start(Goal::Draft, &options, Some(kept)).map(|code| code == 0)
+}
+
+/// Where a draft keeps what its last build found and said.
+pub struct Kept {
+    pub findings: PathBuf,
+    pub log: PathBuf,
+}
+
+impl Kept {
+    /// Copy both. The caller holds the lock on `build/`.
+    fn keep(&self) -> std::io::Result<()> {
+        fs::create_dir_all(&self.findings)?;
+        for file in fs::read_dir(&self.findings)?.flatten() {
+            fs::remove_file(file.path())?;
+        }
+        for file in fs::read_dir(FINDINGS).into_iter().flatten().flatten() {
+            fs::copy(file.path(), self.findings.join(file.file_name()))?;
+        }
+        fs::copy(LOG, &self.log).map(|_| ())
+    }
 }
 
 /// Build, and unless that is the goal also check. An error is a mistake in the
 /// command.
-fn start(goal: Goal, options: &Options) -> Result<u8, String> {
+fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, String> {
     let begin = Instant::now();
-    let verify = goal != Goal::Build;
+    let verify = goal.checks();
     if !Path::new(FILE).is_file() {
         return Err(format!(
             "there is no {FILE} here; run this from the project's root"
@@ -264,7 +307,7 @@ fn start(goal: Goal, options: &Options) -> Result<u8, String> {
                 .jobs
                 .unwrap_or_else(|| std::thread::available_parallelism().map_or(2, |n| n.get()));
             let build = Build::new(&config, &surroundings, options.claim_marks, jobs, log);
-            let built = match build.and_then(|b| b.run(verify, &options.words, begin)) {
+            let built = match build.and_then(|b| b.run(goal, &options.words, begin)) {
                 Ok(built) => built,
                 Err(Stop::Usage(message)) => return Err(message),
                 Err(Stop::Failed(message)) => {
@@ -291,6 +334,11 @@ fn start(goal: Goal, options: &Options) -> Result<u8, String> {
             (false, "manuscript/paper.typ".into(), None)
         }
     };
+    if let Some(kept) = kept
+        && let Err(e) = kept.keep()
+    {
+        return failed(format!("could not keep the build's findings: {e}"));
+    }
     if !verify {
         return Ok(u8::from(!built));
     }
@@ -316,6 +364,22 @@ fn lock() -> std::io::Result<File> {
     Ok(file)
 }
 
+/// The gate's settings for a project that this program built.
+pub(crate) fn settings(
+    document: &str,
+    environment: Vec<(&'static str, PathBuf)>,
+) -> Result<Settings, String> {
+    let mut settings = Settings::from_environment(document)?;
+    // What the build used, whatever the environment says.
+    (settings.db, settings.cas) = (DB.into(), CAS.into());
+    settings.manifest = MANIFEST.into();
+    settings.environment = environment;
+    if std::env::var_os("PROV_LOCK").is_none_or(|v| v.is_empty()) {
+        settings.lock = "require".into();
+    }
+    Ok(settings)
+}
+
 /// The full gate. It writes `build/verify.json`, also when the build failed.
 fn gate(
     built: bool,
@@ -324,16 +388,10 @@ fn gate(
     goal: Goal,
     both: bool,
 ) -> Result<bool, String> {
-    let mut settings = Settings::from_environment(document)?;
-    // What the build used, whatever the environment says.
-    (settings.db, settings.cas) = (DB.into(), CAS.into());
-    settings.manifest = MANIFEST.into();
+    let mut settings = settings(document, environment)?;
     settings.findings = Some(FINDINGS.into());
-    settings.environment = environment;
     if goal == Goal::Accept {
         settings.lock = "update".into();
-    } else if std::env::var_os("PROV_LOCK").is_none_or(|v| v.is_empty()) {
-        settings.lock = "require".into();
     }
     if !built {
         eprintln!("verify: the build failed; writing its findings to {REPORT}");
@@ -467,7 +525,7 @@ impl<'a> Build<'a> {
         })
     }
 
-    fn jobs(&self, verify: bool) -> Vec<Job<'a>> {
+    fn jobs(&self, goal: Goal) -> Vec<Job<'a>> {
         let config = self.config;
         let mut jobs = Vec::new();
         let mut add = |name: &str, work, makes: Vec<String>, reads: Vec<String>| {
@@ -482,7 +540,7 @@ impl<'a> Build<'a> {
             ));
         };
         // The longest one that needs nothing else goes first.
-        if verify && !known_answers().is_empty() {
+        if goal != Goal::Build && !known_answers().is_empty() {
             add(
                 "known-answer tests",
                 Work::KnownAnswers,
@@ -519,7 +577,11 @@ impl<'a> Build<'a> {
         // Lineage comes from every step, published or not.
         let all = jobs_outputs(config);
         add("manifest", Work::Manifest, vec![MANIFEST.into()], all);
-        for format in ["pdf", "html"] {
+        let formats: &[&'static str] = match goal {
+            Goal::Draft => &[],
+            _ => &["pdf", "html"],
+        };
+        for &format in formats {
             let makes = vec![config.paper.output(format)];
             add(
                 &format!("typst:{format}"),
@@ -528,7 +590,7 @@ impl<'a> Build<'a> {
                 vec![MANIFEST.into()],
             );
         }
-        if verify {
+        if goal.checks() {
             add(
                 "document facts",
                 Work::Facts,
@@ -555,8 +617,8 @@ impl<'a> Build<'a> {
     }
 
     /// Do the work. Returns whether all of it succeeded.
-    fn run(&self, verify: bool, targets: &[String], begin: Instant) -> Result<bool, Stop> {
-        let jobs = self.jobs(verify);
+    fn run(&self, goal: Goal, targets: &[String], begin: Instant) -> Result<bool, Stop> {
+        let jobs = self.jobs(goal);
         let wanted = wanted(&jobs, targets)?;
         let states: Vec<State> = vec![State::Waiting; jobs.len()];
         let states = Mutex::new(states);
@@ -712,7 +774,6 @@ impl<'a> Build<'a> {
                 "{snapshot} is missing; run 'prov-pdf references' (needs access to doi.org)"
             )));
         }
-        let script = "bin/make-bibliography".to_string();
         let request = Request {
             outputs: vec![Output {
                 path: BIBLIOGRAPHY.into(),
@@ -720,8 +781,8 @@ impl<'a> Build<'a> {
                 media_type: "application/yaml".into(),
             }],
             step: "bib:references".into(),
-            inputs: vec![list.into(), snapshot.clone(), script.clone()],
-            args: vec![script, list.into(), snapshot],
+            inputs: bibliography_reads(list).into(),
+            args: vec![MAKE_BIBLIOGRAPHY.into(), list.into(), snapshot],
             ..Request::default()
         };
         self.put(&request, store, out)
@@ -807,23 +868,9 @@ impl<'a> Build<'a> {
         let config = self.config;
         // The tests build in a copy of the project, which holds these folders
         // and whatever else prov.toml names.
-        let mut reads: BTreeSet<String> = config
-            .steps
-            .iter()
-            .flat_map(Step::reads)
-            .filter(|path| !path.starts_with("build/"))
-            .cloned()
-            .collect();
+        let reads = sources(config);
         let mut extra = named(config);
         extra.retain(|top| !FOLDERS.contains(&top.as_str()));
-        for dataset in &config.datasets {
-            reads.extend([dataset.file.clone()]);
-            reads.extend(dataset.schema.clone());
-        }
-        for folder in FOLDERS.iter().chain(&["kat"]) {
-            files_under(Path::new(folder), &mut reads);
-        }
-        reads.insert(FILE.into());
         let stamp = |store: &Store| -> Result<String, Failure> {
             let mut stamp = Stamp::new(store).files(reads.iter().map(String::as_str))?;
             stamp.words(&self.surroundings.tools);
@@ -1013,6 +1060,37 @@ fn known_answers() -> Vec<String> {
         .collect();
     tests.sort();
     tests
+}
+
+/// Every source file that the steps and the known-answer tests read, and
+/// prov.toml.
+pub(crate) fn sources(config: &Config) -> BTreeSet<String> {
+    let mut reads: BTreeSet<String> = config
+        .steps
+        .iter()
+        .flat_map(Step::reads)
+        .filter(|path| !path.starts_with("build/"))
+        .cloned()
+        .collect();
+    for dataset in &config.datasets {
+        reads.extend([dataset.file.clone()]);
+        reads.extend(dataset.schema.clone());
+    }
+    for folder in source_folders() {
+        files_under(Path::new(folder), &mut reads);
+    }
+    reads.insert(FILE.into());
+    reads
+}
+
+/// The folders whose every file may matter to a known-answer test.
+pub(crate) fn source_folders() -> impl Iterator<Item = &'static str> {
+    FOLDERS.into_iter().chain(["kat"])
+}
+
+/// What the bibliography is made from: the list, its snapshot and the script.
+pub(crate) fn bibliography_reads(list: &str) -> [String; 3] {
+    [list.into(), snapshot_of(list), MAKE_BIBLIOGRAPHY.into()]
 }
 
 fn files_under(folder: &Path, files: &mut BTreeSet<String>) {

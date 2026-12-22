@@ -52,6 +52,16 @@ fn main() -> ExitCode {
         }
         "build" | "verify" | "accept" | "list" | "crate" => runner::main(command, rest),
         #[cfg(feature = "paper")]
+        "watch" => prov_pdf::watch::main(rest),
+        #[cfg(not(feature = "paper"))]
+        "watch" => {
+            eprintln!(
+                "prov-pdf: this build has no Typst library, which watch needs; \
+                 build it without --no-default-features"
+            );
+            2
+        }
+        #[cfg(feature = "paper")]
         "trial" => match trial::run(rest.to_vec()) {
             Ok(good) => u8::from(!good),
             Err(message) => {

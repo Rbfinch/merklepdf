@@ -229,6 +229,7 @@ out = { path = "build/fig2.svg", key = "fig2", type = "image/svg+xml" }
 (cd rust && cargo build --release)
 rust/target/release/prov-pdf build      # as make
 rust/target/release/prov-pdf verify     # as make verify; --both also runs the shell gate
+rust/target/release/prov-pdf watch      # a live draft with every check (see The writing loop)
 rust/target/release/prov-pdf accept     # as make accept
 rust/target/release/prov-pdf references # as make references
 rust/target/release/prov-pdf crate      # as make crate
@@ -755,6 +756,20 @@ nothing, and its pages carry a banner, so it cannot be mistaken for the
 verified paper. It reads `build/provenance.json`, so when a rebuild changes
 the data (`make`, or `make watch` in another terminal), the preview updates
 too.
+
+**Both at once (optional).** With the Rust program, one command shows the draft
+and runs every check after each save:
+
+```sh
+rust/target/release/prov-pdf watch   # http://127.0.0.1:3000 and build/preview/paper.pdf
+```
+
+The page shows the paper with the findings above it, about 0.1 s after a save
+(0.3 s in the browser). When data, a script or `prov.toml` changes, the steps
+that need it run in the background. An agent can read the same findings from
+`build/preview/draft.json`. It is still a draft: nothing is recorded, and only
+`verify` can verify the paper. It needs a `prov.toml`; see
+[rust/PORT.md](rust/PORT.md) for the options and the file's format.
 
 What makes `make verify` fast:
 

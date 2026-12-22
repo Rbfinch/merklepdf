@@ -6,8 +6,10 @@
 //!   checks that decide whether the paper is verified.
 //! - [`config`], [`project`], [`runner`]: build and verify a project described
 //!   by `prov.toml`, without Make.
-//! - The other modules (feature `paper`) compile and check the paper with
-//!   Typst linked as a library. They are still a trial: see `TRIAL.md`.
+//! - [`watch`], [`compile`], [`facts`], [`world`] (feature `paper`): show a
+//!   draft of the paper and check it after every save, with Typst linked as a
+//!   library.
+//! - [`sentences`] (feature `paper`) is still a trial: see `TRIAL.md`.
 
 pub mod action;
 pub mod config;
@@ -32,5 +34,7 @@ pub mod compile;
 pub mod facts;
 #[cfg(feature = "paper")]
 pub mod sentences;
+#[cfg(feature = "paper")]
+pub mod watch;
 #[cfg(feature = "paper")]
 pub mod world;

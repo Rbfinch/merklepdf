@@ -164,6 +164,10 @@ actual values, and a hint. An unknown key also lists the valid keys.
 | Recorded in the store | No | Yes |
 | Output | Marked "Preview: not verified" | `build/paper.pdf`, `build/paper.html` |
 
+`prov-pdf watch`, in the optional Rust version, joins them for writing: one open
+process shows the marked draft and runs every check of the gate after each save.
+It records nothing for the draft, so `verify` stays the only authority.
+
 ## Design decisions
 
 | Decision | Reason | Cost |
@@ -207,6 +211,8 @@ plan for addressing them.
 - **The store is not tamper-proof.** Hashes reveal corruption and accidental
   edits, but someone who controls the repository can rebuild the whole store.
   Nothing is signed.
+- **A step must change its input.** A step whose output is identical to an input
+  makes a loop in the lineage, and the build never ends.
 - **Data contracts cover CSV only.** Other formats can be registered and
   tracked as single files.
 

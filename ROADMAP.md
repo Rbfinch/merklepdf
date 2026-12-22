@@ -60,6 +60,7 @@ The last column shows the roadmap phase that addresses each one.
 | Steps are trusted to be deterministic | A step that varies between runs is noticed only after a clean rebuild | 1 |
 | The same records in another order count as different data | Multi-threaded tools cause false changes | 1, 5 |
 | The gate evaluates the paper without the compile's font and option flags | Page numbers or warnings could differ from the published PDF | 0 |
+| A step whose output is identical to an input makes a loop in the lineage | The build never ends | 0 |
 | Nothing in the store is signed | Someone who controls the repository can rebuild the whole history | 3, 7 |
 
 ### Data
@@ -117,6 +118,7 @@ limited**, because they serve the objective directly. Phase 4 needs only phase
 | Run the standard and BusyBox test suites on every push | P1 | S |
 | `AGENTS.md`: the rules, the `verify --json` loop, and what agents must not do | P1 | S |
 | Give the gate's evaluation the same fonts and options as the compile | P1 | S |
+| Follow the lineage without counting depth, so that a loop ends | P1 | S |
 | Choose and add a licence (the owner's decision) | P1 | S |
 
 **Done when:** a change that breaks a test is blocked before merging, and an

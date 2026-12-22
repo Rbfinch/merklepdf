@@ -7,7 +7,7 @@
 | 2. A step runner configured by `prov.toml` | Done, opt-in |
 | 3a. The manifest and the gate | Done, opt-in |
 | 3b. Known-answer tests, data contracts, references and RO-Crate | Done, opt-in |
-| 4. Preview and checking in one open process | Not started |
+| 4. Preview and checking in one open process | Done, opt-in |
 | 5. A small, independent shell verifier | Not started |
 | 6. Retire the scripts | Not started |
 | 7. Documents, licence and release | Not started |
@@ -24,8 +24,8 @@ make ENGINE=rust all verify
 ```
 
 Add `--no-default-features` to the build for a much
-smaller build of about 4 MB, made in about a minute. It lacks only the trial's
-commands, which need Typst linked as a library.
+smaller build of about 4 MB, made in about a minute. It lacks only `watch`
+and the trial's commands, which need Typst linked as a library.
 
 Either version can reuse what the other stored, so switching rebuilds nothing.
 
@@ -101,8 +101,7 @@ prov-pdf list steps                 # or: published, metrics
 ```
 
 Options: `-j N`, `--data [KEY=]FILE`, `--claim-marks`. Exit code 1 means the
-build or the gate failed, and 2 that the command was wrong. Watch and preview
-stay with `make`.
+build or the gate failed, and 2 that the command was wrong.
 
 ### `prov.toml`
 
@@ -339,6 +338,104 @@ One limit remains in both:
 - After a value that contains a line break, the line numbers of most contract
   problems are too low.
 
+## Stage 4: preview and checking in one open process
+
+```sh
+prov-pdf watch                      # http://127.0.0.1:3000 and build/preview/paper.pdf
+```
+
+`watch` keeps the paper, the fonts and Typst's results in memory. After every
+save it lays the paper out once, and that layout gives both the draft and the
+facts for the gate. The browser page shows the paper with the findings above it.
+
+| You change | What happens |
+|---|---|
+| The text, the styles, the lock or the DOI snapshot | The paper is laid out and checked again |
+| Data, a script, `prov.toml` or the reference list | The steps that need it, the manifest and the known-answer tests run in the background, then the paper is checked again |
+| Nothing (the same text saved again) | Nothing: content decides |
+
+Options: `--port N`, `--no-serve`, `--no-build` (never run a step),
+`--claim-marks`, `-j N`, `--data [KEY=]FILE`. `make preview` and `make watch`
+are unchanged.
+
+- **A draft is never verified.** It is marked on every page and stays in
+  `build/preview/`. The store, `build/verify.json` and the results lock are not
+  touched by it. Only `prov-pdf verify` or `make verify` can verify the paper.
+- **When the paper does not compile,** the page keeps the last good draft and
+  says that it is older.
+- **When the build fails,** its findings are shown, and also an error in the
+  text, which `verify` would report only once the build is mended.
+
+### `build/preview/draft.json`
+
+It is replaced in one step after each check:
+
+| Field | Meaning |
+|---|---|
+| `state` | `checking`, `building` (some results may be old) or `checked` |
+| `verified` | Always `false` |
+| `current` | Whether the draft PDF and HTML have the last edit |
+| `files` | The SHA-256 of every file that matters, or `null` if it is missing |
+| `report` | The findings, in the format of `build/verify.json` |
+
+**A program that edits a file should wait** until `state` is `checked` and
+`files` has the hash of what it wrote. The report then covers that edit.
+
+### How it was checked
+
+- **Same findings.** 36 kinds of edit are saved while `watch` is open: to the
+  text, lock, references, data, queries, contract and `prov.toml`. Each report
+  equals that of `prov-pdf verify` in every field, and undoing the edit gives a
+  clean draft again.
+- **Ways of saving.** In place, by replacing the file, with a backup, after
+  deleting it, through a link, and with the whole folder replaced.
+- **Builds.** Writing goes on during a slow step, changes made meanwhile cause
+  one more build, lost results are put back, and Ctrl-C during a step leaves a
+  project that verifies.
+- **The page,** in Chromium: it reloads, keeps its place, and shows HTML in a
+  finding as text.
+- **500 edits in one session.** Memory levels off at about 145 MB, and the last
+  findings are right.
+- The PDF and HTML of `make verify` are byte-identical to before.
+
+### Speed
+
+Medians of 30 edits on 4 cores, on the sample project, from the moment of
+saving. They include the 40 ms that `watch` waits for an editor to finish
+writing.
+
+| | Time |
+|---|---|
+| Draft PDF written | 89 ms |
+| Every check done, `draft.json` written | 125 ms |
+
+The browser needs about 0.2 s more to show the new page. A `prov-pdf verify`
+takes 0.75 s, and `make verify` 1.03 s.
+
+### Differences and limits
+
+- **A Typst package must already be on the computer.** `watch` downloads
+  nothing: run `prov-pdf verify` once after adding a package.
+- The draft always uses the pinned fonts. The gate's own evaluation in `verify`
+  can also see the system's fonts, so a font that only the system has is a
+  warning in the draft alone.
+- If the installed `typst` is not the version linked into `prov-pdf`, `watch`
+  says so at the start.
+- Do not run `make preview` at the same time: both write
+  `build/preview/paper.pdf`.
+- Only Linux was tested. Network drives may not report changes.
+- Nine more packages are in the full build. The small build has none of them.
+
+### Faults found, not fixed
+
+Both are older than this stage and are in both versions:
+
+- **A step whose output is identical to one of its inputs** makes a loop in the
+  lineage, and the build then never ends. The query behind the view `v_lineage`
+  (`schema/init.sql`) counts depth, so it never closes a loop.
+- **After `#pagebreak()` in the paper,** the number lint also reads the page
+  numbers in the footer, and reports them as bare numbers.
+
 ## Tests
 
 ```sh
@@ -346,5 +443,6 @@ make verify                                  # the comparison needs a built proj
 cd rust
 cargo test --release -- --include-ignored
 GATE_CASE=lock cargo test --release --test gate -- --include-ignored   # some cases
+WATCH_CASE=lock cargo test --release --test watch every_edit -- --include-ignored
 cd .. && ENGINE=rust GATE=rust sh tests/test_e2e.sh
 ```

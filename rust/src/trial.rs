@@ -37,6 +37,7 @@ pub fn run(args: Vec<String>) -> Result<bool, String> {
         root,
         document: document.clone(),
         claim_marks,
+        preview: false,
     };
     let world = ProjectWorld::new(&options)?;
     let words: Vec<&str> = words.iter().map(String::as_str).collect();

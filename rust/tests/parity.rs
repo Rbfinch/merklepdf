@@ -19,6 +19,7 @@ fn output_is_byte_identical() {
         document: PAPER.into(),
         font_dir: prov_pdf::project::font_dir(&copy.0),
         claim_marks: false,
+        preview: false,
     };
     let world = ProjectWorld::new(&options).unwrap();
     let paper = compile::compile(&world).unwrap_or_else(|e| panic!("{}", e.0));

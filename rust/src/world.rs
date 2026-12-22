@@ -2,8 +2,10 @@
 //!
 //! It mirrors the flags the Makefile gives the `typst` command: a root, no
 //! system fonts, one font directory, a fixed creation time and the
-//! `claim-marks` input. Typst packages are refused, so nothing is downloaded.
+//! `claim-marks` input. Typst packages are read from where the `typst` command
+//! keeps them, but nothing is downloaded.
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use typst::diag::{FileError, FileResult};
@@ -16,6 +18,7 @@ use typst_kit::datetime::Time;
 use typst_kit::diagnostics::DiagnosticWorld;
 use typst_kit::files::{FileLoader, FileStore, FsRoot};
 use typst_kit::fonts::{self, FontStore};
+use typst_kit::packages::FsPackages;
 
 /// What a document is compiled with.
 #[derive(Debug, Clone)]
@@ -28,11 +31,15 @@ pub struct Options {
     pub font_dir: Option<PathBuf>,
     /// Show a tick after each claim (`make CLAIM_MARKS=on`).
     pub claim_marks: bool,
+    /// Mark every page as an unverified preview (`make preview`).
+    pub preview: bool,
 }
 
 /// Reads project files only. `draft` can replace the main document in memory.
 struct ProjectFiles {
     root: FsRoot,
+    /// Where Typst keeps packages.
+    packages: Vec<FsPackages>,
     draft: Option<(FileId, Bytes)>,
 }
 
@@ -43,9 +50,18 @@ impl FileLoader for ProjectFiles {
         }
         match id.root() {
             VirtualRoot::Project => self.root.load(id.vpath()),
-            VirtualRoot::Package(_) => Err(FileError::Other(Some(
-                "Typst packages are not available in this trial".into(),
-            ))),
+            VirtualRoot::Package(package) => {
+                let mut places = self.packages.iter();
+                let root = places.find_map(|place| place.obtain(package));
+                let missing = || {
+                    let message = format!(
+                        "the Typst package {package} is not on this computer yet; \
+                         run prov-pdf verify once to download it"
+                    );
+                    FileError::Other(Some(message.into()))
+                };
+                root.ok_or_else(missing)?.load(id.vpath())
+            }
         }
     }
 }
@@ -65,6 +81,9 @@ impl ProjectWorld {
         let mut inputs = Dict::new();
         let marks = if options.claim_marks { "on" } else { "off" };
         inputs.insert("claim-marks".into(), marks.into_value());
+        if options.preview {
+            inputs.insert("preview".into(), "on".into_value());
+        }
         let library = Library::builder()
             .with_inputs(inputs)
             .with_features([Feature::Html].into_iter().collect())
@@ -83,6 +102,7 @@ impl ProjectWorld {
             fonts,
             files: FileStore::new(ProjectFiles {
                 root: FsRoot::new(options.root.clone()),
+                packages: package_folders(),
                 draft: None,
             }),
             main: RootedPath::new(VirtualRoot::Project, path).intern(),
@@ -100,12 +120,61 @@ impl ProjectWorld {
         self.files.reset();
     }
 
+    /// The project files read since the last `reset`, relative to the root.
+    /// Files that were asked for but are missing are included.
+    pub fn files_read(&mut self) -> BTreeSet<String> {
+        let (_, files) = self.files.dependencies();
+        files
+            .filter(|id| matches!(id.root(), VirtualRoot::Project))
+            .map(|id| id.vpath().get_without_slash().into())
+            .collect()
+    }
+
     /// Use `text` as the document instead of the file on disk, as an editor
     /// with unsaved changes would.
     pub fn set_draft(&mut self, text: String) {
         self.files.loader_mut().draft = Some((self.main, Bytes::from_string(text)));
         self.reset();
     }
+}
+
+/// The folders of the `typst` command: the user's own packages, then those it
+/// downloaded.
+fn package_folders() -> Vec<FsPackages> {
+    let set = |name: &str| {
+        let value = std::env::var_os(name).filter(|value| !value.is_empty());
+        value.map(PathBuf::from)
+    };
+    let folder = |given: &str, xdg: &str, linux: &str, mac: &str| {
+        let system = || {
+            let home = || set("HOME");
+            let base = if cfg!(target_os = "macos") {
+                home()?.join(mac)
+            } else {
+                let xdg = set(xdg).filter(|path| path.is_absolute());
+                xdg.or_else(|| Some(home()?.join(linux)))?
+            };
+            Some(base.join("typst/packages"))
+        };
+        set(given).or_else(system).map(FsPackages::new)
+    };
+    [
+        folder(
+            "TYPST_PACKAGE_PATH",
+            "XDG_DATA_HOME",
+            ".local/share",
+            "Library/Application Support",
+        ),
+        folder(
+            "TYPST_PACKAGE_CACHE_PATH",
+            "XDG_CACHE_HOME",
+            ".cache",
+            "Library/Caches",
+        ),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 impl World for ProjectWorld {
