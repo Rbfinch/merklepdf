@@ -1,0 +1,109 @@
+#!/bin/sh
+# make-bibliography: build the paper's bibliography from DOIs, offline.
+#
+# Usage: make-bibliography [REFERENCES.tsv] [SNAPSHOT.json] > references.yml
+#        (defaults: manuscript/references.tsv, manuscript/references.json)
+#
+# REFERENCES.tsv lists one reference per line (blank and '#' lines skipped):
+#
+#   key<TAB>doi<TAB>first author's family name<TAB>year[<TAB>title fragment]
+#
+# SNAPSHOT.json holds the metadata the DOI registry returned for each DOI
+# (written by bin/fetch-references, which needs network access). Every entry
+# of the bibliography is generated from that metadata, never typed by hand.
+# The author and year in the TSV are the writer's expectation: if they do not
+# match the registry, the DOI probably points at a different work than the
+# one meant, and this step fails. The optional title fragment is a third
+# expectation (the same author often publishes twice in a year): a few words
+# of the title, matched ignoring case, punctuation and markup.
+#
+# Output: a Hayagriva bibliography (written as JSON, which is valid YAML) for
+# Typst's bibliography(). Keys are sorted; the output holds no timestamps.
+set -eu
+# shellcheck source=bin/prov-lib.sh
+. "$(dirname "$0")/prov-lib.sh"
+
+tsv=${1:-manuscript/references.tsv}
+snap=${2:-manuscript/references.json}
+P_CHECK=reference-list  # p_die findings
+command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
+[ -f "$tsv" ] || p_die "no reference list at $tsv"
+[ -f "$snap" ] || p_die "no registry snapshot at $snap; run 'make references' (needs access to doi.org)"
+
+# shellcheck disable=SC2016  # jq program, not shell expansions
+prog='
+def norm: ascii_downcase | gsub("[\\s\\-\u2010\u2011\u2019'"'"'.,]"; "");
+def words: ascii_downcase | gsub("<[^>]*>"; "") | gsub("[^\\p{L}\\p{N}]+"; " ") | ltrimstr(" ") | rtrimstr(" ");
+# One problem: the TSV line, the reference key, the message, expected, actual.
+def err($r; $m; $e; $a): {line: $r.line, key: $r.key, message: ("line \($r.line): \($r.key): " + $m), expected: $e, actual: $a};
+def pad: tostring | if length == 1 then "0" + . else . end;
+def hay($t):
+  # CSL types, and the Crossref types doi.org passes through for Crossref DOIs.
+  ({"article-journal": "article", "journal-article": "article",
+    "article-magazine": "article", "article-newspaper": "article",
+    "paper-conference": "article", "proceedings-article": "article",
+    "posted-content": "article", "chapter": "chapter", "book-chapter": "chapter",
+    "book": "book", "monograph": "book", "edited-book": "anthology",
+    "reference-entry": "entry", "report": "report", "thesis": "thesis",
+    "dissertation": "thesis", "dataset": "repository", "software": "repository",
+    "webpage": "web"}[$t] // "misc") as $ht
+  | ({"paper-conference": "proceedings", "proceedings-article": "proceedings",
+      "chapter": "book", "book-chapter": "book", "reference-entry": "reference",
+      "posted-content": "repository", "dataset": "repository"}[$t] // "periodical") as $pt
+  | {type: $ht, title: .title}
+  + (if (.author // []) | length > 0
+     then {author: [.author[] | if .family then .family + (if .given then ", " + .given else "" end) else .literal end]}
+     else {} end)
+  + (if .issued then {date: (.issued | map(pad) | join("-"))} else {} end)
+  + (if .container
+     then {parent: ({type: $pt, title: .container}
+                    + (if .volume then {volume: .volume} else {} end)
+                    + (if .issue then {issue: .issue} else {} end))}
+     else {} end)
+  + (if .page then {"page-range": .page} else {} end)
+  + (if .publisher then {publisher: .publisher} else {} end)
+  + {"serial-number": {doi: .doi}};
+
+$s[0] as $snap
+| [split("\n") | to_entries[] | {line: (.key + 1), text: (.value | rtrimstr("\r"))}
+   | select(.text | test("^\\s*(#|$)") | not)
+   | (.text | split("\t")) as $f
+   | {line, key: $f[0], doi: (($f[1] // "") | ascii_downcase),
+      author: ($f[2] // ""), year: ($f[3] // ""), title: ($f[4] // "")}] as $rows
+| ([$rows[] | . as $r
+    | if ($r.key | test("^[A-Za-z][A-Za-z0-9_:.-]*$") | not)
+        then err($r; "invalid key \u0027\($r.key)\u0027"; "a key of letters, digits and _:.-"; $r.key)
+      elif ($r.doi | test("^10\\.[0-9]{4,9}/\\S+$") | not) then err($r; "\u0027\($r.doi)\u0027 is not a DOI"; "10.NNNN/..."; $r.doi)
+      elif $r.author == "" or ($r.year | test("^[0-9]{4}$") | not)
+        then err($r; "give the expected first author and year (key<TAB>doi<TAB>author<TAB>year)"; "author and year"; "\($r.author) \($r.year)")
+      elif $snap[$r.doi] == null
+        then err($r; "DOI \($r.doi) is not in the registry snapshot; run \u0027make references\u0027"; "in the snapshot"; "missing")
+      else $snap[$r.doi] as $e
+        | ((($e.author // [])[0] // {}) | .family // .literal // "") as $fa
+        | (if ($fa | norm) != ($r.author | norm)
+           then err($r; "the registry lists \u0027\($fa)\u0027 as first author of \($r.doi), not \u0027\($r.author)\u0027"; $fa; $r.author) else empty end),
+          (if ((($e.issued // [])[0] // "?") | tostring) != $r.year
+           then err($r; "the registry gives \((($e.issued // [])[0] // "no year") | tostring) for \($r.doi), not \($r.year)";
+                    ((($e.issued // [])[0] // "no year") | tostring); $r.year) else empty end),
+          (if $r.title != "" and ((" " + (($e.title // "") | words) + " ") | contains(" " + ($r.title | words) + " ") | not)
+           then err($r; "the registry title of \($r.doi) is \u0027\($e.title // "")\u0027, which does not contain \u0027\($r.title)\u0027";
+                    ($e.title // ""); $r.title) else empty end)
+      end]
+   + ($rows | group_by(.key) | map(select(length > 1) | err(.[1]; "duplicate key \u0027\(.[0].key)\u0027 (also on line \(.[0].line))"; "a unique key"; .[0].key)))) as $errors
+| if ($errors | length) > 0 then {errors: $errors}
+  else {bib: ($rows | map({key: .key, value: ($snap[.doi] | hay(.type // ""))}) | from_entries)}
+  end'
+
+res=$(jq -R -s -S --slurpfile s "$snap" "$prog" "$tsv") || p_die "could not read $tsv / $snap"
+if [ "$(printf '%s' "$res" | jq 'has("errors")')" = true ]; then
+  printf '%s' "$res" | jq -r '.errors[].message' | sed "s|^|make-bibliography: $tsv: |" >&2
+  # One finding per problem, keyed by the TSV line, for verify's report.
+  printf '%s' "$res" | jq -r '.errors[] | [.line, .message, .expected, .actual] | map(tostring) | @tsv' |
+    while IFS="$(printf '\t')" read -r ln msg exp act; do
+      p_finding error reference-list "$tsv:$ln" "$tsv: $msg" "$exp" "$act"
+    done
+  exit 1
+fi
+n=$(printf '%s' "$res" | jq '.bib | length')
+[ "$n" -gt 0 ] || p_die "$tsv lists no references"
+printf '%s' "$res" | jq -S '.bib'

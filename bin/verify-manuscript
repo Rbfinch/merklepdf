@@ -1,7 +1,15 @@
 #!/bin/sh
 # verify-manuscript: compile-time consistency gate for a prov-pdf manuscript.
 #
-# Usage: verify-manuscript [manuscript/paper.typ]
+# Usage: verify-manuscript [--json | --json=FILE] [--findings=DIR [--build-log=FILE]]
+#                          [--facts=FILE] [manuscript/paper.typ]
+#        verify-manuscript --eval-only --facts=FILE [manuscript/paper.typ]
+#
+# --eval-only runs only the document evaluation (the one Typst pass the
+# checks need) and writes its result to FILE, Typst's messages to FILE.err
+# and its exit status to FILE.rc. `make verify` builds that file in parallel
+# with the PDF and HTML, then passes --facts=FILE so the checks reuse it
+# instead of evaluating the document again.
 #
 # Collects every <prov-ref> marker from the document (typst eval + query) and
 # fails (exit 1) unless all of the following hold:
@@ -11,101 +19,969 @@
 #   3. every citation matches the current ref for its manifest key (not stale),
 #      and the dataset root it claims matches the one recorded in the DAG;
 #   4. every cited CAS object still hashes to its name (no corruption);
-#   5. all citations trace back to exactly one dataset root;
-#   6. every image figure in the document carries a <prov-ref> marker.
+#   5. all citations derive from one common dataset root, or, when the
+#      paper declares #allow-datasets("a", "b", ...), every citation derives
+#      from at least one of those registered datasets. (Identical bytes can
+#      derive from several datasets, so a citation may have several roots.)
+#   6. every image figure in the document carries a <prov-ref> marker;
+#   7. every #claim() test holds;
+#   8. prose lint: no number (<prov-bare>), number word (<prov-bare-word>),
+#      comparison outside a #claim() (<prov-unbacked>) or file path
+#      (<prov-path>) bypasses #metric() / #claim() / #source() / #literal[]. PROV_LINT=error (default) fails, warn only
+#      reports, off skips it. With error/warn, the lint must be active
+#      (the paper template applies it; or use #show: lint-numbers);
+#   9. every bibliography is the one #verified-bibliography() generates from
+#      DOI registry metadata. Cited keys from its `extra` file are unverified:
+#      they are counted and listed (PROV_UNVERIFIED_REFS=warn, the default)
+#      or fail (PROV_UNVERIFIED_REFS=error). The bibliography artifact gets
+#      checks 1-4; it has no dataset root. A cited work with a retraction
+#      notice in the registry snapshot (PROV_REFS_SNAP, default
+#      manuscript/references.json) fails (PROV_RETRACTED=warn reports it);
+#      an expression of concern warns; corrections and other notices are
+#      noted. References listed but never cited are a warning;
+#  10. known-answer tests (bin/kat, report KAT_REPORT, default build/kat.json)
+#      ran without failures, and every cited metric was checked by one.
+#      PROV_KAT=warn (default) reports a missing report or uncovered metrics,
+#      error fails on them, off skips the check; failed tests always fail;
+#  12. Methods statements (<prov-method>): for #computed-by(key, path), the
+#      step that made the cited metric's table (or the artifact) ran
+#      successfully with `path` as an input, and `path` has not changed since;
+#      for #source(path), the file's current content lies upstream of at least
+#      one citation. The prose lint (8) also flags project file paths
+#      (<prov-path>) not named with these helpers;
+#  13. value contracts: every metric in the manifest (cited or not) meets the
+#      limits its metrics table declares (int, >=0, [0,1], ...);
+#  14. output hygiene: the document compiles without Typst warnings (an
+#      unknown font, a missing glyph); every image has alt text; every figure
+#      and table is referenced in the text; every font in the PDF (PROV_PDF,
+#      default build/<doc>.pdf, when it exists) is embedded (needs pdffonts).
+#      PROV_HYGIENE=error (default) fails, warn reports, off skips;
+#  11. results lock: what the paper shows (cited values with units, figure
+#      SHA-256s, claims, references, literals, Methods source files) matches the lock file
+#      (PROV_LOCK_FILE, default the document with .lock for .typ). Any
+#      difference is listed. PROV_LOCK=error (default) fails on differences
+#      and notes a missing lock; require also fails on a missing lock (make
+#      verify uses it); warn only reports; off skips; update rewrites the
+#      lock when every other check passes (make accept).
+#
+# Messages go to stderr as before. --json also writes every finding as JSON
+# (to stdout, or to FILE): {schema, document, ok, summary, findings: [{
+# severity: error|warning|note, check, key, page, message, expected, actual,
+# detail, hint}]}: one record per problem, so an agent can fix each one
+# directly. `check` is a stable id, `key` names the thing to fix (a metric, a
+# figure label, a claim, a file:line:col, a reference key, a CSV line), `page`
+# is where it appears in the document, `hint` says how to fix it. A document
+# that does not compile is a `compile` finding. The exit status is the same
+# with or without --json.
+#
+# Build-time checks (the data contract, the reference list, the manifest, a
+# failing step) run before this script. They write their findings to
+# PROV_FINDINGS (the Makefile sets build/findings; TSV with the same columns)
+# and --findings=DIR adds them to this report. `make verify` clears that
+# directory, runs the build and, when the build fails, also passes
+# --build-log=FILE: the report
+# then holds the build's findings (or one `build` finding with the log) and
+# nothing else, since the document cannot be checked against a failed build.
+#
+# MANIFEST (default build/provenance.json) maps cited keys to working paths.
 set -eu
 # shellcheck source=bin/prov-lib.sh
 . "$(dirname "$0")/prov-lib.sh"
 
+# This script's own setup errors are not build findings.
+PROV_FINDINGS=''
+json='' build_log='' fdir='' facts_file='' eval_only=''
+while [ $# -gt 0 ]; do
+  case $1 in
+    --json) json=-; shift ;;
+    --json=*) json=${1#--json=}; [ -n "$json" ] || p_die "--json=FILE needs a file name"; shift ;;
+    --findings=*) fdir=${1#--findings=}; shift ;;
+    --build-log=*) build_log=${1#--build-log=}; shift ;;
+    --facts=*) facts_file=${1#--facts=}; shift ;;
+    --eval-only) eval_only=1; shift ;;
+    *) break ;;
+  esac
+done
 doc=${1:-manuscript/paper.typ}
+manifest=${MANIFEST:-build/provenance.json}
+lint=${PROV_LINT:-error}
+case $lint in error|warn|off) ;; *) p_die "PROV_LINT must be error, warn or off (got '$lint')" ;; esac
+kat_policy=${PROV_KAT:-warn}
+case $kat_policy in error|warn|off) ;; *) p_die "PROV_KAT must be error, warn or off (got '$kat_policy')" ;; esac
+kat_report=${KAT_REPORT:-build/kat.json}
+lock_policy=${PROV_LOCK:-error}
+case $lock_policy in require|error|warn|off|update) ;; *) p_die "PROV_LOCK must be require, error, warn, off or update (got '$lock_policy')" ;; esac
+lock_file=${PROV_LOCK_FILE:-${doc%.typ}.lock}
+retracted_policy=${PROV_RETRACTED:-error}
+case $retracted_policy in error|warn) ;; *) p_die "PROV_RETRACTED must be error or warn (got '$retracted_policy')" ;; esac
+refs_snap=${PROV_REFS_SNAP:-manuscript/references.json}
+hygiene=${PROV_HYGIENE:-error}
+case $hygiene in error|warn|off) ;; *) p_die "PROV_HYGIENE must be error, warn or off (got '$hygiene')" ;; esac
+pdf=${PROV_PDF:-build/$(basename "$doc" .typ).pdf}
+unverified_policy=${PROV_UNVERIFIED_REFS:-warn}
+case $unverified_policy in error|warn) ;; *) p_die "PROV_UNVERIFIED_REFS must be warn or error (got '$unverified_policy')" ;; esac
 root=${TYPST_ROOT:-.}
 command -v typst >/dev/null 2>&1 || p_die "typst not found in PATH"
 command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
-[ -f "$PROV_DB" ] || p_die "no provenance store at $PROV_DB; run 'make' first"
-p_algo
 
-fails=0
-fail() { printf 'verify: FAIL: %s\n' "$*" >&2; fails=$((fails + 1)); }
-
-refs=$(typst eval --root "$root" --in "$doc" 'query(<prov-ref>).map(it => it.value)' 2>/dev/null) ||
-  p_die "typst could not evaluate $doc (run: typst eval --root $root --in $doc 'query(<prov-ref>)')"
-nrefs=$(printf '%s' "$refs" | jq 'length')
-[ "$nrefs" -gt 0 ] || p_die "no <prov-ref> markers found in $doc"
-
-# 6. Every image figure must be a verified figure.
-nfig=$(typst eval --root "$root" --in "$doc" 'query(figure.where(kind: image)).len()' 2>/dev/null)
-nvfig=$(printf '%s' "$refs" | jq '[.[] | select(.kind == "figure")] | length')
-[ "$nfig" -le "$nvfig" ] ||
-  fail "$((nfig - nvfig)) image figure(s) lack a <prov-ref> marker (use #verified-fig)"
-
-roots=''
 nl='
 '
-# One line per distinct citation: kind, key, ref, hash, dataset_root.
-# Empty fields become '-': tab counts as IFS whitespace, so `read` would merge them.
-cites=$(printf '%s' "$refs" | jq -r 'unique_by([.kind, .key, .hash])[] |
-  [.kind, .key, .ref, .hash, .dataset_root] | map(if . == null or . == "" then "-" else . end) | @tsv')
+tab='	'
+tmpd=$(mktemp -d "${TMPDIR:-/tmp}/prov-verify.XXXXXX")
+trap 'rm -rf "$tmpd"' EXIT INT TERM
+findings=$tmpd/findings.tsv
+: > "$findings"
+fails=0
+summary='{}'
 
-oldifs=$IFS; IFS=$nl
-for line in $cites; do
-  IFS='	' read -r kind key ref hash claimed <<EOF
-$line
-EOF
-  IFS=$nl
+# report SEVERITY CHECK KEY PAGE MESSAGE [EXPECTED [ACTUAL [DETAIL [HINT]]]]
+# Prints the message (FAIL / WARN / note) and records a finding for --json.
+# Call it in the current shell (not in a pipeline) so `fails` is counted.
+# Tabs become spaces; newlines become RS (\036), restored in the JSON report.
+_flat() { printf '%s' "$1" | tr '\t\n' ' \036'; }
+report() {
+  case $1 in error) _w=FAIL; fails=$((fails + 1)) ;; warning) _w=WARN ;; *) _w=note ;; esac
+  printf 'verify: %s: %s\n' "$_w" "$5" >&2
+  case "$3$5${6:-}${7:-}${8:-}${9:-}" in
+    *"$tab"*|*"$nl"*)
+      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$(_flat "$3")" "$4" "$(_flat "$5")" \
+        "$(_flat "${6:-}")" "$(_flat "${7:-}")" "$(_flat "${8:-}")" "$(_flat "${9:-}")" >> "$findings" ;;
+    *)  # nothing to flatten: no subshells
+      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" \
+        "${6:-}" "${7:-}" "${8:-}" "${9:-}" >> "$findings" ;;
+  esac
+}
+fail() { _c=$1 _k=$2; shift 2; report error "$_c" "$_k" '' "$*"; }
+# The first page on which the document cites a metric/artifact key (pg) or a
+# reference key (cpg); empty when it is not cited.
+# Both look the key up in a "key<TAB>page" list (pgmap, cpgmap) without a process.
+_lookup() {
+  case "$nl$1" in
+    *"$nl$2$tab"*) _r="$nl$1"; _r=${_r#*"$nl$2$tab"}; printf '%s' "${_r%%"$nl"*}" ;;
+  esac
+}
+pgmap='' cpgmap=''
+pg() { _lookup "$pgmap" "$1"; }
+cpg() { _lookup "$cpgmap" "$1"; }
+
+# How to fix each kind of finding (used when a finding gives no hint of its own).
+# shellcheck disable=SC2016  # jq program, not shell expansions
+hints='{
+  "compile": "fix the error at key (file:line:col) in the manuscript; detail holds Typst'"'"'s full message",
+  "figure-marker": "place every image with #verified-fig(key, caption, alt: \"...\")",
+  "allow-datasets": "list only dataset keys registered with cas-put -r -k, or remove #allow-datasets",
+  "artifact": "cite only keys in build/provenance.json; run make to build them",
+  "execution": "fix the step that failed (see message) and run make",
+  "stale": "run make so the manifest and the citations agree",
+  "integrity": "a stored object was altered: run make distclean all to rebuild the store",
+  "dataset-root": "cite values derived from one dataset, or declare the datasets with #allow-datasets(...)",
+  "claim": "the data contradict this sentence: rewrite it and its test, or fix the analysis",
+  "lint-number": "cite it with #metric(), back it with #claim(), or mark a deliberate constant with #literal[]",
+  "lint-number-word": "write it with #metric(key, words: true), or mark deliberate text with #literal[]",
+  "lint-comparison": "put the sentence in #claim(\"test\")[...] so the data backs it, or mark deliberate text with #literal[]",
+  "lint-path": "name it with #source(\"path\") or #computed-by(key, \"path\"), or mark deliberate text with #literal[]",
+  "lint-inactive": "use the paper template (#show: paper.with(...)) or #show: lint-numbers",
+  "method": "name a file the step really used (actual lists them), or correct the key",
+  "method-stale": "run make so the step runs again with the current file",
+  "metric-limit": "fix the query that computes the metric, or correct its declared limits",
+  "typst-warning": "fix the cause at key; warnings are errors in a verified paper",
+  "figure-unreferenced": "label the figure or table and refer to it with @label in the text",
+  "figure-alt": "pass alt: \"...\" to #verified-fig, describing what the figure shows",
+  "font-embedding": "use fonts from the pinned font path (make toolchain-check)",
+  "bibliography": "place the bibliography with #verified-bibliography()",
+  "reference-unverified": "add the work by DOI to manuscript/references.tsv and run make references",
+  "reference-retracted": "remove the citation or replace the work; PROV_RETRACTED=warn if the paper discusses the retraction",
+  "reference-concern": "read the expression of concern (actual) before relying on the work",
+  "reference-updated": "read the notice (actual) and check it does not change what you cite the work for",
+  "reference-unused": "cite the reference with @key, or remove it from manuscript/references.tsv",
+  "metric-description": "add a description column to the metrics table that computes the key",
+  "kat": "fix the analysis step, or the hand-worked answer if it is wrong; then run make kat",
+  "kat-report": "run make kat",
+  "kat-coverage": "add a hand-worked answer to kat/<name>/metrics.tsv or a formula to kat/oracle.awk",
+  "lock": "if the change is intended run make accept; otherwise find what changed the result",
+  "data-contract": "fix the dataset at the CSV line in key, or change its .schema deliberately",
+  "reference-list": "fix the line of manuscript/references.tsv named in key (expected vs actual)",
+  "step": "fix the step named in key; detail holds the end of its error output",
+  "manifest": "fix the metrics table or published output named in the message, then run make",
+  "build": "fix the build error; detail holds the end of the make output",
+  "setup": "run make first"
+}'
+
+emit_json() {  # OK: write the JSON report when --json was given
+  [ -n "$json" ] || return 0
+  jq -n -S --arg doc "$doc" --argjson ok "$1" --argjson summary "$summary" --argjson hints "$hints" --rawfile f "$findings" '
+    {schema: "prov-pdf/verify-v1", document: $doc, ok: $ok, summary: $summary,
+     findings: ($f | split("\n") | map(select(length > 0) | split("\t") | {
+       severity: .[0], check: .[1], key: .[2],
+       page: (.[3] | if . == "" or . == null then null else tonumber end),
+       message: .[4], expected: .[5], actual: .[6], detail: .[7],
+       hint: (if (.[8] // "") != "" then .[8] else ($hints[.[1]] // null) end)}
+       | map_values(if type == "string" then gsub("\u001e"; "\n") | sub("\n+$"; "") else . end)
+       | with_entries(select(.value != null and .value != ""))))}' > "$tmpd/report.json"
+  if [ "$json" = - ]; then cat "$tmpd/report.json"; else
+    mkdir -p "$(dirname "$json")"; mv -f "$tmpd/report.json" "$json"; fi
+}
+finish_fail() {
+  printf 'verify: %d problem(s) found in %s\n' "$fails" "$doc" >&2
+  emit_json false
+  exit 1
+}
+die() { fail "$@"; finish_fail; }  # CHECK KEY MESSAGE: a problem that stops the run
+
+# Everything the gate needs from the document, in one layout pass.
+q='(
+  refs: query(<prov-ref>).map(it => it.value + (page: it.location().page())),
+  figures: query(figure.where(kind: image)).len(),
+  datasets: query(<prov-datasets>).map(it => it.value.keys).flatten().dedup(),
+  claims: query(<prov-claim>).map(it => it.value + (page: it.location().page())),
+  bare: query(<prov-bare>).map(it => it.value),
+  words: query(<prov-bare-word>).map(it => it.value),
+  unbacked: query(<prov-unbacked>).map(it => it.value),
+  literals: query(<prov-literal>).map(it => it.value.text),
+  paths: query(<prov-path>).map(it => it.value),
+  methods: query(<prov-method>).map(it => it.value + (page: it.location().page())),
+  figs: query(figure).map(f => (kind: repr(f.kind), label: if f.has("label") { str(f.label) } else { "" },
+    num: counter(figure.where(kind: f.kind)).at(f.location()).first(), page: f.location().page())),
+  refd: query(ref).map(r => str(r.target)).dedup(),
+  images: query(image).len(),
+  noalt: query(image).filter(i => i.alt == none or i.alt == "").map(i => (
+    src: if type(i.source) == str { i.source } else { "(bytes)" }, page: i.location().page())),
+  lint: query(<prov-lint-active>).len(),
+  cited: query(cite).map(it => str(it.key)).dedup(),
+  citepages: query(cite).map(it => (key: str(it.key), page: it.location().page())),
+  bibs: query(bibliography).len(),
+  vbibs: query(<prov-bibliography>).len(),
+  bibfull: query(<prov-bibliography>).filter(it => it.value.at("full", default: false)).len(),
+)'
+
+# eval_doc FILE: evaluate the document into FILE (JSON), FILE.err (Typst's
+# messages, warnings included) and FILE.rc (its exit status).
+eval_doc() {
+  set +e
+  typst eval --root "$root" --in "$doc" "$q" > "$1.tmp" 2> "$1.err.tmp"
+  _erc=$?
+  set -e
+  mv -f "$1.tmp" "$1"; mv -f "$1.err.tmp" "$1.err"; printf '%s\n' "$_erc" > "$1.rc"
+}
+if [ -n "$eval_only" ]; then
+  [ -n "$facts_file" ] || p_die "--eval-only needs --facts=FILE"
+  case $facts_file in */*) mkdir -p "${facts_file%/*}" ;; esac
+  eval_doc "$facts_file"
+  exit 0
+fi
+
+# Findings the build-time checks wrote (data contract, reference list, ...).
+nbuild=0 typst_step=''
+if [ -n "$fdir" ] && [ -d "$fdir" ]; then
+  for ff in "$fdir"/*.tsv; do
+    [ -f "$ff" ] || continue
+    while IFS= read -r fl; do
+      [ -n "$fl" ] || continue
+      fsev=${fl%%"$tab"*} frest=${fl#*"$tab"}
+      # The paper's own compile step failed: evaluate the document below for
+      # a finding at the call site, instead of the step's raw error output.
+      case $frest in "step${tab}typst:"*) typst_step=$fl; continue ;; esac
+      case $fsev in error) fails=$((fails + 1)); fw=FAIL ;; warning) fw=WARN ;; *) fw=note ;; esac
+      nbuild=$((nbuild + 1))
+      fmsg=${frest#*"$tab"}; fmsg=${fmsg#*"$tab"}; fmsg=${fmsg#*"$tab"}; fmsg=${fmsg%%"$tab"*}
+      printf 'verify: %s: %s\n' "$fw" "$fmsg" >&2
+      printf '%s\n' "$fl" >> "$findings"
+    done < "$ff"
+  done
+fi
+if [ -n "$build_log" ] && { [ -z "$typst_step" ] || [ "$fails" -gt 0 ]; }; then
+  [ -z "$typst_step" ] || { printf '%s\n' "$typst_step" >> "$findings"; fails=$((fails + 1)); }
+  if [ "$fails" -eq 0 ]; then
+    report error build '' '' "the build failed before $doc could be checked (see detail)" '' '' \
+      "$(tail -n 40 "$build_log" 2>/dev/null || true)"
+  fi
+  summary=$(jq -n -S --argjson n "$nbuild" '{build: {ok: false, findings: $n}}')
+  finish_fail
+fi
+
+[ -f "$PROV_DB" ] || die setup '' "no provenance store at $PROV_DB; run 'make' first"
+[ -f "$manifest" ] || die setup '' "no manifest at $manifest; run 'make' first"
+p_algo
+
+# The evaluation: from --facts=FILE (made by --eval-only, e.g. in parallel
+# with the PDF by make verify), else run here.
+if [ -n "$facts_file" ]; then
+  [ -f "$facts_file" ] && [ -f "$facts_file.rc" ] && [ -f "$facts_file.err" ] ||
+    die setup '' "no document evaluation at $facts_file (make it with --eval-only --facts=$facts_file)"
+  ffacts=$facts_file
+else
+  ffacts=$tmpd/facts.json
+  eval_doc "$ffacts"
+fi
+terr=$ffacts.err
+read -r erc < "$ffacts.rc" || erc=1
+if [ "$erc" != 0 ]; then
+  sed 's/^/  /' "$terr" >&2
+  # Where it went wrong: the innermost call site in the document, else the error location.
+  msg=$(grep -m1 '^error:' "$terr" | sed 's/^error: *//')
+  at=$(sed -n 's/.*while calling .* at \([^ ]*:[0-9]*:[0-9]*\).*/\1/p' "$terr" | tail -n 1)
+  [ -n "$at" ] || at=$(sed -n 's/.*┌─ *\([^ ]*:[0-9]*:[0-9]*\).*/\1/p' "$terr" | head -n 1)
+  # An unknown key: the key goes to actual, the known keys to expected, and
+  # the closest one to the hint (prov.typ writes "unknown W 'K' (...); did
+  # you mean 'N'?; known: A, B"). Typst's own error for an unknown citation
+  # or label gets the same treatment, from the bibliography and the labels.
+  cexp='' cact='' chint=''
+  case $msg in
+    *"label \`<"*"does not exist in the document"*)
+      # shellcheck disable=SC2016  # the backticks are part of Typst's message
+      cact=$(printf '%s' "$msg" | sed -n 's/.*label `<\([^>]*\)>`.*/\1/p')
+      bibf=$(jq -r '.artifacts.references.path // empty' "$manifest" 2>/dev/null || true)
+      extra=$(sed -n 's/.*extra: *"\/\{0,1\}\([^"]*\)".*/\1/p' "$doc" | head -n 1)
+      known=$(
+        { [ -z "$bibf" ] || [ ! -f "$bibf" ] || jq -r 'keys[]' "$bibf" 2>/dev/null
+          [ -z "$extra" ] || [ ! -f "$extra" ] || grep -E '^[A-Za-z0-9_:.-]+:' "$extra" | cut -d: -f1
+          grep -o '<[A-Za-z][A-Za-z0-9_:.-]*>' "$doc" | tr -d '<>' | grep -v '^prov-'
+        } | LC_ALL=C sort -u)
+      near=$(p_nearest "$cact" "$known")
+      klist=$(printf '%s' "$known" | tr '\n' ',' | sed 's/,$//; s/,/, /g')
+      dym=''; [ -z "$near" ] || dym="; did you mean '$near'?"
+      msg="unknown reference or label '$cact' (@$cact)$dym; known: $klist"
+      cexp="one of: $klist" ;;
+    *"prov: unknown "*"; known: "*)
+      cact=$(printf '%s' "$msg" | sed -n "s/.*prov: unknown [^']*'\([^']*\)'.*/\1/p")
+      near=$(printf '%s' "$msg" | sed -n "s/.*; did you mean '\([^']*\)'?.*/\1/p")
+      cexp="one of: $(printf '%s' "$msg" | sed -n 's/.*; known: //p')" ;;
+    *"names no numeric metric; known: "*)
+      cexp="one of: $(printf '%s' "$msg" | sed -n 's/.*; known: //p')" ;;
+  esac
+  if [ -n "$cexp" ]; then
+    if [ -n "${near:-}" ]; then chint="replace '$cact' with '$near' (the closest known key) at $at, or use another key from expected"
+    else chint="use one of the keys in expected at $at (no known key is close to '$cact')"; fi
+    [ -n "$cact" ] || chint="name at least one of the metrics in expected in the test at $at"
+  fi
+  report error compile "${at:-$doc}" '' "typst could not evaluate $doc: ${msg:-see above}" "$cexp" "$cact" "$(cat "$terr")" "$chint"
+  finish_fail
+fi
+if [ -n "$typst_step" ]; then
+  # The document evaluates but its compile step failed (e.g. in export).
+  printf '%s\n' "$typst_step" >> "$findings"; fails=$((fails + 1))
+  printf 'verify: FAIL: %s\n' "$(printf '%s' "$typst_step" | cut -f5)" >&2
+fi
+# Every value the checks below need from the evaluation and the manifest,
+# from one jq run (bin/verify-facts.jq), as shell variables.
+fvars=$(jq -r --slurpfile m "$manifest" -f "$PROV_HOME/bin/verify-facts.jq" "$ffacts") ||
+  die setup '' "could not read the document evaluation ($ffacts) or the manifest ($manifest)"
+# The variables it sets (listed here so a reader, and shellcheck, see them):
+nrefs='' pgmap='' cpgmap='' nfig='' nvfig='' allowed_keys='' ncites='' cites_sql=''
+cited_hashes='' nclaims='' failed_claims='' nbare='' nwords='' nunb='' nlit='' npaths=''
+# shellcheck disable=SC2034  # lint_* rows are read through eval in lint_report
+lint_active='' lint_bare='' lint_words='' lint_unbacked='' lint_paths='' methods='' ncomp=''
+nsrc='' citedx='' nbibs='' nvbibs='' ncited='' cited_json='' bibhash='' bibfull='' limit_rows=''
+nfigs='' nimages='' unref_rows='' noalt_rows='' undescribed='' cited_metrics='' ncm=''
+lock_metrics='' lock_figs='' lock_claims='' lock_literals='' mpaths=''
+eval "$fvars"
+[ "$nrefs" -gt 0 ] || die setup '' "no <prov-ref> markers found in $doc"
+
+# 6. Every image figure must be a verified figure.
+[ "$nfig" -le "$nvfig" ] ||
+  report error figure-marker '' '' "$((nfig - nvfig)) image figure(s) lack a <prov-ref> marker (use #verified-fig)" \
+    "$nfig verified figure(s)" "$nvfig verified figure(s)"
+
+roots=''
+
+# Datasets the paper allows (#allow-datasets); empty means "one common root".
+allowed=''
+for k in $allowed_keys; do
+  h=$(p_sql "SELECT lower(hex(r.hash)) FROM refs r JOIN artifacts a ON a.hash = r.hash
+             WHERE r.key = $(p_q "$k") AND a.kind = 'dataset' ORDER BY r.name;")
+  case $(printf '%s\n' "$h" | grep -c .) in
+    1) allowed="$allowed$h$tab$k$nl" ;;
+    0) dsk=$(p_sql "SELECT DISTINCT r.key FROM refs r JOIN artifacts a ON a.hash = r.hash
+                    WHERE a.kind = 'dataset' AND r.key IS NOT NULL ORDER BY r.key;")
+       near=$(p_nearest "$k" "$dsk")
+       dlist=$(printf '%s' "$dsk" | tr '\n' ',' | sed 's/,$//; s/,/, /g')
+       dym=''; [ -z "$near" ] || dym="; did you mean '$near'?"
+       report error allow-datasets "$k" '' \
+         "#allow-datasets: '$k' is not a registered dataset$dym; known: ${dlist:-(none)}" \
+         "one of: ${dlist:-(none)}" "$k" '' \
+         "$(if [ -n "$near" ]; then echo "replace '$k' with '$near'"; else echo "use a dataset key registered with cas-put -r -k"; fi)" ;;
+    *) fail allow-datasets "$k" "#allow-datasets: key '$k' names more than one dataset" ;;
+  esac
+done
+# Checks 1-5 for every distinct citation. One query answers the database
+# side for all of them: the artifact's kind, its successful producing
+# executions, failed executions upstream, the current hash of the path its
+# ref names, and its dataset roots. Empty fields come back as '-' (tab is
+# IFS whitespace, so `read` would merge empty fields).
+cite_rows=$(printf '%s\n' "WITH c(ord, kind, key, ref, htext, claimed, page, path, h) AS (VALUES
+$cites_sql)
+SELECT c.ord, c.kind, c.key, c.ref, c.htext, c.claimed, c.page, c.path,
+  coalesce(a.kind, '-'),
+  CASE WHEN a.kind = 'derived' THEN (SELECT count(*) FROM edges e JOIN executions x ON x.action_hash = e.src
+       WHERE e.dst = c.h AND e.kind = 'out' AND x.exit_code = 0) ELSE -1 END,
+  coalesce((SELECT group_concat(step || ' (exit ' || exit_code || ')', ', ')
+            FROM v_upstream_exec WHERE hash = c.h AND exit_code <> 0), '-'),
+  coalesce((SELECT lower(hex(hash)) FROM refs WHERE name = c.path), '-'),
+  coalesce((SELECT group_concat(rh, ',') FROM (SELECT DISTINCT lower(hex(root)) AS rh
+            FROM v_roots WHERE hash = c.h ORDER BY rh)), '-')
+FROM c LEFT JOIN artifacts a ON a.hash = c.h ORDER BY c.ord;" |
+  sqlite3 -batch -bail -cmd '.timeout 15000' -separator "$tab" "$PROV_DB")
+
+# 4. CAS integrity: re-hash every cited object with one run of the hash tool.
+integ='' objs=''
+for h in $cited_hashes; do
+  o=$(p_obj "$h"); [ ! -f "$o" ] || objs="$objs$o$nl"
+done
+if [ -n "$objs" ]; then
+  oldifs=$IFS; IFS=$nl; set -f
+  # shellcheck disable=SC2086  # split on newlines, globbing off
+  sums=$(p_hash_files $objs)
+  set +f; IFS=$oldifs
+  integ=$(printf '%s' "$objs" | awk -v s="$sums" 'BEGIN { split(s, S, "\n") } length($0) { n++; k = $0; sub(/.*\//, "", k); print k "\t" S[n] }')
+fi
+
+while IFS="$tab" read -r _ord kind key ref hash claimed cpage path akind okx bad cur r; do
+  [ -n "$_ord" ] || continue
+  [ "$cpage" != - ] || cpage=''
+  [ "$path" != - ] || path=''
+  [ "$bad" != - ] || bad=''
+  [ "$cur" != - ] || cur=''
+  [ "$r" != - ] || r=''
   label="$kind '$key'"
   case $hash in
-    *[!0-9a-f]*|'') fail "$label: malformed hash '$hash'"; continue ;;
+    *[!0-9a-f]*|'') report error artifact "$key" "$cpage" "$label: malformed hash '$hash'"; continue ;;
   esac
-  [ ${#hash} -eq 64 ] || { fail "$label: malformed hash '$hash'"; continue; }
-  X=$(p_x "$hash")
+  [ ${#hash} -eq 64 ] || { report error artifact "$key" "$cpage" "$label: malformed hash '$hash'"; continue; }
 
   # 1. Known artifact
-  akind=$(p_sql "SELECT kind FROM artifacts WHERE hash = $X;")
-  if [ -z "$akind" ]; then fail "$label: hash ${hash%"${hash#????????????}"} is not in $PROV_DB"; continue; fi
+  if [ "$akind" = - ]; then report error artifact "$key" "$cpage" "$label: hash $(p_short "$hash") is not in $PROV_DB"; continue; fi
 
   # 2. Verified execution chain
-  if [ "$akind" = derived ]; then
-    ok=$(p_sql "SELECT count(*) FROM edges e JOIN executions x ON x.action_hash = e.src
-                WHERE e.dst = $X AND e.kind = 'out' AND x.exit_code = 0;")
-    [ "$ok" -gt 0 ] || fail "$label: no successful execution produced this artifact"
+  if [ "$akind" = derived ] && [ "$okx" -le 0 ]; then
+    report error execution "$key" "$cpage" "$label: no successful execution produced this artifact"
   fi
-  bad=$(p_sql "SELECT group_concat(step || ' (exit ' || exit_code || ')', ', ')
-               FROM v_upstream_exec WHERE hash = $X AND exit_code <> 0;")
-  [ -z "$bad" ] || fail "$label: lineage contains failed execution(s): $bad"
+  [ -z "$bad" ] || report error execution "$key" "$cpage" "$label: lineage contains failed execution(s): $bad"
 
-  # 3. Fresh: matches the current ref for its manifest key
-  cur=$(p_sql "SELECT lower(hex(hash)) FROM refs WHERE key = $(p_q "$ref") ORDER BY name LIMIT 1;")
-  [ "$cur" = "$hash" ] ||
-    fail "$label: stale citation; it cites ${hash%"${hash#????????????}"} but '$ref' is now ${cur:-<missing>} (rebuild the manifest)"
+  # 3. Fresh: matches the current ref of the working path the manifest names
+  if [ -z "$path" ]; then
+    report error stale "$key" "$cpage" "$label: '$ref' is not published in $manifest"
+  elif [ "$cur" != "$hash" ]; then
+    report error stale "$key" "$cpage" \
+      "$label: stale citation; it cites $(p_short "$hash") but $path is now ${cur:-<missing>} (rebuild the manifest)" \
+      "${cur:-<missing>}" "$hash"
+  fi
 
   # 4. CAS integrity
   obj=$(p_obj "$hash")
   if [ ! -f "$obj" ]; then
-    fail "$label: CAS object missing: $obj"
+    report error integrity "$key" "$cpage" "$label: CAS object missing: $obj"
   else
-    actual=$(p_hash_file "$obj")
-    [ "$actual" = "$hash" ] || fail "$label: CAS object corrupted: $obj hashes to $actual"
+    actual=$(_lookup "$integ" "$hash")
+    [ "$actual" = "$hash" ] ||
+      report error integrity "$key" "$cpage" "$label: CAS object corrupted: $obj hashes to $actual" "$hash" "$actual"
   fi
 
-  # 5. Dataset roots
-  r=$(p_sql "SELECT group_concat(h, ',') FROM (SELECT DISTINCT lower(hex(root)) AS h
-             FROM v_roots WHERE hash = $X ORDER BY h);")
-  [ -n "$r" ] || fail "$label: does not trace back to any dataset root"
-  [ "$r" = "$claimed" ] || fail "$label: claims dataset root '$claimed' but the DAG says '$r'"
-  roots="$roots$r	$label$nl"
+  # 5. Dataset roots (a bibliography has none)
+  [ "$kind" != bibliography ] || continue
+  [ -n "$r" ] || report error dataset-root "$key" "$cpage" "$label: does not trace back to any dataset root"
+  [ "$r" = "$claimed" ] ||
+    report error dataset-root "$key" "$cpage" "$label: claims dataset root '$claimed' but the DAG says '$r'" "$r" "$claimed"
+  # Identical bytes can be derived from more than one dataset (the store keeps
+  # every run), so a citation may have several roots; any of them will do.
+  ok_root=''
+  oldifs=$IFS; IFS=,
+  for one in $r; do
+    roots="$roots$one$tab$label$nl"
+    case "$nl$allowed" in *"$nl$one$tab"*) ok_root=1 ;; esac
+  done
+  IFS=$oldifs
+  if [ -n "$allowed_keys" ] && [ -z "$ok_root" ]; then
+    report error dataset-root "$key" "$cpage" "$label: traces back only to dataset(s) $(printf '%s' "$r" | tr ',' '\n' | cut -c1-12 | tr '\n' ' ' | sed 's/ $//'), which #allow-datasets does not list"
+  fi
+done <<EOF
+$cite_rows
+EOF
+
+# Without #allow-datasets, every citation must derive from one common dataset.
+nroots=$(printf '%s' "$roots" | cut -f1 | sort -u | grep -c . || true)
+ncit=$(printf '%s' "$roots" | cut -f2 | sort -u | grep -c . || true)
+common=$(printf '%s' "$roots" | sort -u | cut -f1 | sort | uniq -c | awk -v n="$ncit" '$1 == n { print $2 }')
+if [ -z "$allowed_keys" ] && [ "$ncit" -gt 0 ] && [ -z "$common" ]; then
+  listing=$(printf '%s' "$roots" | sort | awk -F'\t' '{ printf "    root %s <- %s\n", substr($1, 1, 12), $2 }')
+  report error dataset-root '' '' \
+    "citations do not share a dataset root; they trace back to $nroots distinct dataset roots (declare #allow-datasets to permit this):" \
+    '' '' "$listing"
+  printf '%s\n' "$listing" >&2
+fi
+
+# 7. Claims
+while IFS="$tab" read -r expr vals cp; do
+  [ -n "$expr" ] || continue
+  report error claim "$expr" "$cp" "claim does not hold: $expr  ($vals), on page $cp" holds "$vals"
+done <<EOF
+$failed_claims
+EOF
+
+# 8. Prose lint: numbers, number words, comparisons outside claims, file paths.
+if [ "$lint" = error ]; then lsev=error; else lsev=warning; fi
+# lint_report FIELD CHECK WHAT HINT: one finding per (page, text).
+lint_report() {
+  _n=0 _rows=''
+  eval "_rows=\$lint_$1"
+  while IFS="$tab" read -r _pg _txt _cnt; do
+    [ -n "$_pg" ] || continue
+    _x=''; [ "$_cnt" -le 1 ] || _x=" (x$_cnt)"
+    report "$lsev" "$2" "$_txt" "$_pg" "$3 on page $_pg: $_txt$_x" '' '' '' "$4"
+    _n=1
+  done <<EOF
+$_rows
+EOF
+  [ "$_n" -eq 0 ] || echo "verify:   $4" >&2
+}
+if [ "$lint" != off ]; then
+  if [ "$lint_active" -eq 0 ]; then
+    fail lint-inactive '' "number lint is not active in $doc (use the paper template or #show: lint-numbers; PROV_LINT=off skips it)"
+  else
+    lint_report bare lint-number "bare number" \
+      "cite it with #metric(), back it with #claim(), or mark a deliberate constant with #literal[]"
+    lint_report words lint-number-word "number word" \
+      "write it with #metric(key, words: true), or mark deliberate text with #literal[]"
+    lint_report unbacked lint-comparison "comparison not backed by a claim" \
+      "put the sentence in #claim(\"test\")[...] so the data backs it, or mark deliberate text with #literal[]"
+    lint_report paths lint-path "file path not checked" \
+      "name it with #source(\"path\") or #computed-by(key, \"path\") so the provenance graph backs it, or mark deliberate text with #literal[]"
+  fi
+fi
+
+# 12. Methods statements: computed-by and source, checked against the DAG.
+# One line per distinct statement: kind, key, path, step, action_hash ('-' when empty).
+# (methods, ncomp, nsrc and citedx come from the jq pass.)
+# The actions that made the cited artifacts, as an SQL list, for the upstream
+# test. It walks only the current build: from each action through its inputs
+# to the action the ref for that input path records. (The store keeps every
+# run, and identical bytes may also have been made from other files.)
+s12() { p_short "$1"; }
+# The files the statements name, hashed with one run of the hash tool
+# (mhash: "path<TAB>hash" lines), and one query for the database side of
+# every statement (mrows: "ord<TAB>ran<TAB>rec<TAB>used<TAB>up<TAB>was"):
+#   ran   successful executions of the step (computed-by)
+#   rec   the hash the step recorded for the path as an input, '-' if none
+#   used  the step's recorded input paths, '-' if none
+#   up    how often the file's current content is an input of the current
+#         build chain of the citations (source)
+#   was   the hash any step last recorded for the path, '-' if none
+mfiles='' mhash='' mrows=''
+oldifs=$IFS; IFS=$nl
+for line in $methods; do
+  mpath=${line#*"$tab"}; mpath=${mpath#*"$tab"}; mpath=${mpath%%"$tab"*}
+  [ ! -f "$mpath" ] || case "$nl$mfiles" in *"$nl$mpath$nl"*) ;; *) mfiles="$mfiles$mpath$nl" ;; esac
+done
+if [ -n "$mfiles" ]; then
+  set -f
+  # shellcheck disable=SC2086  # split on newlines, globbing off
+  mhash=$(printf '%s' "$mfiles" | awk -v s="$(p_hash_files $mfiles)" 'BEGIN { split(s, S, "\n") } length($0) { n++; print $0 "\t" S[n] }')
+  set +f
+  mvals='' ord=0
+  for line in $methods; do
+    ord=$((ord + 1))
+    IFS="$tab" read -r mkind mkey mpath mstep mact mpg <<EOF
+$line
+EOF
+    [ -f "$mpath" ] || continue
+    case $mact in *[!0-9a-f]*|-|'') A=NULL ;; *) A=$(p_x "$mact") ;; esac
+    mvals="$mvals${mvals:+,$nl}($ord, $A, $(p_q "$mpath"), $(p_x "$(_lookup "$mhash" "$mpath")"))"
+  done
+  mrows=$(printf '%s\n' "WITH RECURSIVE cur(act) AS (
+    SELECT action_hash FROM executions WHERE action_hash IN (${citedx:-NULL})
+    UNION
+    SELECT r.action_hash FROM cur JOIN edges e ON e.dst = cur.act AND e.kind = 'in'
+    JOIN refs r ON r.name = e.label AND r.hash = e.src WHERE r.action_hash IS NOT NULL),
+  m(ord, act, path, hp) AS (VALUES
+$mvals)
+SELECT m.ord,
+  (SELECT count(*) FROM executions WHERE action_hash = m.act AND exit_code = 0),
+  coalesce((SELECT lower(hex(src)) FROM edges WHERE dst = m.act AND kind = 'in' AND label = m.path LIMIT 1), '-'),
+  coalesce((SELECT group_concat(label, ', ') FROM (SELECT label FROM edges
+            WHERE dst = m.act AND kind = 'in' AND label <> '' ORDER BY label)), '-'),
+  (SELECT count(*) FROM cur JOIN edges e ON e.dst = cur.act AND e.kind = 'in' WHERE e.src = m.hp),
+  coalesce((SELECT lower(hex(src)) FROM edges WHERE kind = 'in' AND label = m.path LIMIT 1), '-')
+FROM m ORDER BY m.ord;" | sqlite3 -batch -bail -cmd '.timeout 15000' -separator "$tab" "$PROV_DB")
+fi
+ord=0
+for line in $methods; do
+  ord=$((ord + 1))
+  IFS="$tab" read -r mkind mkey mpath mstep mact mpg <<EOF
+$line
+EOF
+  IFS=$nl
+  if [ ! -f "$mpath" ]; then report error method "$mpath" "$mpg" "$mkind $mpath: file not found"; continue; fi
+  hp=$(_lookup "$mhash" "$mpath")
+  IFS="$tab" read -r ran rec used up was <<EOF
+$(_lookup "$mrows" "$ord")
+EOF
+  IFS=$nl
+  [ "$rec" != - ] || rec=''
+  [ "$used" != - ] || used=''
+  [ "$was" != - ] || was=''
+  if [ "$mkind" = computed-by ]; then
+    label="computed-by '$mkey' $mpath"
+    case $mact in *[!0-9a-f]*|-|'') report error method "$mkey $mpath" "$mpg" "$label: '$mkey' has no producing step"; continue ;; esac
+    [ "$ran" -gt 0 ] || { report error method "$mkey $mpath" "$mpg" "$label: step $mstep has no successful execution in $PROV_DB"; continue; }
+    if [ -z "$rec" ]; then
+      report error method "$mkey $mpath" "$mpg" "$label: $mpath is not an input of step $mstep (it used ${used:-nothing recorded})" \
+        "$mpath" "$used"
+    elif [ "$rec" != "$hp" ]; then
+      report error method-stale "$mkey $mpath" "$mpg" \
+        "$label: $mpath has changed since step $mstep ran with it (#$(s12 "$rec") then, #$(s12 "$hp") now); rebuild with 'make'" \
+        "$hp" "$rec"
+    fi
+  else
+    label="source $mpath"
+    if [ "$up" -eq 0 ]; then
+      if [ -n "$was" ] && [ "$was" != "$hp" ]; then
+        report error method-stale "$mpath" "$mpg" "$label: $mpath has changed since the pipeline used it (#$(s12 "$hp") now); rebuild with 'make'" \
+          "$hp" "$was"
+      else
+        report error method "$mpath" "$mpg" "$label: $mpath (#$(s12 "$hp")) is not upstream of anything this document cites"
+      fi
+    fi
+  fi
 done
 IFS=$oldifs
 
-nroots=$(printf '%s' "$roots" | cut -f1 | sort -u | grep -c . || true)
-if [ "$nroots" -ne 1 ]; then
-  fail "citations trace back to $nroots distinct dataset roots:"
-  printf '%s' "$roots" | sort | awk -F'\t' '{ printf "    root %s <- %s\n", substr($1, 1, 12), $2 }' >&2
+# 9. Verified bibliography
+[ "$nbibs" -eq "$nvbibs" ] ||
+  fail bibliography '' "$((nbibs - nvbibs)) bibliography(ies) not placed with #verified-bibliography(); entries must come from DOI registry metadata"
+# What the generated bibliography says about the cited keys, from one jq run:
+# keys it lacks (unverified), update notices from the registry snapshot,
+# entries never cited, and the results-lock lines for references.
+[ "$ncited" -gt 0 ] || bibhash=''
+unverified='' notice_rows='' unused='' lock_refs='' bibobj=''
+[ -z "$bibhash" ] || [ ! -f "$(p_obj "$bibhash")" ] || bibobj=$(p_obj "$bibhash")
+if [ -n "$bibobj" ]; then
+  if [ -f "$refs_snap" ]; then snapf=$refs_snap; hassnap=true; else snapf=/dev/null; hassnap=false; fi
+  # shellcheck disable=SC2016  # jq program
+  bvars=$(jq -r --argjson c "$cited_json" --argjson hassnap "$hassnap" --slurpfile s "$snapf" '
+    def var($n; $v): "\($n)=\($v | tostring | @sh)";
+    . as $b
+    | var("unverified"; [$c[] | select($b[.] == null)] | join("\n")),
+      var("notice_rows"; if $hassnap then [$c[] as $k | ($b[$k]["serial-number"].doi // empty) as $d
+          | ($s[0][$d].updates // [])[]
+          | [$k, $d, .type, .doi, ((.date // []) | map(tostring) | join("-") | if . == "" then "-" else . end)] | @tsv]
+          | join("\n") else "" end),
+      var("unused"; [keys[] | select(. as $k | $c | index($k) | not)] | join(" ")),
+      var("lock_refs"; [$c[] | "reference\t\(.)\t\(($b[.]["serial-number"].doi // null)
+          | if . then "doi:" + . + (if (($s[0][.].updates // []) | any(.type | test("retraction|withdrawal|removal")))
+              then " (retracted)" else "" end) else "unverified" end)"] | join("\n"))' "$bibobj") ||
+    die setup '' "could not read the bibliography $bibobj"
+  eval "$bvars"
+fi
+nunver=$(printf '%s' "$unverified" | grep -c . || true)
+if [ "$nunver" -gt 0 ]; then
+  ulist=$(printf '%s' "$unverified" | tr '\n' ' ' | sed 's/ $//')
+  if [ "$unverified_policy" = error ]; then usev=error; else usev=note; fi
+  echo "verify: $nunver cited reference(s) not verified by DOI: $ulist" >&2
+  for uk in $ulist; do
+    report "$usev" reference-unverified "$uk" "$(cpg "$uk")" "cited reference not verified by DOI: $uk" "a DOI-verified reference" "an entry from the extra file"
+  done
 fi
 
-if [ "$fails" -gt 0 ]; then
-  printf 'verify: %d problem(s) found in %s\n' "$fails" "$doc" >&2
-  exit 1
+# Retractions and other update notices on cited works; uncited entries.
+nretr=0 nnotice=0 nunused=0
+if [ -n "$notice_rows" ]; then
+  if [ "$retracted_policy" = error ]; then rsev=error; else rsev=warning; fi
+  while IFS="$tab" read -r rk rdoi rtype rnotice rdate; do
+    [ -n "$rk" ] || continue
+    [ "$rdate" != - ] || rdate=''
+    at="${rdate:+ ($rdate)}"
+    case $rtype in
+      retraction|partial-retraction|withdrawal|removal)
+        nretr=$((nretr + 1))
+        report "$rsev" reference-retracted "$rk" "$(cpg "$rk")" \
+          "reference $rk ($rdoi) has been retracted: $rtype notice $rnotice$at" '' "$rnotice" ;;
+      expression-of-concern)
+        nnotice=$((nnotice + 1))
+        report warning reference-concern "$rk" "$(cpg "$rk")" \
+          "reference $rk ($rdoi) has an expression of concern: $rnotice$at" '' "$rnotice" ;;
+      *)
+        nnotice=$((nnotice + 1))
+        report note reference-updated "$rk" "$(cpg "$rk")" \
+          "reference $rk ($rdoi) has an update notice ($rtype): $rnotice$at; check it does not change what you cite it for" '' "$rnotice" ;;
+    esac
+  done <<EOF
+$notice_rows
+EOF
 fi
-root1=$(printf '%s' "$roots" | cut -f1 | sort -u)
-printf 'verify: OK: %d citation(s), %d figure(s), single dataset root %s (%s)\n' \
-  "$(printf '%s' "$cites" | grep -c .)" "$nfig" "$(printf '%s' "$root1" | cut -c1-12)" "$PROV_ALGO"
+if [ -n "$bibobj" ] && [ "$bibfull" -eq 0 ]; then
+  nunused=$(printf '%s' "$unused" | wc -w | tr -d ' ')
+  for uk in $unused; do
+    report warning reference-unused "$uk" '' "reference $uk is listed but never cited (cite it or remove it from the reference list)" "cited" "not cited"
+  done
+fi
+
+# 13. Metric limits: every metric meets the bounds its table declares.
+nlimits=0
+while IFS="$tab" read -r lk lv lim lsrc; do
+  [ -n "$lk" ] || continue
+  nlimits=$((nlimits + 1))
+  for prob in $(p_limits "$lv" "$lim" | tr ' ' '='); do
+    tok=${prob#*=}
+    case $prob in
+      syntax=*) report error metric-limit "$lk" "$(pg "$lk")" "metric '$lk' ($lsrc) has a malformed limit '$tok'" "int, >=N, <=N, [A,B] ..." "$tok" ;;
+      *) report error metric-limit "$lk" "$(pg "$lk")" "metric '$lk' = $lv breaks its limit $tok (limits: $lim, from $lsrc)" "$lim" "$lv" ;;
+    esac
+  done
+done <<EOF
+$limit_rows
+EOF
+
+# 14. Output hygiene: Typst warnings, alt text, unreferenced figures, PDF fonts.
+nwarn=0 nunref=0 nnoalt=0 nfonts='' nunemb=0
+if [ "$hygiene" != off ]; then
+  if [ "$hygiene" = error ]; then hsev=error; else hsev=warning; fi
+  # Warnings from the evaluation above: "warning: MSG" then "┌─ file:line:col".
+  while IFS="$tab" read -r wat wmsg; do
+    [ -n "$wmsg" ] || continue
+    nwarn=$((nwarn + 1))
+    report "$hsev" typst-warning "$wat" '' "Typst warning at $wat: $wmsg (fix it; warnings are errors in a verified paper)"
+  done <<EOF
+$(awk '/^warning:/ { if (m != "") print "-\t" m; m = $0; sub(/^warning: */, "", m); next }
+       m != "" && /┌─/ { l = $0; sub(/.*┌─ */, "", l); sub(/ .*/, "", l); print l "\t" m; m = "" }
+       END { if (m != "") print "-\t" m }' "$terr")
+EOF
+  while IFS="$tab" read -r fk fl fn fp; do
+    [ -n "$fk" ] || continue
+    nunref=$((nunref + 1))
+    if [ "$fl" = - ]; then
+      report "$hsev" figure-unreferenced "$fk $fn" "$fp" \
+        "$fk figure $fn on page $fp has no label and is never referenced (label it, e.g. <fig:name>, and refer to it with @fig:name)"
+    else
+      report "$hsev" figure-unreferenced "$fl" "$fp" "$fk figure $fn <$fl> on page $fp is never referenced in the text (refer to it with @$fl)"
+    fi
+  done <<EOF
+$unref_rows
+EOF
+  while IFS="$tab" read -r isrc ipg ikey; do
+    [ -n "$isrc" ] || continue
+    nnoalt=$((nnoalt + 1))
+    [ "$ikey" != - ] || ikey=''
+    iname=''; [ -z "$ikey" ] || iname="'$ikey' "
+    report "$hsev" figure-alt "${ikey:-$isrc}" "$ipg" \
+      "image ${iname}on page $ipg has no alt text (pass alt: \"...\" to #verified-fig, describing what the figure shows)"
+  done <<EOF
+$noalt_rows
+EOF
+  if [ -f "$pdf" ]; then
+    if command -v pdffonts >/dev/null 2>&1; then
+      pdffonts "$pdf" > "$tmpd/fonts" 2>/dev/null || : > "$tmpd/fonts"
+      nfonts=$(awk 'NR > 2 && NF >= 6' "$tmpd/fonts" | grep -c . || true)
+      unemb=$(awk 'NR > 2 && NF >= 6 && $(NF - 4) != "yes" { print $1 }' "$tmpd/fonts" | sort -u | tr '\n' ' ' | sed 's/ $//')
+      nunemb=$(printf '%s' "$unemb" | wc -w | tr -d ' ')
+      [ "$nunemb" -eq 0 ] ||
+        report "$hsev" font-embedding "$unemb" '' "$pdf: $nunemb font(s) not embedded: $unemb (the PDF will render differently elsewhere)"
+    else
+      report note font-embedding '' '' "pdffonts not found (install poppler-utils); font embedding in $pdf not checked"
+    fi
+  fi
+fi
+
+# Cited metrics without a description (a note, not a failure).
+for uk in $undescribed; do
+  report note metric-description "$uk" "$(pg "$uk")" "cited metric without a description: $uk"
+done
+
+# 10. Known-answer tests
+katsum='' nunc=''
+if [ "$kat_policy" = error ]; then ksev=error; else ksev=note; fi
+if [ "$kat_policy" != off ]; then
+  if [ ! -f "$kat_report" ]; then
+    report "$ksev" kat-report '' '' "no known-answer test report at $kat_report (run 'make kat')"
+  else
+    nkf=$(jq '.failures' "$kat_report")
+    if [ "$nkf" -gt 0 ]; then
+      echo "verify: $nkf known-answer check(s) failed (see $kat_report; run 'make kat')" >&2
+      nkrow=0
+      while IFS="$tab" read -r t kd k e a; do
+        [ -n "$t" ] || continue
+        report error kat "$t: $k" "$(pg "$k")" "known-answer check failed: $t: $kd $k: expected $e, got $a" "$e" "$a"
+        nkrow=$((nkrow + 1))
+      done <<EOF
+$(jq -r '.checks[] | select(.ok | not) | [.test, .kind, .key, .expected, .actual] | @tsv' "$kat_report")
+EOF
+      [ "$nkrow" -gt 0 ] ||
+        report error kat '' '' "$nkf known-answer check(s) failed (see $kat_report; run 'make kat')" "0 failures" "$nkf failures"
+    fi
+    uncovered=$(jq -r --argjson c "$cited_metrics" '.covered as $k | $c[] | select(. as $x | $k | index($x) | not)' "$kat_report" |
+      tr '\n' ' ' | sed 's/ $//')
+    nunc=$(printf '%s' "$uncovered" | wc -w | tr -d ' ')
+    [ "$nunc" -eq 0 ] || echo "verify: $nunc cited metric(s) not checked by a known-answer test: $uncovered" >&2
+    for uk in $uncovered; do
+      report "$ksev" kat-coverage "$uk" "$(pg "$uk")" "cited metric not checked by a known-answer test: $uk" "covered" "not covered"
+    done
+    katsum=", $((ncm - nunc))/$ncm cited metric(s) known-answer tested"
+  fi
+fi
+
+# 11. Results lock: one line per thing the reader sees, sorted.
+#     kind<TAB>key<TAB>value
+# Figures and Methods source files are recorded by SHA-256 (so a lock reads
+# the same in BLAKE3 and SHA-256 stores), all hashed with one run of the tool.
+lock_files='' lock_names=''
+while IFS="$tab" read -r k h; do
+  [ -n "$k" ] || continue
+  o=$(p_obj "$h")
+  if [ -f "$o" ]; then lock_files="$lock_files$o$nl" lock_names="${lock_names}figure$tab$k$nl"; fi
+done <<EOF
+$lock_figs
+EOF
+oldifs=$IFS; IFS=$nl
+for f in $mpaths; do
+  if [ -f "$f" ]; then lock_files="$lock_files$f$nl" lock_names="${lock_names}source$tab$f$nl"; fi
+done
+lock_shas=''
+if [ -n "$lock_files" ]; then
+  set -f
+  # shellcheck disable=SC2086  # split on newlines, globbing off
+  lock_shas=$(p_sha256_files $lock_files)
+  set +f
+fi
+IFS=$oldifs
+current=$(
+  {
+    [ -z "$lock_metrics" ] || printf '%s\n' "$lock_metrics"
+    [ -z "$lock_names" ] ||
+      printf '%s' "$lock_names" | awk -v s="$lock_shas" 'BEGIN { split(s, S, "\n") } length($0) { n++; print $0 "\tsha256:" S[n] }'
+    [ -z "$lock_claims" ] || printf '%s\n' "$lock_claims"
+    [ -z "$lock_refs" ] || printf '%s\n' "$lock_refs"
+    [ -z "$lock_literals" ] || printf '%s\n' "$lock_literals"
+  } | LC_ALL=C sort -u
+)
+lock_status=off
+# lockdiff OLD NEW: status<TAB>kind<TAB>key<TAB>old<TAB>new per difference.
+# A missing side is '-': tab is IFS whitespace, so `read` would merge empty fields.
+lockdiff() {
+  awk -F'\t' -v OFS='\t' '
+    FNR == NR { if ($0 !~ /^#/ && NF >= 3) old[$1 "\t" $2] = $3; next }
+    { new[$1 "\t" $2] = $3 }
+    END {
+      for (k in old) if (!(k in new)) print "removed", k, old[k], "-"
+                     else if (old[k] != new[k]) print "changed", k, old[k], new[k]
+      for (k in new) if (!(k in old)) print "added", k, "-", new[k]
+    }' "$1" "$2" | LC_ALL=C sort
+}
+# The human form of one difference.
+lockline() {
+  case $1 in
+    changed) printf 'changed: %s %s: %s -> %s' "$2" "$3" "$4" "$5" ;;
+    added) printf 'added: %s %s: %s' "$2" "$3" "$5" ;;
+    *) printf 'removed: %s %s (was %s)' "$2" "$3" "$4" ;;
+  esac
+}
+printf '%s\n' "$current" > "$tmpd/lock.now"
+case $lock_policy in
+  off) ;;
+  update)
+    if [ "$fails" -eq 0 ]; then
+      if [ -f "$lock_file" ]; then lockdiff "$lock_file" "$tmpd/lock.now" > "$tmpd/lock.diff"
+      else printf 'added\t(new lock)\t-\t-\t-\n' > "$tmpd/lock.diff"; fi
+      if [ ! -s "$tmpd/lock.diff" ]; then
+        echo "verify: $lock_file is already up to date" >&2
+      else
+        { printf '# Results lock for %s: what the paper shows. Written by "make accept";\n' "$doc"
+          printf '# "make verify" fails when the paper no longer matches it.\n'
+          printf '# kind\tkey\tvalue\n'
+          printf '%s\n' "$current"; } > "$lock_file.tmp.$$"
+        mv -f "$lock_file.tmp.$$" "$lock_file"
+        while IFS="$tab" read -r st kd k o n; do
+          if [ "$kd" = '(new lock)' ]; then echo "verify: accepted: (new lock)" >&2
+          else printf 'verify: accepted: %s\n' "$(lockline "$st" "$kd" "$k" "$o" "$n")" >&2; fi
+        done < "$tmpd/lock.diff"
+        echo "verify: wrote $lock_file" >&2
+      fi
+      lock_status=updated
+    else
+      echo "verify: $lock_file not updated: fix the problems above first" >&2
+      lock_status=not-updated
+    fi
+    ;;
+  *)
+    if [ ! -f "$lock_file" ]; then
+      lock_status=missing
+      if [ "$lock_policy" = require ]; then
+        fail lock '' "no results lock at $lock_file; review the results, then run 'make accept'"
+      else
+        report note lock '' '' "no results lock at $lock_file (make accept writes one)"
+      fi
+    else
+      lockdiff "$lock_file" "$tmpd/lock.now" > "$tmpd/lock.diff"
+      if [ ! -s "$tmpd/lock.diff" ]; then
+        lock_status=match
+      else
+        lock_status=changed
+        if [ "$lock_policy" = warn ]; then lksev=warning; else lksev=error; fi
+        while IFS="$tab" read -r st kd k o n; do
+          [ "$o" != - ] || o=''
+          [ "$n" != - ] || n=''
+          lpg=''
+          case $kd in metric|figure) lpg=$(pg "$k") ;; reference) lpg=$(cpg "$k") ;; esac
+          report "$lksev" lock "$kd $k" "$lpg" "results lock: $(lockline "$st" "$kd" "$k" "$o" "$n")" "$o" "$n"
+        done < "$tmpd/lock.diff"
+        echo "verify:   review the changes; if they are intended, run 'make accept' to update $lock_file" >&2
+      fi
+    fi
+    ;;
+esac
+case $lock_status in
+  match) locksum=", results match $lock_file" ;;
+  updated) locksum=', results lock updated' ;;
+  *) locksum='' ;;
+esac
+
+# Summary (also in the JSON report).
+if [ -z "$allowed_keys" ]; then root_list=$common; else root_list=$(printf '%s' "$roots" | cut -f1 | sort -u); fi
+summary=$(jq -n -S \
+  --argjson citations "$ncites" --argjson figures "$nfig" \
+  --argjson claims "$nclaims" --argjson cited "$ncited" --argjson unver "$nunver" \
+  --arg hygiene "$hygiene" --argjson nwarn "$nwarn" --argjson nunref "$nunref" --argjson nfigs "$nfigs" \
+  --argjson nnoalt "$nnoalt" --argjson nimages "$nimages" --arg nfonts "$nfonts" --argjson nunemb "$nunemb" \
+  --argjson nlimits "$nlimits" --argjson nretr "$nretr" --argjson nnotice "$nnotice" --argjson nunused "$nunused" \
+  --arg lint "$lint" --argjson bare "$nbare" --argjson words "$nwords" --argjson unb "$nunb" --argjson lit "$nlit" --argjson npaths "$npaths" \
+  --argjson ncomp "$ncomp" --argjson nsrc "$nsrc" \
+  --arg kat "$kat_policy" --argjson ncm "$ncm" --arg nunc "$nunc" \
+  --arg roots "$root_list" --arg allowed "$allowed_keys" --arg algo "$PROV_ALGO" \
+  --arg lock "$lock_status" --arg lockf "$lock_file" '
+  {citations: $citations, figures: $figures, claims: $claims,
+   references: {cited: $cited, doi_verified: ($cited - $unver), retracted: $nretr, notices: $nnotice, unused: $nunused},
+   lint: (if $lint == "off" then null else
+     {bare_numbers: $bare, number_words: $words, unbacked_comparisons: $unb, file_paths: $npaths, literals: $lit} end),
+   methods: {computed_by: $ncomp, sources: $nsrc},
+   metric_limits: $nlimits,
+   hygiene: (if $hygiene == "off" then null else
+     {typst_warnings: $nwarn, figures: $nfigs, unreferenced_figures: $nunref, images: $nimages,
+      images_without_alt: $nnoalt,
+      pdf_fonts: (if $nfonts == "" then null else ($nfonts | tonumber) end), unembedded_fonts: $nunemb} end),
+   known_answer: (if $kat == "off" or $nunc == "" then null else
+     {cited_metrics: $ncm, covered: ($ncm - ($nunc | tonumber))} end),
+   dataset_roots: ($roots | split("\n") | map(select(length > 0))),
+   allowed_datasets: ($allowed | split("\n") | map(select(length > 0))),
+   hash_algo: $algo, lock: {file: $lockf, status: $lock}}')
+
+[ "$fails" -eq 0 ] || finish_fail
+if [ -z "$allowed_keys" ]; then
+  scope="single dataset root $(printf '%s' "$common" | cut -c1-12 | tr '\n' ' ' | sed 's/ $//')"
+else
+  scope="$nroots dataset root(s) within #allow-datasets($(printf '%s' "$allowed_keys" | tr '\n' ' ' | sed 's/ $//'))"
+fi
+case $hygiene in
+  off) hygsum='' ;;
+  *) hygsum=", 0 Typst warning(s), $nfigs/$nfigs figure(s) and table(s) referenced, $nimages/$nimages image(s) with alt text"
+     [ -z "$nfonts" ] || hygsum="$hygsum, $nfonts/$nfonts PDF font(s) embedded" ;;
+esac
+case $lint in
+  off) linted='lint off' ;;
+  *) linted="$nbare bare number(s), $nwords number word(s), $nunb unbacked comparison(s), $npaths unchecked path(s), $nlit literal(s)" ;;
+esac
+if [ "$ncited" -gt 0 ]; then
+  refsum=", $ncited reference(s) ($((ncited - nunver)) DOI-verified, $nretr retracted)"
+else
+  refsum=''
+fi
+okline=$(printf 'verify: OK: %d citation(s), %d figure(s), %d claim(s), %d Methods statement(s), %d metric(s) within declared limits%s, %s%s%s, %s (%s)%s' \
+  "$ncites" "$nfig" "$nclaims" "$((ncomp + nsrc))" "$nlimits" "$refsum" "$linted" "$hygsum" "$katsum" "$scope" "$PROV_ALGO" "$locksum")
+if [ "$json" = - ]; then printf '%s\n' "$okline" >&2; else printf '%s\n' "$okline"; fi
+emit_json true

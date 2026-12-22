@@ -1,0 +1,8 @@
+# A hand-written entry without a DOI (cited through #verified-bibliography's
+# extra file, so verify counts it as unverified).
+nodoi:
+  type: web
+  title: A web page without a DOI
+  author: Example, Erin
+  date: 2020
+  url: https://example.org/

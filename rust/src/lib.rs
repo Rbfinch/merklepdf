@@ -1,0 +1,40 @@
+//! Provenance PDF in Rust, in progress.
+//!
+//! - [`action`], [`put`], [`store`], [`findings`]: the provenance store and
+//!   `cas-put`. They share stores and cached results with the shell version.
+//! - [`manifest`], [`gate`]: the file the paper reads its values from, and the
+//!   checks that decide whether the paper is verified.
+//! - [`config`], [`project`], [`runner`]: build and verify a project described
+//!   by `prov.toml`, without Make.
+//! - [`watch`], [`compile`], [`facts`], [`world`] (feature `paper`): show a
+//!   draft of the paper and check it after every save, with Typst linked as a
+//!   library.
+//! - [`sentences`] (feature `paper`) is still a trial: see `TRIAL.md`.
+
+pub mod action;
+pub mod config;
+pub mod contract;
+pub mod crate_;
+pub mod findings;
+pub mod gate;
+pub mod json;
+pub mod known;
+pub mod limits;
+pub mod manifest;
+pub mod nearest;
+pub mod project;
+pub mod put;
+pub mod references;
+pub mod runner;
+pub mod store;
+
+#[cfg(feature = "paper")]
+pub mod compile;
+#[cfg(feature = "paper")]
+pub mod facts;
+#[cfg(feature = "paper")]
+pub mod sentences;
+#[cfg(feature = "paper")]
+pub mod watch;
+#[cfg(feature = "paper")]
+pub mod world;

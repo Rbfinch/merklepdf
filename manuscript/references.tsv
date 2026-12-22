@@ -1,0 +1,9 @@
+# References for paper.typ, by DOI. The author, year and title fragment are
+# what the writer expects; `make` fails if the DOI registry says otherwise.
+# `make references` adds new DOIs to manuscript/references.json and
+# `make references-refresh` re-fetches all of them, to pick up retractions
+# (both need doi.org).
+# key	doi	first author (family name)	year	title fragment
+sandve2013	10.1371/journal.pcbi.1003285	Sandve	2013	Ten simple rules for reproducible
+soilandreyes2022	10.3233/DS-210053	Soiland-Reyes	2022	research artefacts with RO-Crate
+wilkinson2016	10.1038/sdata.2016.18	Wilkinson	2016	FAIR guiding principles

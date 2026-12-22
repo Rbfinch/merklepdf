@@ -1,0 +1,109 @@
+#!/bin/sh
+# fetch-references: snapshot DOI registry metadata for the paper's references.
+#
+# Usage: fetch-references [-f] [REFERENCES.tsv] [SNAPSHOT.json]
+#        (defaults: manuscript/references.tsv, manuscript/references.json)
+#
+# For each DOI in REFERENCES.tsv that the snapshot lacks (every DOI with -f;
+# also entries saved before update notices were recorded),
+# asks the DOI resolver for CSL-JSON metadata (content negotiation; works for
+# Crossref, DataCite and mEDRA DOIs), keeps the fields a bibliography needs
+# and writes the snapshot, sorted, with entries for the listed DOIs only.
+# A DOI that does not resolve fails the run: it may be mistyped or invented.
+#
+# Each entry also keeps `updates`: the notices the registry links to the work
+# (Crossref's updated-by, which includes Retraction Watch data): retractions,
+# expressions of concern, corrections. verify-manuscript fails on a cited
+# retracted work. Notices appear after publication, so re-check from time to
+# time with -f (make references-refresh).
+#
+# This is the only step that needs the network (doi.org and the registry it
+# redirects to, usually api.crossref.org). Commit the snapshot: the build and
+# `make verify` then work offline, and a reviewer can diff what changed.
+#
+# PROV_DOI_RESOLVER overrides the resolver base URL (default https://doi.org);
+# the tests point it at a file:// directory of fixtures.
+set -eu
+# shellcheck source=bin/prov-lib.sh
+. "$(dirname "$0")/prov-lib.sh"
+
+force=0
+while getopts f opt; do
+  case $opt in
+    f) force=1 ;;
+    *) p_die "usage: fetch-references [-f] [REFERENCES.tsv] [SNAPSHOT.json]" ;;
+  esac
+done
+shift $((OPTIND - 1))
+tsv=${1:-manuscript/references.tsv}
+snap=${2:-manuscript/references.json}
+resolver=${PROV_DOI_RESOLVER:-https://doi.org}
+command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
+command -v curl >/dev/null 2>&1 || p_die "curl not found in PATH"
+[ -f "$tsv" ] || p_die "no reference list at $tsv"
+
+tmpd=$(mktemp -d "${TMPDIR:-/tmp}/prov-refs.XXXXXX")
+trap 'rm -rf "$tmpd"' EXIT INT TERM
+if [ -f "$snap" ]; then cp "$snap" "$tmpd/old.json"; else echo '{}' > "$tmpd/old.json"; fi
+echo '{}' > "$tmpd/new.json"
+
+# Keep only what the bibliography uses, in a stable shape.
+# shellcheck disable=SC2016  # jq program, not shell expansions
+reduce='
+def one: if type == "array" then .[0] else . end;
+def str: if . == null then null else tostring end;
+def clean: if . == null then null else gsub("<[^>]*>"; "") | gsub("\\s+"; " ") | ltrimstr(" ") | rtrimstr(" ") end;
+{
+  doi: (.DOI | ascii_downcase),
+  type: .type,
+  title: (.title | one | clean),
+  author: [(.author // [])[] | {family, given, literal} | with_entries(select(.value != null))],
+  issued: ((.issued["date-parts"] // [[]])[0] | map(select(. != null))),
+  container: ((."container-title" // null) | one | clean),
+  volume: (.volume | str),
+  issue: (.issue | str),
+  page: (.page | str),
+  publisher: .publisher,
+  updates: ([(."updated-by" // [])[] | {
+      type: ((.type // "update") | ascii_downcase | gsub("[ _]"; "-")),
+      doi: ((.DOI // "") | ascii_downcase),
+      label: .label, source: .source,
+      date: ((.updated["date-parts"] // [[]])[0] | map(select(. != null)))
+    } | with_entries(select(.value != null and .value != "" and .value != []))] | unique_by([.doi, .type]))
+} | with_entries(select(.key == "updates" or (.value != null and .value != "" and .value != [])))'
+
+fetched=0 kept=0
+grep -v '^[[:space:]]*#' "$tsv" | grep -v '^[[:space:]]*$' | cut -f1,2 > "$tmpd/rows" || true
+while IFS='	' read -r key doi; do
+  doi=$(printf '%s' "$doi" | tr '[:upper:]' '[:lower:]')
+  case $doi in 10.*/*) ;; *) p_die "$key: '$doi' is not a DOI" ;; esac
+  if [ "$force" -eq 0 ] && jq -e --arg d "$doi" 'has($d) and (.[$d] | has("updates"))' "$tmpd/old.json" >/dev/null; then
+    jq --arg d "$doi" --slurpfile o "$tmpd/old.json" '.[$d] = $o[0][$d]' "$tmpd/new.json" > "$tmpd/n" && mv "$tmpd/n" "$tmpd/new.json"
+    kept=$((kept + 1))
+    continue
+  fi
+  path=$(jq -rn --arg d "$doi" '$d | split("/") | map(@uri) | join("/")')
+  if ! curl -fsSL --retry 2 -H 'Accept: application/vnd.citationstyles.csl+json' \
+         -o "$tmpd/raw" "$resolver/$path" 2>"$tmpd/err"; then
+    sed 's/^/  /' "$tmpd/err" >&2
+    p_die "$key: DOI $doi did not resolve at $resolver (mistyped, not registered, or no network access)"
+  fi
+  jq -S "$reduce" "$tmpd/raw" > "$tmpd/one" 2>/dev/null ||
+    p_die "$key: $resolver returned no CSL-JSON metadata for $doi"
+  got=$(jq -r '.doi // empty' "$tmpd/one")
+  [ "$got" = "$doi" ] || p_die "$key: asked for $doi but the registry answered for '${got:-nothing}'"
+  jq --arg d "$doi" --slurpfile e "$tmpd/one" '.[$d] = $e[0]' "$tmpd/new.json" > "$tmpd/n" && mv "$tmpd/n" "$tmpd/new.json"
+  p_log "$key: $doi: $(jq -r '[(.author[0] | .family // .literal // "?"), ((.issued[0] // "?") | tostring), .title] | join(" · ")' "$tmpd/one")"
+  jq -r --arg k "$key" --arg d "$doi" '.updates[] |
+    "fetch-references: \($k): \($d) has an update notice (\(.type)): \(.doi)\(if .date then " (" + (.date | map(tostring) | join("-")) + ")" else "" end)"' "$tmpd/one" >&2
+  fetched=$((fetched + 1))
+done < "$tmpd/rows"
+
+jq -S . "$tmpd/new.json" > "$tmpd/out"
+if [ -f "$snap" ] && cmp -s "$tmpd/out" "$snap"; then
+  p_log "$snap unchanged ($kept kept)"
+else
+  mkdir -p "$(dirname "$snap")"
+  mv -f "$tmpd/out" "$snap"
+  p_log "wrote $snap ($fetched fetched, $kept kept)"
+fi

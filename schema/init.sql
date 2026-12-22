@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS meta (
   value TEXT NOT NULL
 ) WITHOUT ROWID;
 
-INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', '1');
+INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', '5');
 
 -- Immutable content-addressed blobs. kind is how the blob entered the DAG:
 --   dataset : a registered raw input (a lineage root)
@@ -43,14 +43,16 @@ CREATE TABLE IF NOT EXISTS executions (
 -- Directed edges between artifacts and executions:
 --   kind 'in'  : artifact  -> execution (src = artifact hash, dst = action hash)
 --   kind 'out' : execution -> artifact  (src = action hash,   dst = artifact hash)
--- label is the working path the blob was seen under; ord is the input order.
+-- label is the working path the blob was seen under; ord is the input or
+-- output position. ord is part of the key, so a step can produce the same
+-- bytes in two of its outputs.
 CREATE TABLE IF NOT EXISTS edges (
   src   BLOB NOT NULL,
   dst   BLOB NOT NULL,
   kind  TEXT NOT NULL CHECK (kind IN ('in', 'out')),
   ord   INTEGER NOT NULL DEFAULT 0,
   label TEXT NOT NULL DEFAULT '',
-  PRIMARY KEY (src, dst, kind)
+  PRIMARY KEY (src, dst, kind, ord)
 ) WITHOUT ROWID;
 
 CREATE INDEX IF NOT EXISTS edges_dst ON edges (dst, kind);
@@ -74,23 +76,32 @@ CREATE TABLE IF NOT EXISTS refs (
 
 CREATE INDEX IF NOT EXISTS refs_key ON refs (key);
 
--- Scalar values the manuscript cites inline, each tied to the blob it was read from.
+-- Scalar values the manuscript cites inline, each tied to the blob it was
+-- read from and to that blob's logical key (source). unit, description and
+-- limits are optional (NULL when the metrics table leaves them out). limits
+-- holds the bounds the value must meet (see p_limits in bin/prov-lib.sh).
 CREATE TABLE IF NOT EXISTS metrics (
   key           TEXT PRIMARY KEY,
   value         TEXT NOT NULL,
-  artifact_hash BLOB NOT NULL
+  artifact_hash BLOB NOT NULL,
+  source        TEXT NOT NULL,
+  unit          TEXT,
+  description   TEXT,
+  limits        TEXT
 ) WITHOUT ROWID;
 
 -- Transitive closure upwards: every node (artifact or execution) reachable
 -- from an artifact by following edges backwards, including the artifact itself.
+-- A step whose output is identical to an input makes a loop here. UNION drops
+-- rows already seen, so the search ends as long as no column counts the steps.
 CREATE VIEW IF NOT EXISTS v_lineage AS
-WITH RECURSIVE up (node, ancestor, depth) AS (
-  SELECT hash, hash, 0 FROM artifacts
+WITH RECURSIVE up (node, ancestor) AS (
+  SELECT hash, hash FROM artifacts
   UNION
-  SELECT up.node, e.src, up.depth + 1
+  SELECT up.node, e.src
   FROM up JOIN edges e ON e.dst = up.ancestor
 )
-SELECT node, ancestor, min(depth) AS depth FROM up GROUP BY node, ancestor;
+SELECT node, ancestor FROM up;
 
 -- Dataset roots of every artifact.
 CREATE VIEW IF NOT EXISTS v_roots AS

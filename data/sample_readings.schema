@@ -1,0 +1,7 @@
+# Contract for data/sample_readings.csv, checked by bin/check-data before the
+# dataset is registered. Change it deliberately, in review, when the data
+# legitimately changes shape.
+rows    126
+sensor  text     alpha beta gamma
+day     integer  1..14
+value   real     0..100

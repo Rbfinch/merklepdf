@@ -32,6 +32,8 @@ a { color: var(--accent); }
 
 .prov-header { margin-bottom: 2rem; text-align: center; }
 .prov-header .byline { text-align: center; color: var(--muted); margin: .2rem 0; }
+.prov-preview { position: sticky; top: 0; z-index: 1; margin: 0 0 1rem; padding: .35rem .6rem;
+  text-align: center; font-weight: bold; color: #fff; background: #9E3A00; border-radius: 4px; }
 .prov-dag { text-align: center; font-size: .78rem; color: var(--muted); }
 
 .abstract {
@@ -58,6 +60,10 @@ code, .prov-hash {
   border-bottom: 1px dotted var(--accent);
   cursor: help;
 }
+
+.prov-mark { font-weight: bold; margin-left: .1em; cursor: help; }
+.prov-mark.holds { color: #009E73; }
+.prov-mark.fails { color: #D55E00; }
 
 figure { margin: 2rem 0; text-align: center; }
 figure img { max-width: 100%; height: auto; }

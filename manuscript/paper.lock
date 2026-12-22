@@ -1,0 +1,33 @@
+# Results lock for manuscript/paper.typ: what the paper shows. Written by "make accept";
+# "make verify" fails when the paper no longer matches it.
+# kind	key	value
+claim	range_gamma > range_alpha and range_gamma > range_beta	holds
+claim	slope_alpha > 0 and slope_beta > 0 and slope_gamma > 0	holds
+claim	slope_gamma > slope_alpha and slope_gamma > slope_beta	holds
+figure	fig1	sha256:46e143a2b3e5879489850dd4d9ae8bf85dd009ae8f6b55146876a021a8bcaf53
+figure	fig2	sha256:eda2947748b7a6d169d8a7c0a1f9315c14ac886050e9ceea8832c1ce564eb9fc
+literal	1.5	1
+metric	intercept	12.19 a.u.
+metric	mean	14.79 a.u.
+metric	n_days	14
+metric	n_readings	126
+metric	n_replicates	3
+metric	n_sensors	3
+metric	r_squared	0.607
+metric	range_alpha	5.55 a.u.
+metric	range_beta	3.35 a.u.
+metric	range_gamma	7.21 a.u.
+metric	sd	1.80 a.u.
+metric	slope	0.346 a.u./day
+metric	slope_alpha	0.347 a.u./day
+metric	slope_beta	0.196 a.u./day
+metric	slope_gamma	0.496 a.u./day
+reference	sandve2013	doi:10.1371/journal.pcbi.1003285
+reference	soilandreyes2022	doi:10.3233/ds-210053
+reference	wilkinson2016	doi:10.1038/sdata.2016.18
+source	data/sample_readings.csv	sha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863
+source	plots/fig1.gp	sha256:f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d
+source	plots/fig2.gp	sha256:49c344c45fc607c92486eff5f167f9a5942646bbbc3832ad9918dd437519acca
+source	queries/fig1_summary.sql	sha256:b4b76a7e56499314f1c8a286b96c639a5f9dea6795b118c1e2a41910f93ac708
+source	queries/sensor_stats.sql	sha256:b4acb8f9953e8e8e44797c4dda49d86426d2db6805f08978ab60b0b49dd50765
+source	queries/summary_stats.sql	sha256:0742031e6826f97c030f3977efa2a309f70be1fd7111da94fc1d9b699f79b0c9

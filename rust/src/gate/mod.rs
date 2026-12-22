@@ -1,0 +1,611 @@
+//! The gate: decides whether a paper is verified.
+//!
+//! The same checks, messages, report and exit code as `bin/verify-manuscript`,
+//! whose header describes each check and setting. The checks work on plain
+//! data (the document's facts, the manifest and the store), so they need no
+//! Typst library.
+
+pub mod evaluation;
+pub mod report;
+
+mod citations;
+mod document;
+mod references;
+mod results;
+
+use std::collections::BTreeMap;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use rusqlite::types::ValueRef;
+use serde_json::{Value, json};
+
+use crate::json;
+use crate::put::place;
+use crate::store::Store;
+use evaluation::Evaluation;
+use report::{Finding, Report, Severity, Stop};
+
+/// What to check, and how strictly.
+#[derive(Debug, Clone)]
+pub struct Settings {
+    pub document: String,
+    pub db: PathBuf,
+    pub cas: PathBuf,
+    pub manifest: PathBuf,
+    /// Typst's root folder.
+    pub root: String,
+    pub pdf: PathBuf,
+    pub lock_file: PathBuf,
+    pub snapshot: PathBuf,
+    pub kat_report: PathBuf,
+    pub lint: String,
+    pub kat: String,
+    pub lock: String,
+    pub retracted: String,
+    pub hygiene: String,
+    pub unverified: String,
+    /// Findings that the build left.
+    pub findings: Option<PathBuf>,
+    /// The log of a build that failed.
+    pub build_log: Option<PathBuf>,
+    /// Variables for the programs the gate runs.
+    pub environment: Vec<(&'static str, PathBuf)>,
+}
+
+impl Settings {
+    /// The settings in the environment, as the shell version reads them.
+    pub fn from_environment(document: &str) -> Result<Self, String> {
+        let policy = |name: &str, default: &str, allowed: &[&str], listed: &str| {
+            let value = place(name, default).to_string_lossy().into_owned();
+            if allowed.contains(&value.as_str()) {
+                Ok(value)
+            } else {
+                Err(format!("{name} must be {listed} (got '{value}')"))
+            }
+        };
+        const THREE: (&[&str], &str) = (&["error", "warn", "off"], "error, warn or off");
+        let stem = Path::new(document)
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy();
+        let stem = stem.strip_suffix(".typ").unwrap_or(&stem).to_string();
+        let lock = document.strip_suffix(".typ").unwrap_or(document);
+        Ok(Self {
+            lint: policy("PROV_LINT", "error", THREE.0, THREE.1)?,
+            kat: policy("PROV_KAT", "warn", THREE.0, THREE.1)?,
+            lock: policy(
+                "PROV_LOCK",
+                "error",
+                &["require", "error", "warn", "off", "update"],
+                "require, error, warn, off or update",
+            )?,
+            retracted: policy(
+                "PROV_RETRACTED",
+                "error",
+                &["error", "warn"],
+                "error or warn",
+            )?,
+            hygiene: policy("PROV_HYGIENE", "error", THREE.0, THREE.1)?,
+            unverified: policy(
+                "PROV_UNVERIFIED_REFS",
+                "warn",
+                &["error", "warn"],
+                "warn or error",
+            )?,
+            db: place("PROV_DB", "provenance.db"),
+            cas: place("PROV_CAS", ".cas"),
+            manifest: place("MANIFEST", "build/provenance.json"),
+            root: place("TYPST_ROOT", ".").to_string_lossy().into_owned(),
+            pdf: place("PROV_PDF", &format!("build/{stem}.pdf")),
+            lock_file: place("PROV_LOCK_FILE", &format!("{lock}.lock")),
+            snapshot: place("PROV_REFS_SNAP", "manuscript/references.json"),
+            kat_report: place("KAT_REPORT", "build/kat.json"),
+            document: document.into(),
+            findings: None,
+            build_log: None,
+            environment: Vec::new(),
+        })
+    }
+
+    pub fn evaluate(&self) -> Evaluation {
+        let environment: Vec<(&str, &Path)> = self
+            .environment
+            .iter()
+            .map(|(k, v)| (*k, v.as_path()))
+            .collect();
+        Evaluation::run(&self.root, &self.document, &environment)
+    }
+}
+
+/// The decision.
+pub struct Verdict {
+    pub ok: bool,
+    /// The JSON report.
+    pub report: Value,
+    /// One line that sums up a verified paper.
+    pub summary: Option<String>,
+}
+
+impl Verdict {
+    /// Compare with the shell version's report and exit code. Two gates that
+    /// disagree mean that one of them is wrong, so the paper then fails, with
+    /// a finding that says what differs.
+    pub fn compare(&mut self, shell: Result<(bool, String), String>, out: &mut dyn Write) {
+        let (difference, detail) = match shell {
+            Err(e) => (format!("could not run the shell gate: {e}"), String::new()),
+            Ok((ok, report)) => {
+                let ours = json::pretty(&self.report);
+                if ok == self.ok && report == ours {
+                    let _ = writeln!(out, "verify: the shell gate agrees");
+                    return;
+                }
+                let word = |ok| if ok { "passes" } else { "fails" };
+                let (rust, shell) = (word(self.ok), word(ok));
+                let line = ours.lines().zip(report.lines()).position(|(a, b)| a != b);
+                let line = line.unwrap_or(ours.lines().count().min(report.lines().count()));
+                let at = |text: &str| {
+                    text.lines()
+                        .nth(line)
+                        .unwrap_or("(nothing)")
+                        .trim()
+                        .to_string()
+                };
+                (
+                    format!(
+                        "the two gates disagree: the paper {rust} in Rust and {shell} in the shell version"
+                    ),
+                    format!(
+                        "first difference, line {}:\nRust:  {}\nshell: {}",
+                        line + 1,
+                        at(&ours),
+                        at(&report)
+                    ),
+                )
+            }
+        };
+        let finding = Finding::new("gate", "", difference).detail(&detail);
+        let _ = writeln!(out, "verify: FAIL: {}", finding.message);
+        for line in detail.lines() {
+            let _ = writeln!(out, "    {line}");
+        }
+        if let Some(findings) = self.report["findings"].as_array_mut() {
+            findings.push(report::fields(Severity::Error, &finding));
+        }
+        self.report["ok"] = false.into();
+        self.ok = false;
+    }
+}
+
+/// Where the document's facts come from.
+pub enum Facts {
+    /// Evaluate the document now.
+    Evaluate,
+    /// Files that an earlier evaluation saved.
+    Saved(PathBuf),
+    Given(Evaluation),
+}
+
+/// Run from the command line. Returns the exit code.
+pub fn main(args: &[String]) -> u8 {
+    match command(args) {
+        Ok(ok) => u8::from(!ok),
+        Err(message) => {
+            eprintln!("verify-manuscript: error: {message}");
+            1
+        }
+    }
+}
+
+fn command(args: &[String]) -> Result<bool, String> {
+    let mut json: Option<String> = None;
+    let (mut findings, mut build_log, mut facts) = (None, None, None);
+    let mut evaluate_only = false;
+    let mut rest = args.iter().map(String::as_str);
+    let mut document = rest.next();
+    while let Some(word) = document {
+        let path = |text: &str| Some(PathBuf::from(text)).filter(|p| !p.as_os_str().is_empty());
+        match word.split_once('=') {
+            None if word == "--json" => json = Some("-".into()),
+            None if word == "--eval-only" => evaluate_only = true,
+            Some(("--json", "")) => return Err("--json=FILE needs a file name".into()),
+            Some(("--json", file)) => json = Some(file.into()),
+            Some(("--findings", dir)) => findings = path(dir),
+            Some(("--build-log", file)) => build_log = path(file),
+            Some(("--facts", file)) => facts = path(file),
+            _ => break,
+        }
+        document = rest.next();
+    }
+    let document = document
+        .filter(|d| !d.is_empty())
+        .unwrap_or("manuscript/paper.typ");
+    let mut settings = Settings::from_environment(document)?;
+    (settings.findings, settings.build_log) = (findings, build_log);
+    if evaluate_only {
+        let file = facts.ok_or("--eval-only needs --facts=FILE")?;
+        let saved = settings.evaluate().save(&file);
+        return saved
+            .map(|()| true)
+            .map_err(|e| format!("could not write {}: {e}", file.display()));
+    }
+    let facts = facts.map_or(Facts::Evaluate, Facts::Saved);
+    let verdict = run(&settings, facts, &mut std::io::stderr());
+    if let Some(line) = &verdict.summary {
+        if json.as_deref() == Some("-") {
+            eprintln!("{line}");
+        } else {
+            println!("{line}");
+        }
+    }
+    match json.as_deref() {
+        None => {}
+        Some("-") => print!("{}", json::pretty(&verdict.report)),
+        Some(file) => crate::manifest::save(file.as_ref(), &json::pretty(&verdict.report))
+            .map_err(|e| format!("could not write {file}: {e}"))?,
+    }
+    Ok(verdict.ok)
+}
+
+/// Check the paper. Messages go to `out`.
+pub fn run(settings: &Settings, facts: Facts, out: &mut dyn Write) -> Verdict {
+    let mut report = Report::new(out);
+    let summary = check(settings, facts, &mut report).unwrap_or(None);
+    if report.fails > 0 {
+        let line = format!(
+            "verify: {} problem(s) found in {}",
+            report.fails, settings.document
+        );
+        report.say(&line);
+    }
+    let ok = report.fails == 0;
+    Verdict {
+        ok,
+        report: report.json(&settings.document),
+        summary: summary.filter(|_| ok),
+    }
+}
+
+fn check(settings: &Settings, facts: Facts, report: &mut Report) -> Result<Option<String>, Stop> {
+    // Findings of the build come first. When the paper's own compile step
+    // failed, evaluating the document below gives a finding at the place of
+    // the mistake, which is better than the step's raw error output.
+    let mut paper_step = None;
+    let mut count = 0;
+    let left = settings
+        .findings
+        .as_deref()
+        .map(report::left_by_build)
+        .unwrap_or_default();
+    for (severity, finding) in left {
+        if finding.check == "step" && finding.key.starts_with("typst:") {
+            paper_step = Some(finding);
+        } else {
+            count += 1;
+            report.add(severity, finding);
+        }
+    }
+    if let Some(log) = &settings.build_log
+        && (paper_step.is_none() || report.fails > 0)
+    {
+        if let Some(finding) = paper_step {
+            report.record(Severity::Error, finding);
+        }
+        if report.fails == 0 {
+            let message = format!(
+                "the build failed before {} could be checked (see detail)",
+                settings.document
+            );
+            let log = std::fs::read(log).unwrap_or_default();
+            let log = String::from_utf8_lossy(&log);
+            let lines: Vec<&str> = log.lines().collect();
+            let tail = lines[lines.len().saturating_sub(40)..].join("\n");
+            report.error(Finding::new("build", "", message).detail(&tail));
+        }
+        report.summary = json!({"build": {"ok": false, "findings": count}});
+        return Err(Stop);
+    }
+
+    for (path, what) in [
+        (&settings.db, "provenance store"),
+        (&settings.manifest, "manifest"),
+    ] {
+        if !path.is_file() {
+            let path = path.display();
+            return report.stop("setup", format!("no {what} at {path}; run 'make' first"));
+        }
+    }
+    let store = match Store::open_at(&settings.db, &settings.cas) {
+        Ok(store) => store,
+        Err(message) => return report.stop("setup", message),
+    };
+
+    let (evaluation, name) = match facts {
+        Facts::Given(evaluation) => (evaluation, "typst eval".into()),
+        Facts::Evaluate => (settings.evaluate(), "typst eval".into()),
+        Facts::Saved(file) => {
+            let name = file.display().to_string();
+            match Evaluation::load(&file) {
+                Some(evaluation) => (evaluation, name),
+                None => {
+                    let message = format!(
+                        "no document evaluation at {name} (make it with --eval-only --facts={name})"
+                    );
+                    return report.stop("setup", message);
+                }
+            }
+        }
+    };
+    if evaluation.code != 0 {
+        for line in evaluation.messages.lines() {
+            report.say(&format!("  {line}"));
+        }
+        let finding = evaluation::compile_finding(
+            &evaluation.messages,
+            &settings.document,
+            &settings.manifest,
+        );
+        report.error(finding);
+        return Err(Stop);
+    }
+    if let Some(finding) = paper_step {
+        // The document evaluates but its compile step failed, e.g. in export.
+        report.error(finding);
+    }
+    let manifest = std::fs::read(&settings.manifest).ok();
+    let manifest = manifest.and_then(|text| serde_json::from_slice::<Value>(&text).ok());
+    let facts = serde_json::from_slice::<Value>(&evaluation.facts).ok();
+    let (Some(facts), Some(manifest)) = (facts, manifest) else {
+        let message = format!(
+            "could not read the document evaluation ({name}) or the manifest ({})",
+            settings.manifest.display()
+        );
+        return report.stop("setup", message);
+    };
+    if list(&facts, "refs").is_empty() {
+        let message = format!("no <prov-ref> markers found in {}", settings.document);
+        return report.stop("setup", message);
+    }
+    let mut gate = Gate {
+        settings,
+        pages: first_pages(list(&facts, "refs")),
+        citation_pages: first_pages(list(&facts, "citepages")),
+        facts: &facts,
+        manifest: &manifest,
+        store,
+        report,
+    };
+    gate.checks(&evaluation).map(Some)
+}
+
+/// Everything the checks share.
+struct Gate<'a, 'out> {
+    settings: &'a Settings,
+    facts: &'a Value,
+    manifest: &'a Value,
+    store: Store,
+    report: &'a mut Report<'out>,
+    /// The first page that cites each metric or artifact, and each reference.
+    pages: BTreeMap<String, u64>,
+    citation_pages: BTreeMap<String, u64>,
+}
+
+impl Gate<'_, '_> {
+    fn page(&self, key: &str) -> String {
+        self.pages.get(key).map_or(String::new(), u64::to_string)
+    }
+
+    fn citation_page(&self, key: &str) -> String {
+        self.citation_pages
+            .get(key)
+            .map_or(String::new(), u64::to_string)
+    }
+
+    /// Run every check, in the order the shell version reports them. Returns
+    /// the line for a verified paper.
+    fn checks(&mut self, evaluation: &Evaluation) -> Result<String, Stop> {
+        let facts = self.facts;
+        let datasets = citations::check(self)?;
+        document::claims(self);
+        document::lint(self);
+        let files = document::methods(self)?;
+        let references = references::check(self)?;
+        let limits = document::metric_limits(self);
+        let hygiene = document::hygiene(self, evaluation);
+
+        let refs = list(facts, "refs");
+        let mut metrics: Vec<&str> = refs
+            .iter()
+            .filter(|r| text(r, "kind") == "metric")
+            .map(|r| text(r, "key"))
+            .collect();
+        metrics.sort();
+        metrics.dedup();
+        for key in &metrics {
+            if text(&self.manifest["metrics"][*key], "description").is_empty() {
+                let message = format!("cited metric without a description: {key}");
+                let finding =
+                    Finding::new("metric-description", key, message).page(&self.page(key));
+                self.report.add(Severity::Note, finding);
+            }
+        }
+        let uncovered = results::known_answers(self, &metrics)?;
+        let lock = results::lock(self, &metrics, &references.lock, &files);
+
+        let settings = self.settings;
+        let count = |field: &str| list(facts, field).len();
+        let kinds = |kind: &str| {
+            list(facts, "methods")
+                .iter()
+                .filter(|m| text(m, "kind") == kind)
+                .count()
+        };
+        let (computed, sources) = (kinds("computed-by"), kinds("source"));
+        let roots: Vec<&String> = if datasets.allowed.is_empty() {
+            datasets.common.iter().collect()
+        } else {
+            datasets.roots.iter().collect()
+        };
+        let lint = (settings.lint != "off").then(|| {
+            json!({
+                "bare_numbers": count("bare"), "number_words": count("words"),
+                "unbacked_comparisons": count("unbacked"), "file_paths": count("paths"),
+                "literals": count("literals"),
+            })
+        });
+        let clean = (settings.hygiene != "off").then(|| {
+            json!({
+                "typst_warnings": hygiene.warnings, "figures": count("figs"),
+                "unreferenced_figures": hygiene.unreferenced, "images": number(facts, "images"),
+                "images_without_alt": hygiene.without_alt, "pdf_fonts": hygiene.fonts,
+                "unembedded_fonts": hygiene.not_embedded,
+            })
+        });
+        let answered = uncovered
+            .map(|n| json!({"cited_metrics": metrics.len(), "covered": metrics.len() - n}));
+        self.report.summary = json!({
+            "citations": datasets.citations, "figures": number(facts, "figures"),
+            "claims": count("claims"),
+            "references": {
+                "cited": references.cited,
+                "doi_verified": references.cited - references.unverified,
+                "retracted": references.retracted, "notices": references.notices,
+                "unused": references.unused,
+            },
+            "lint": lint, "methods": {"computed_by": computed, "sources": sources},
+            "metric_limits": limits, "hygiene": clean, "known_answer": answered,
+            "dataset_roots": roots, "allowed_datasets": datasets.allowed,
+            "hash_algo": self.store.algorithm,
+            "lock": {"file": settings.lock_file.to_string_lossy(), "status": lock},
+        });
+
+        let mut line = format!(
+            "verify: OK: {} citation(s), {} figure(s), {} claim(s), {} Methods statement(s), \
+             {limits} metric(s) within declared limits",
+            datasets.citations,
+            number(facts, "figures"),
+            count("claims"),
+            computed + sources
+        );
+        if references.cited > 0 {
+            line += &format!(
+                ", {} reference(s) ({} DOI-verified, {} retracted)",
+                references.cited,
+                references.cited - references.unverified,
+                references.retracted
+            );
+        }
+        line += &match settings.lint.as_str() {
+            "off" => ", lint off".to_string(),
+            _ => format!(
+                ", {} bare number(s), {} number word(s), {} unbacked comparison(s), {} unchecked path(s), {} literal(s)",
+                count("bare"),
+                count("words"),
+                count("unbacked"),
+                count("paths"),
+                count("literals")
+            ),
+        };
+        if settings.hygiene != "off" {
+            let (figures, images) = (count("figs"), number(facts, "images"));
+            line += &format!(
+                ", 0 Typst warning(s), {figures}/{figures} figure(s) and table(s) referenced, {images}/{images} image(s) with alt text"
+            );
+            if let Some(fonts) = hygiene.fonts {
+                line += &format!(", {fonts}/{fonts} PDF font(s) embedded");
+            }
+        }
+        if let Some(uncovered) = uncovered {
+            let all = metrics.len();
+            line += &format!(
+                ", {}/{all} cited metric(s) known-answer tested",
+                all - uncovered
+            );
+        }
+        line += &if datasets.allowed.is_empty() {
+            let shorts: Vec<&str> = datasets.common.iter().map(|root| short(root)).collect();
+            format!(", single dataset root {}", shorts.join(" "))
+        } else {
+            let (roots, allowed) = (datasets.roots.len(), datasets.allowed.join(" "));
+            format!(", {roots} dataset root(s) within #allow-datasets({allowed})")
+        };
+        line += &format!(" ({})", self.store.algorithm);
+        line += &match lock {
+            "match" => format!(", results match {}", settings.lock_file.display()),
+            "updated" => ", results lock updated".into(),
+            _ => String::new(),
+        };
+        Ok(line)
+    }
+}
+
+fn first_pages(items: &[Value]) -> BTreeMap<String, u64> {
+    let mut pages = BTreeMap::new();
+    for item in items {
+        let page = number(item, "page");
+        let first = pages.entry(text(item, "key").to_string()).or_insert(page);
+        *first = page.min(*first);
+    }
+    pages
+}
+
+/// A query's rows as text, with NULL as nothing.
+fn rows(gate: &mut Gate, query: &str) -> Result<Vec<Vec<String>>, Stop> {
+    let read = || -> rusqlite::Result<Vec<Vec<String>>> {
+        let mut query = gate.store.connection().prepare(query)?;
+        let columns = query.column_count();
+        let rows = query.query_map([], |row| {
+            let cell = |i| {
+                Ok(match row.get_ref(i)? {
+                    ValueRef::Null => String::new(),
+                    ValueRef::Integer(n) => n.to_string(),
+                    ValueRef::Real(n) => n.to_string(),
+                    ValueRef::Text(t) | ValueRef::Blob(t) => String::from_utf8_lossy(t).into(),
+                })
+            };
+            (0..columns).map(cell).collect()
+        })?;
+        rows.collect()
+    };
+    match read() {
+        Ok(rows) => Ok(rows),
+        Err(e) => gate
+            .report
+            .stop("setup", format!("could not read the store: {e}")),
+    }
+}
+
+fn list<'v>(value: &'v Value, field: &str) -> &'v [Value] {
+    value[field].as_array().map_or(&[], Vec::as_slice)
+}
+
+fn text<'v>(value: &'v Value, field: &str) -> &'v str {
+    value[field].as_str().unwrap_or("")
+}
+
+fn number(value: &Value, field: &str) -> u64 {
+    value[field].as_u64().unwrap_or(0)
+}
+
+/// An object's fields in sorted order, whatever order it keeps them in.
+fn entries(value: &Value) -> Vec<(&String, &Value)> {
+    let mut entries: Vec<_> = value.as_object().into_iter().flatten().collect();
+    entries.sort_by_key(|(key, _)| *key);
+    entries
+}
+
+fn is_hash(text: &str) -> bool {
+    text.len() == 64
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn short(hash: &str) -> &str {
+    hash.get(..12).unwrap_or(hash)
+}
+
+/// Text on one line: the lock file and the messages have one line per item.
+fn tidy(text: &str) -> String {
+    text.replace(['\t', '\n'], " ")
+}

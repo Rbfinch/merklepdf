@@ -1,0 +1,7 @@
+# The paper's own dataset (no data.csv here, so the pipeline's DATA is used).
+# Its shape is known by construction: 3 sensors x 14 days x 3 replicates.
+# The awk oracle (kat/oracle.awk) checks every other metric on it.
+n_readings	126
+n_sensors	3
+n_days	14
+n_replicates	3

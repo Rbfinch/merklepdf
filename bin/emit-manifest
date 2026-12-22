@@ -1,40 +1,115 @@
 #!/bin/sh
 # emit-manifest: write build/provenance.json from provenance.db for Typst.
 #
-# Usage: emit-manifest [OUT]   (default build/provenance.json)
+# Usage: emit-manifest [-o OUT] [-M PATH]... [PATH...]
+#        (OUT defaults to build/provenance.json)
 #
-# The manifest holds every ref that has a logical key (see `cas-put -k`) and
-# every scalar metric loaded from the TSVs named in METRIC_KEYS (default:
-# summary_stats). Keys are sorted (jq -S) and the file holds no timestamps, so
-# the manifest is byte-identical whenever the DAG is. dag_root is a hash over
-# the sorted "key<TAB>hash" lines of all published artifacts.
+# The manifest holds the keyed refs (see `cas-put -k`) for the given working
+# paths. With no PATH it holds every keyed ref in the store; the Makefile
+# passes its PUBLISHED list, so outputs of deleted steps drop out.
+#
+# -M PATH marks a published TSV as a metrics table (repeatable; the Makefile
+# passes its METRICS list). Each non-blank line that does not start with '#'
+# is `key<TAB>value[<TAB>unit[<TAB>description[<TAB>limits]]]`; an empty unit or '-' means
+# none (a dimensionless value or a count). Keys use [A-Za-z0-9_.-] and must
+# be unique across all metrics tables. Metric tables are published too.
+#
+# Each artifact records the step that produced it and the working paths of
+# that step's inputs (empty for a registered root).
+#
+# Keys are sorted (jq -S) and the file holds no timestamps, so the manifest is
+# byte-identical whenever the DAG is. dag_root is a hash over the sorted
+# "key<TAB>hash" lines of all published artifacts.
 set -eu
 # shellcheck source=bin/prov-lib.sh
 . "$(dirname "$0")/prov-lib.sh"
+P_CHECK=manifest  # p_die findings
 
-out=${1:-build/provenance.json}
-metric_keys=${METRIC_KEYS:-summary_stats}
+out=build/provenance.json
+metric_paths=''
+nl='
+'
+tab='	'
+while getopts o:M: opt; do
+  case $opt in
+    o) out=$OPTARG ;;
+    M) metric_paths="$metric_paths$OPTARG$nl" ;;
+    *) p_die "usage: emit-manifest [-o OUT] [-M PATH]... [PATH...]" ;;
+  esac
+done
+shift $((OPTIND - 1))
+# Metric tables are always published.
+oldifs=$IFS; IFS=$nl
+for f in $metric_paths; do
+  IFS=$oldifs
+  case " $* " in *" $f "*) ;; *) [ $# -eq 0 ] || set -- "$@" "$f" ;; esac
+  IFS=$nl
+done
+IFS=$oldifs
 command -v jq >/dev/null 2>&1 || p_die "jq not found in PATH"
 p_init
 p_algo
 
-# 1. Load scalar metrics (key<TAB>value rows) from their CAS blobs.
-{
-  echo 'BEGIN IMMEDIATE;'
-  echo 'DELETE FROM metrics;'
-  for mk in $metric_keys; do
-    mh=$(p_sql "SELECT lower(hex(hash)) FROM refs WHERE key = $(p_q "$mk") ORDER BY name LIMIT 1;")
-    [ -n "$mh" ] || p_die "no artifact published under key '$mk'; build it first"
-    mo=$(p_obj "$mh")
-    [ -f "$mo" ] || p_die "CAS object missing for '$mk': $mo"
-    while IFS='	' read -r k v || [ -n "$k" ]; do
-      [ -n "$k" ] || continue
-      printf 'INSERT OR REPLACE INTO metrics(key, value, artifact_hash) VALUES (%s, %s, %s);\n' \
-        "$(p_q "$k")" "$(p_q "$v")" "$(p_x "$mh")"
-    done < "$mo"
+# SQL filter for the published paths (all keyed refs when none are given).
+if [ $# -gt 0 ]; then
+  pubsql=''
+  for f in "$@"; do
+    n=$(p_sql "SELECT count(*) FROM refs WHERE name = $(p_q "$f") AND key IS NOT NULL;")
+    [ "$n" -eq 1 ] || p_die "published path '$f' has no keyed ref; build it first (and give it -k)"
+    pubsql="$pubsql${pubsql:+, }$(p_q "$f")"
   done
-  echo 'COMMIT;'
-} | p_sql
+  pubsql="AND r.name IN ($pubsql)"
+else
+  pubsql=''
+fi
+
+# 1. Load scalar metrics from the marked tables (their CAS blobs, so the
+#    values are exactly the bytes whose hash is published).
+seen=''
+sql_m='BEGIN IMMEDIATE;
+DELETE FROM metrics;'
+oldifs=$IFS; IFS=$nl
+for mp in $metric_paths; do
+  IFS=$oldifs
+  row=$(p_sql -separator "$tab" "SELECT lower(hex(hash)), key FROM refs WHERE name = $(p_q "$mp") AND key IS NOT NULL;")
+  [ -n "$row" ] || p_die "metrics table '$mp' has no keyed ref; build it first (and give it -k)"
+  mh=${row%%"$tab"*} src=${row#*"$tab"}
+  mo=$(p_obj "$mh")
+  [ -f "$mo" ] || p_die "CAS object missing for '$mp': $mo"
+  lineno=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    lineno=$((lineno + 1))
+    case $line in ''|'#'*) continue ;; esac
+    case $line in *"$tab"*) ;; *) p_die "$mp:$lineno: expected key<TAB>value[<TAB>unit[<TAB>description[<TAB>limits]]], got '$line'" ;; esac
+    k=${line%%"$tab"*} v=${line#*"$tab"} u='' d=''
+    case $v in *"$tab"*) u=${v#*"$tab"} v=${v%%"$tab"*} ;; esac
+    case $u in *"$tab"*) d=${u#*"$tab"} u=${u%%"$tab"*} ;; esac
+    l=''
+    case $d in *"$tab"*) l=${d#*"$tab"} d=${d%%"$tab"*} ;; esac
+    [ "$u" != - ] || u=''
+    [ "$l" != - ] || l=''
+    bad=$(p_limits 0 "$l" | sed -n 's/^syntax //p' | tr '\n' ' ')
+    if [ -n "$bad" ]; then
+      p_finding error metric-limit "$k" "$mp:$lineno: metric '$k' has malformed limits: $bad" \
+        "int, >=N, >N, <=N, <N, [A,B], (A,B)" "${bad% }" '' "fix the limits column of the metrics table (or the query) that writes $mp"
+      p_die "$mp:$lineno: metric '$k' has malformed limits: $bad(use int, >=N, >N, <=N, <N, [A,B], (A,B))"
+    fi
+    [ -n "$v" ] || p_die "$mp:$lineno: metric '$k' has an empty value"
+    case $k in ''|*[!A-Za-z0-9_.-]*) p_die "$mp:$lineno: invalid metric key '$k' (use A-Z a-z 0-9 _ . -)" ;; esac
+    case "$nl$seen" in
+      *"$nl$k$tab"*)
+        prev=$(printf '%s' "$seen" | sed -n "s/^$k$tab//p")
+        p_die "metric '$k' is defined in both $prev and $mp" ;;
+    esac
+    seen="$seen$k$tab$mp$nl"
+    sql_m="$sql_m
+INSERT INTO metrics(key, value, artifact_hash, source, unit, description, limits)
+VALUES ($(p_q "$k"), $(p_q "$v"), $(p_x "$mh"), $(p_q "$src"), nullif($(p_q "$u"), ''), nullif($(p_q "$d"), ''), nullif($(p_q "$l"), ''));"
+  done < "$mo"
+  IFS=$nl
+done
+IFS=$oldifs
+printf '%s\nCOMMIT;\n' "$sql_m" | p_sql
 
 # 2. Published artifacts with their dataset roots.
 arts=$(p_sql -json "
@@ -42,24 +117,31 @@ arts=$(p_sql -json "
          lower(hex(r.hash)) AS hash,
          coalesce(lower(hex(r.action_hash)), '') AS action_hash,
          a.media_type AS media_type, a.kind AS kind,
+         coalesce((SELECT x.step FROM executions x WHERE x.action_hash = r.action_hash), '') AS step,
+         coalesce((SELECT group_concat(l, char(10)) FROM (
+                     SELECT DISTINCT e.label AS l FROM edges e
+                     WHERE e.dst = r.action_hash AND e.kind = 'in' AND e.label <> '' ORDER BY l)), '') AS inputs,
          coalesce((SELECT group_concat(h, ',') FROM (
                      SELECT DISTINCT lower(hex(v.root)) AS h
                      FROM v_roots v WHERE v.hash = r.hash ORDER BY h)), '') AS dataset_root
   FROM refs r JOIN artifacts a ON a.hash = r.hash
-  WHERE r.key IS NOT NULL
+  WHERE r.key IS NOT NULL $pubsql
   ORDER BY r.key, r.name;")
+dups=$(printf '%s' "${arts:-[]}" | jq -r 'group_by(.key) | map(select(length > 1) | .[0].key) | join(" ")')
+[ -z "$dups" ] || p_die "logical key(s) published by more than one path: $dups"
 
 # 3. Metrics, linked to the key of the artifact they were read from.
 mets=$(p_sql -json "
-  SELECT m.key AS key, m.value AS value, lower(hex(m.artifact_hash)) AS hash,
-         (SELECT r.key FROM refs r WHERE r.hash = m.artifact_hash AND r.key IS NOT NULL
-          ORDER BY r.key LIMIT 1) AS source
+  SELECT m.key AS key, m.value AS value, lower(hex(m.artifact_hash)) AS hash, m.source AS source,
+         coalesce(m.unit, '') AS unit, coalesce(m.description, '') AS description,
+         coalesce(m.limits, '') AS limits
   FROM metrics m ORDER BY m.key;")
 
 manifest=$(jq -S -n --arg algo "$PROV_ALGO" --arg cas "$PROV_CAS" \
   --argjson a "${arts:-[]}" --argjson m "${mets:-[]}" '
   ($a | map({key: .key, value: {
-      path, hash, action_hash, media_type, kind, dataset_root,
+      path, hash, action_hash, media_type, kind, dataset_root, step,
+      inputs: (if .inputs == "" then [] else .inputs | split("\n") end),
       cas_path: ($cas + "/objects/" + .hash[0:2] + "/" + .hash)
     }}) | from_entries) as $arts
   | {
@@ -67,7 +149,7 @@ manifest=$(jq -S -n --arg algo "$PROV_ALGO" --arg cas "$PROV_CAS" \
       hash_algo: $algo,
       artifacts: $arts,
       metrics: ($m | map({key: .key, value: {
-          value, source, hash,
+          value, unit, description, limits, source, hash,
           action_hash: ($arts[.source].action_hash // ""),
           dataset_root: ($arts[.source].dataset_root // "")
         }}) | from_entries)

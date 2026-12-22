@@ -1,0 +1,71 @@
+# The pipeline of this project: datasets, analysis steps and the paper.
+#
+# `prov-pdf build` and `prov-pdf verify` read this file. `make` does not: it
+# reads the .mk files next to the scripts, which describe the same steps. Until
+# the .mk files are retired, change a step in both places (the Rust tests
+# compare them). See rust/PORT.md.
+
+[paper]
+source = "manuscript/paper.typ"
+inputs = ["manuscript/prov.typ", "manuscript/style.css"]
+references = "manuscript/references.tsv"
+
+# --- Datasets ---------------------------------------------------------------
+# The name is the citation key. The schema is the dataset's contract: data that
+# breaks it never reaches a step.
+[dataset.dataset]
+file = "data/sample_readings.csv"
+schema = "data/sample_readings.schema"
+out = "build/data.csv"
+
+# --- Tools ------------------------------------------------------------------
+# Their versions are recorded with each step that names them. A new version
+# runs those steps again.
+[tool.sqlite3]
+version = ["sqlite3", "--version"]
+word = 1
+
+[tool.gnuplot]
+version = ["gnuplot", "--version"]
+
+# --- Steps ------------------------------------------------------------------
+# Daily mean per sensor (wide TSV) for Fig. 1.
+[step."query:fig1_summary"]
+run = ["sqlite3", "-batch", "-bail", "-cmd", ".import --csv build/data.csv readings", ":memory:"]
+stdin = "queries/fig1_summary.sql"
+inputs = ["build/data.csv"]
+tools = ["sqlite3"]
+out = { path = "build/fig1.tsv", key = "fig1_data", type = "text/tab-separated-values" }
+
+# Per-sensor slope and range behind the paper's #claim() tests.
+[step."query:sensor_stats"]
+run = ["sqlite3", "-batch", "-bail", "-cmd", ".import --csv build/data.csv readings", ":memory:"]
+stdin = "queries/sensor_stats.sql"
+inputs = ["build/data.csv"]
+tools = ["sqlite3"]
+out = { path = "build/sensor_stats.tsv", key = "sensor_stats", type = "text/tab-separated-values", metrics = true }
+
+# Scalar statistics cited inline with #metric().
+[step."query:summary_stats"]
+run = ["sqlite3", "-batch", "-bail", "-cmd", ".import --csv build/data.csv readings", ":memory:"]
+stdin = "queries/summary_stats.sql"
+inputs = ["build/data.csv"]
+tools = ["sqlite3"]
+out = { path = "build/summary_stats.tsv", key = "summary_stats", type = "text/tab-separated-values", metrics = true }
+
+# Fig. 1: daily means per sensor (TSV on stdin, SVG on stdout).
+[step."plot:fig1"]
+run = ["gnuplot", "plots/fig1.gp"]
+stdin = "build/fig1.tsv"
+inputs = ["plots/fig1.gp"]
+tools = ["gnuplot"]
+out = { path = "build/fig1.svg", key = "fig1", type = "image/svg+xml" }
+
+# Fig. 2: distribution per sensor. gnuplot writes the file itself: {out}
+# becomes a temporary path ending in .svg.
+[step."plot:fig2"]
+run = ["gnuplot", "-e", "out='{out}'", "plots/fig2.gp"]
+stdin = "build/data.csv"
+inputs = ["plots/fig2.gp"]
+tools = ["gnuplot"]
+out = { path = "build/fig2.svg", key = "fig2", type = "image/svg+xml" }
