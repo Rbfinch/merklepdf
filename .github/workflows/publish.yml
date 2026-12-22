@@ -1,0 +1,87 @@
+name: Publish to crates.io
+
+# Uploads a version that is already released on GitHub. Started by hand, from main.
+# An upload is permanent. The token is the secret CARGO_REGISTRY_TOKEN of the
+# environment crates-io, and only the last job can read it. On a pull request that
+# changes this file, nothing is uploaded.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, such as 0.1.1. It must be released on GitHub."
+        required: true
+  pull_request:
+    paths:
+      - .github/workflows/publish.yml
+      - tests/test_package.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      # The code of the release, which main may have moved on from.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/v{0}', inputs.version) || github.ref }}
+      - name: Check the version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          ASKED: ${{ inputs.version }}
+          REF: ${{ github.ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' rust/Cargo.toml | head -n 1)
+          fail() { echo "::error::$1"; exit 1; }
+          if [ "$EVENT" = workflow_dispatch ]; then
+            [ "$REF" = refs/heads/main ] || fail "start this from main, not $REF"
+            [ "$ASKED" = "$version" ] || fail "asked for '$ASKED', but rust/Cargo.toml says $version"
+            draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" --jq .draft) ||
+              fail "v$version is not released on GitHub"
+            [ "$draft" = false ] || fail "the release of v$version is still a draft"
+          fi
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/tools
+      - run: rustup toolchain install
+        working-directory: rust
+      # Without a cache, so that only this commit is tested.
+      - run: TOOLCHAIN="$PWD/.toolchain" sh tests/test_package.sh
+      - run: cargo publish --locked --no-verify --dry-run
+        working-directory: rust
+
+  publish:
+    name: Publish
+    if: github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: crates-io
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.check.outputs.commit }}
+      - run: rustup toolchain install
+        working-directory: rust
+      # --no-verify: the job above compiled the package. Compiling here would run the
+      # build scripts of other packages next to the token.
+      - name: Upload
+        working-directory: rust
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          [ -n "$CARGO_REGISTRY_TOKEN" ] ||
+            { echo "::error::the environment crates-io has no secret CARGO_REGISTRY_TOKEN"; exit 1; }
+          cargo publish --locked --no-verify
