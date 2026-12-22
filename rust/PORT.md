@@ -70,6 +70,9 @@ are the bibliography and the two papers, which run once more.
    workflow builds the three programs, tests each with `init`, `verify` and the
    end-to-end tests, and makes a draft release.
 3. Read the draft, try a program from it, and publish it. This makes the tag.
+4. For crates.io, open Actions, Publish to crates.io, Run workflow, and enter the same
+   version. It tests the package made from the tag and uploads it, which is permanent.
+   The token is the secret `CARGO_REGISTRY_TOKEN` of the environment `crates-io`.
 
 `rust/third-party.sh` writes `THIRD-PARTY.html`, and stops when a new package has a
 licence that `rust/about.toml` does not list.
