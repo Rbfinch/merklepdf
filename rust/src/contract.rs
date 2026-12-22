@@ -48,7 +48,7 @@ pub fn check(
     dir: Option<&Path>,
     out: &mut dyn Write,
 ) -> Result<(), Reported> {
-    match examine(schema, csv, out) {
+    match examine(schema, csv) {
         Ok(Examined::Good { rows, columns }) => {
             let _ = writeln!(
                 out,
@@ -94,7 +94,7 @@ enum Examined {
     Problems(String),
 }
 
-fn examine(schema: &str, csv: &str, out: &mut dyn Write) -> Result<Examined, String> {
+fn examine(schema: &str, csv: &str) -> Result<Examined, String> {
     if !Path::new(schema).is_file() {
         return Err(format!("no schema at {schema}"));
     }
@@ -132,9 +132,6 @@ fn examine(schema: &str, csv: &str, out: &mut dyn Write) -> Result<Examined, Str
     if problems.split('\n').any(|line| !line.is_empty()) {
         return Ok(Examined::Problems(problems));
     }
-    for warning in &reader.warnings {
-        let _ = writeln!(out, "{csv}:{warning}");
-    }
     let rows = db
         .query_row("SELECT count(*) FROM t", [], |r| r.get(0))
         .map_err(broken)?;
@@ -144,7 +141,8 @@ fn examine(schema: &str, csv: &str, out: &mut dyn Write) -> Result<Examined, Str
     })
 }
 
-/// Fill the table `t`. Rows of the wrong length are the first problems.
+/// Fill the table `t`. Bad quotes and rows of the wrong length are the first
+/// problems.
 fn load(db: &mut Connection, header: &[String], reader: &mut Csv) -> rusqlite::Result<String> {
     let columns: Vec<_> = header
         .iter()
@@ -153,13 +151,14 @@ fn load(db: &mut Connection, header: &[String], reader: &mut Csv) -> rusqlite::R
     let filling = db.transaction()?;
     filling.execute(&format!("CREATE TABLE t ({})", columns.join(", ")), [])?;
     let width = header.len();
-    let mut problems = String::new();
+    let mut problems: String = reader.warnings.drain(..).collect();
     {
         // The values are bytes, which need not be valid UTF-8.
         let places = vec!["CAST(? AS TEXT)"; width].join(", ");
         let mut insert = filling.prepare(&format!("INSERT INTO t VALUES ({places})"))?;
         while let Some(row) = reader.row(width) {
             insert.execute(params_from_iter(row.values))?;
+            problems.extend(reader.warnings.drain(..));
             if row.found != width {
                 problems += &format!(
                     "{}\thas {} fields; the header has {width}\t{width} fields\t{} fields\n",
@@ -475,7 +474,8 @@ struct Csv<'d> {
     at: usize,
     line: usize,
     end: End,
-    /// `LINE: message`, for quotes that are not well formed.
+    /// Quotes that are not well formed, as rows of problems. They can take the
+    /// rows after them into one value.
     warnings: Vec<String>,
 }
 
@@ -558,11 +558,12 @@ impl<'d> Csv<'d> {
             }
             if last == QUOTE && byte != Some(b'\r') {
                 self.warnings
-                    .push(format!("{}: unescaped \" character", self.line));
+                    .push(format!("{}\thas a quote inside a quoted value that is not doubled\ttwo quotes\tone quote\n", self.line));
             }
             let Some(byte) = byte else {
-                self.warnings
-                    .push(format!("{start}: unterminated \"-quoted field"));
+                self.warnings.push(format!(
+                    "{start}\thas a quote that is never closed\ta closing quote\t-\n"
+                ));
                 self.end = End::File;
                 return field;
             };

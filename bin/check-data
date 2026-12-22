@@ -20,7 +20,8 @@
 # date, RANGE is LO..HI, inclusive, and either side may be left empty
 # (0.. means at least 0). For text, the values listed are the only ones
 # allowed. The CSV header must list exactly the schema's columns, in order,
-# every row must have as many fields as the header, and no value may be empty.
+# every row must have as many fields as the header, quotes must be closed (and
+# doubled inside a quoted value), and no value may be empty.
 #
 # Prints every problem with its CSV line (the first 20, then a count) and
 # exits 1, or prints a one-line summary and exits 0.
@@ -153,9 +154,13 @@ fi
 } | sqlite3 -batch -bail :memory: > "$tmpd/found" 2>"$tmpd/err" ||
   { cat "$tmpd/err" >&2; p_die "sqlite3 failed while checking $csv against $schema"; }
 # .import drops extra fields and fills missing ones, with only a warning:
-# "FILE:LINE: expected N columns but found M - ...". Such a row is a problem.
+# "FILE:LINE: expected N columns but found M - ...". A quote that is not closed
+# or not doubled can take the rows after it into one value, and is also only a
+# warning. All of these are problems.
 tab=$(printf '\t')
-sed -n "s/^.*:\([0-9][0-9]*\): expected \([0-9][0-9]*\) columns but found \([0-9][0-9]*\) .*/\1${tab}has \3 fields; the header has \2${tab}\2 fields${tab}\3 fields/p" \
+sed -n -e "s/^.*:\([0-9][0-9]*\): unterminated .-quoted field.*/\1${tab}has a quote that is never closed${tab}a closing quote${tab}-/p" \
+  -e "s/^.*:\([0-9][0-9]*\): unescaped . character.*/\1${tab}has a quote inside a quoted value that is not doubled${tab}two quotes${tab}one quote/p" \
+  -e "s/^.*:\([0-9][0-9]*\): expected \([0-9][0-9]*\) columns but found \([0-9][0-9]*\) .*/\1${tab}has \3 fields; the header has \2${tab}\2 fields${tab}\3 fields/p" \
   "$tmpd/err" > "$tmpd/problems"
 cat "$tmpd/found" >> "$tmpd/problems"
 

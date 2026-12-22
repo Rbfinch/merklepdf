@@ -440,7 +440,13 @@ cp .sql.orig queries/summary_stats.sql
 cp kat/line/metrics.tsv .kat.orig
 sed 's|^slope	2/3$|slope	3/4|' .kat.orig > kat/line/metrics.tsv
 expect_fail "a wrong expected value fails" "FAIL line: known slope: expected 3/4" make kat
+sed 's|^slope	2/3$|slope	2/0|' .kat.orig > kat/line/metrics.tsv
+expect_fail "an infinite expected value fails" "FAIL line: known slope: expected 2/0, got" make kat
 cp .kat.orig kat/line/metrics.tsv
+cp kat/oracle.awk .oracle.orig
+echo 'BEGIN { exit 1 }' > kat/oracle.awk
+expect_fail "an oracle that stops with an error fails" "FAIL line: oracle -: expected succeeds, got failed" make kat
+cp .oracle.orig kat/oracle.awk
 cp queries/fig1_summary.sql .fig.orig
 sed "s|sensor = 'beta'  THEN|sensor = 'gamma' THEN|" .fig.orig > queries/fig1_summary.sql
 expect_fail "a scrambled column fails the file check" "FAIL line: file fig1.tsv@2:3" make kat
@@ -582,6 +588,10 @@ expect_fail "a row with an extra field fails" "uneven.csv: line 3: has 4 fields;
 sed '3s/,[^,]*$//' data/sample_readings.csv > uneven.csv
 expect_fail "a row with a missing field fails" "uneven.csv: line 3: has 2 fields; the header has 3" \
   $CHECK_DATA data/sample_readings.schema uneven.csv
+# A quote that is never closed takes the rows after it into one value.
+printf 's,v\n1,a\n2,"b\n3,c\n' > quote.csv
+printf 's integer\nv text\n' > quote.schema
+expect_fail "an unclosed quote fails" "quote.csv: line 3: has a quote that is never closed" $CHECK_DATA quote.schema quote.csv
 sed 's/^day .*/day integer 1..x/' data/sample_readings.schema > badrange.schema
 expect_fail "a malformed schema is rejected" "malformed range '1..x'" $CHECK_DATA badrange.schema data/sample_readings.csv
 run make all

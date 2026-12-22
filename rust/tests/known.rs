@@ -113,6 +113,35 @@ fn wrong_answers() {
     ] {
         assert!(messages.contains(message), "no {message:?} in {messages}");
     }
+    // Answers that are not finite.
+    copy.write(
+        "kat/line/metrics.tsv",
+        "n_days\t1/0\nn_days\t0/0\t9\nn_days\t1e999\n",
+    );
+    let messages = same(&copy, &["kat/line"]).1;
+    for answer in ["1/0", "0/0", "1e999"] {
+        let message = format!("FAIL line: known n_days: expected {answer}, got 3");
+        assert!(messages.contains(&message), "no {message:?} in {messages}");
+    }
+    // An oracle that stops at once, one that stops half-way, and a silent one.
+    let oracle = copy.read("kat/oracle.awk");
+    for (text, message) in [
+        (
+            "BEGIN { exit 3 }",
+            "oracle -: expected succeeds, got failed",
+        ),
+        (
+            "BEGIN { print \"n_days\\t14\"; exit 1 }",
+            "oracle -: expected succeeds, got failed",
+        ),
+        ("BEGIN { exit }", "oracle -: expected answers, got none"),
+    ] {
+        copy.write("kat/oracle.awk", text);
+        let (code, messages, ..) = same(&copy, &["kat/sample-data"]);
+        assert_eq!(code, Some(1));
+        assert!(messages.contains(message), "no {message:?} in {messages}");
+    }
+    copy.write("kat/oracle.awk", &oracle);
     // An oracle that disagrees, and none at all.
     copy.edit("kat/oracle.awk", "n_days\\t%d", "n_days\\t1%d");
     let messages = same(&copy, &["kat/sample-data"]).1;

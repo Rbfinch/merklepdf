@@ -494,7 +494,8 @@ value   real     0..100
 * `unique COL [COL...]`: no two rows share these values.
 * The header must list exactly these columns in this order, every row must
   have as many fields as the header, and no value may be empty. A value typed
-  with a decimal comma (`14,72`) is therefore an error, not 14.
+  with a decimal comma (`14,72`) is therefore an error, not 14. So is a quote
+  that is not closed, which would hide the rows after it.
 
 Every problem is reported with its CSV line:
 

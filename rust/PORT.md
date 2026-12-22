@@ -291,7 +291,7 @@ Each part is compared with its script: files, messages, findings and exit code.
   database is compared by its content.
 - **Without the tools.** `prov-pdf verify` passes, with contracts and
   known-answer tests run again, when `jq` and the hash tools cannot be used.
-- **Whole project.** All 174 end-to-end tests pass with the shell version, with
+- **Whole project.** All 177 end-to-end tests pass with the shell version, with
   `ENGINE=rust GATE=rust`, and with BusyBox.
 
 ### Speed
@@ -315,22 +315,27 @@ the known-answer tests run beside it.
 - **The RO-Crate does not delete other files.** It replaces its folder only if
   that is empty or holds an earlier crate. A failure leaves the earlier crate as
   it was. The script deletes the folder first, whatever is in it.
-- **An expected answer such as `1/0` fails.** It is infinite, and with some
-  versions of `awk` the script lets it match any number.
 - An expected text with a backslash is compared as it is written. The script
   lets `awk` interpret it.
 - Several known-answer tests run at once when `prov-pdf` builds them.
 - A new build of the program repeats the contracts and known-answer tests once.
 - Messages that come from `sqlite3` or `jq` themselves are worded differently.
 
-### Gaps that both versions have
+### Faults found in the scripts
 
-- **A quote that is never closed in a CSV file hides the rows after it.** They
-  become part of one value, and the contract can pass with a warning. `rows N`
-  in the contract catches it.
-- **An oracle that crashes checks nothing.** `awk`'s error is shown, but the
-  known-answer tests pass on their other checks. The gate still fails if that
-  leaves a cited metric untested.
+The comparison, and reading the scripts closely, found four. All are fixed in
+both versions, and each let a real mistake pass:
+
+- SQLite drops extra fields in a CSV row, so `14,72` could be read as 14.
+- A quote that was never closed, or not doubled, took the rows after it into one
+  value, and the contract could pass without them.
+- A `kat/oracle.awk` that stopped with an error, or printed nothing, checked
+  nothing, and the known-answer tests passed.
+- An infinite expected answer such as `1/0` matched any number with some
+  versions of `awk`.
+
+One limit remains in both:
+
 - After a value that contains a line break, the line numbers of most contract
   problems are too low.
 

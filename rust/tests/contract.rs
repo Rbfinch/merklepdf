@@ -59,9 +59,7 @@ impl Folder {
         let said = rust.1.clone();
         // What SQLite itself says is worded differently.
         let own = |text: &str| -> String {
-            let lines = text
-                .lines()
-                .filter(|l| l.starts_with("check-data:") || l.contains("-quoted field"));
+            let lines = text.lines().filter(|l| l.starts_with("check-data:"));
             lines
                 .map(|l| match l.split_once(" sqlite3 ") {
                     Some((start, _)) => format!("{start} sqlite3\n"),
@@ -322,6 +320,24 @@ fn odd_files() {
             String::from_utf8_lossy(csv)
         );
     }
+    // Bad quotes, which take the rows after them into one value.
+    let loose = "a integer\nb text\n";
+    for (csv, message) in [
+        (
+            &b"a,b\n1,x\n2,\"y\n3,z\n"[..],
+            "line 3: has a quote that is never closed",
+        ),
+        (
+            b"a,b\n1,\"x\"y\n2,z\"\n",
+            "line 2: has a quote inside a quoted value that is not doubled",
+        ),
+        (b"a,\"b\"\n1,\"", "line 2: has a quote that is never closed"),
+    ] {
+        let (code, said) = folder.same(loose, csv);
+        assert_eq!(code, 1);
+        assert!(said.contains(message), "no {message:?} in {said}");
+    }
+    assert_eq!(folder.same(loose, b"a,b\n1,\"it's \"\"x\"\", y\"\n").0, 0);
     // Names that SQLite makes up.
     assert_eq!(
         folder

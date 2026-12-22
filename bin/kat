@@ -16,7 +16,8 @@
 #                         field (numbers within the printed precision).
 #   kat/oracle.awk        if present, an independent awk implementation of
 #                         the metrics; every KATDIR also checks the pipeline
-#                         against it.
+#                         against it. It fails if it stops with an error or
+#                         prints nothing.
 #
 # Numbers pass when they agree to the precision the pipeline prints (half a
 # unit in its last digit), or within an explicit tolerance. Any mismatch, or
@@ -72,9 +73,15 @@ compare() {
       return v + 0
     }
     function abs(v) { return v < 0 ? -v : v }
+    # A finite number or fraction. An infinite answer (1/0) would match anything.
+    function answer(v,   p) {
+      if (v ~ /^[-+]?[0-9.]+\/[0-9.]+$/) { split(v, p, "/"); if (p[2] + 0 == 0) return 0 }
+      else if (!isnum(v)) return 0
+      return abs(val(v)) <= 1.7e308
+    }
     BEGIN {
       ok = 0; shown = e
-      if ((isnum(e) || e ~ /^[-+]?[0-9.]+\/[0-9.]+$/) && isnum(a)) {
+      if (answer(e) && isnum(a)) {
         if (tol == "") {
           dec = 0
           if (a ~ /\./ && a !~ /[eE]/) { f = a; sub(/^[^.]*\./, "", f); dec = length(f) }
@@ -135,7 +142,14 @@ for dir in "$@"; do
     done < "$tmpd/expect"
   fi
   if [ -n "$oracle" ]; then
-    awk -F, -f "$oracle" "$data" | LC_ALL=C sort > "$tmpd/oracle"
+    # An oracle that stops, or prints nothing, checks nothing: that is a failure.
+    if ! awk -F, -f "$oracle" "$data" > "$tmpd/answers"; then
+      printf '%s\toracle\t-\tsucceeds\tfailed\tFAIL\n' "$name" >> "$results"
+      : > "$tmpd/answers"
+    elif [ ! -s "$tmpd/answers" ]; then
+      printf '%s\toracle\t-\tanswers\tnone\tFAIL\n' "$name" >> "$results"
+    fi
+    LC_ALL=C sort "$tmpd/answers" > "$tmpd/oracle"
     while IFS='	' read -r key exp; do
       compare "$name" oracle "$key" "$exp" "$(lookup "$key")" >> "$results"
     done < "$tmpd/oracle"

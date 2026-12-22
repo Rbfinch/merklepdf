@@ -415,7 +415,19 @@ fn test_one(folder: &str, jobs: usize, settings: &Settings) -> Tested {
             .output()
             .map_err(failed("run awk"))?;
         said += &String::from_utf8_lossy(&output.stderr);
-        let answers = String::from_utf8_lossy(&output.stdout).into_owned();
+        // An oracle that stops, or prints nothing, checks nothing.
+        let mut answers = String::from_utf8_lossy(&output.stdout).into_owned();
+        let failed = if !output.status.success() {
+            answers.clear();
+            Some(("succeeds", "failed"))
+        } else if answers.is_empty() {
+            Some(("answers", "none"))
+        } else {
+            None
+        };
+        if let Some((expected, actual)) = failed {
+            add("oracle", "-", expected, actual, "");
+        }
         let mut answers: Vec<&str> = answers.split_terminator('\n').collect();
         answers.sort();
         for row in answers {
