@@ -21,17 +21,6 @@ const VERSION: &str = "4";
 /// How long to wait for another writer, as the shell version does.
 const WAIT: Duration = Duration::from_secs(15);
 
-/// What the store knows about one artifact.
-pub struct Lineage {
-    pub kind: String,
-    /// Successful steps that produced it.
-    pub producers: i64,
-    /// Failed steps upstream, as `step (exit N)`.
-    pub failed: Vec<String>,
-    /// The datasets it derives from.
-    pub roots: Vec<String>,
-}
-
 pub struct Store {
     db: Connection,
     cas: PathBuf,
@@ -45,66 +34,30 @@ fn text(error: rusqlite::Error) -> String {
 }
 
 impl Store {
+    /// Open the store of the project in a folder, to read it.
     pub fn open(root: &Path) -> Result<Self> {
-        let path = root.join("provenance.db");
-        let db = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map_err(|_| format!("no provenance store at {}", path.display()))?;
-        let algorithm: String = db
+        Self::open_at(&root.join("provenance.db"), &root.join(".cas"))
+    }
+
+    /// Open a store to read it.
+    pub fn open_at(db: &Path, cas: &Path) -> Result<Self> {
+        let name = db.display();
+        let conn = Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(|_| format!("no provenance store at {name}"))?;
+        conn.busy_timeout(WAIT).map_err(text)?;
+        let algorithm: String = conn
             .query_row("SELECT value FROM meta WHERE key = 'hash_algo'", [], |r| {
                 r.get(0)
             })
-            .map_err(text)?;
-        if !matches!(algorithm.as_str(), "blake3" | "sha256") {
-            return Err(format!("unknown hash algorithm '{algorithm}' in the store"));
+            .map_err(|e| format!("could not read {name}: {e}"))?;
+        match algorithm.as_str() {
+            "blake3" | "sha256" => Ok(Self {
+                db: conn,
+                cas: cas.into(),
+                algorithm,
+            }),
+            _ => Err(format!("unknown hash_algo '{algorithm}' in {name}")),
         }
-        Ok(Self {
-            db,
-            cas: root.join(".cas"),
-            algorithm,
-        })
-    }
-
-    /// Everything about one artifact, or `None` if the store lacks it.
-    pub fn lineage(&self, hash: &str) -> Result<Option<Lineage>> {
-        const UP: &str = "WITH RECURSIVE up(node) AS (
-            SELECT unhex(?1) UNION SELECT e.src FROM up JOIN edges e ON e.dst = up.node) ";
-        let Some(kind) = self
-            .db
-            .prepare_cached("SELECT kind FROM artifacts WHERE hash = unhex(?1)")
-            .and_then(|mut q| q.query_row([hash], |r| r.get::<_, String>(0)).optional())
-            .map_err(text)?
-        else {
-            return Ok(None);
-        };
-        let producers = self
-            .db
-            .prepare_cached(
-                "SELECT count(*) FROM edges e JOIN executions x ON x.action_hash = e.src
-                 WHERE e.dst = unhex(?1) AND e.kind = 'out' AND x.exit_code = 0",
-            )
-            .and_then(|mut q| q.query_row([hash], |r| r.get(0)))
-            .map_err(text)?;
-        let list = |sql: &str| -> Result<Vec<String>> {
-            let mut query = self
-                .db
-                .prepare_cached(&format!("{UP}{sql}"))
-                .map_err(text)?;
-            let rows = query.query_map([hash], |r| r.get(0)).map_err(text)?;
-            rows.collect::<rusqlite::Result<_>>().map_err(text)
-        };
-        Ok(Some(Lineage {
-            kind,
-            producers,
-            failed: list(
-                "SELECT x.step || ' (exit ' || x.exit_code || ')' FROM up
-                 JOIN executions x ON x.action_hash = up.node
-                 WHERE x.exit_code <> 0 ORDER BY x.action_hash",
-            )?,
-            roots: list(
-                "SELECT lower(hex(a.hash)) FROM up JOIN artifacts a ON a.hash = up.node
-                 WHERE a.kind = 'dataset' ORDER BY a.hash",
-            )?,
-        }))
     }
 
     /// The content hash a working path currently has, according to the store.
@@ -186,6 +139,10 @@ impl Store {
         })
     }
 
+    pub(crate) fn connection(&self) -> &Connection {
+        &self.db
+    }
+
     /// Start a transaction that holds the write lock from the beginning.
     pub fn begin(&mut self) -> Result<Transaction<'_>> {
         self.db
@@ -209,23 +166,6 @@ impl Store {
              JOIN executions x ON x.action_hash = e.src AND x.exit_code = 0
              WHERE e.src = unhex(?1) AND e.kind = 'out' ORDER BY e.ord",
             &[&action],
-        )
-    }
-
-    /// All that the manifest says about a working path, as rows of text: its
-    /// reference, the step that made it, that step's inputs and the roots.
-    pub fn manifest_rows(&self, path: &str) -> Result<Vec<String>> {
-        self.strings(
-            "SELECT 'ref ' || r.key || ' ' || hex(r.hash) || ' ' || coalesce(hex(r.action_hash), '')
-                    || ' ' || a.media_type || ' ' || a.kind || ' ' || coalesce(x.step, '')
-             FROM refs r JOIN artifacts a ON a.hash = r.hash
-             LEFT JOIN executions x ON x.action_hash = r.action_hash WHERE r.name = ?1
-             UNION SELECT 'in ' || e.label FROM refs r
-             JOIN edges e ON e.dst = r.action_hash AND e.kind = 'in' WHERE r.name = ?1
-             UNION SELECT 'root ' || hex(v.root) FROM refs r
-             JOIN v_roots v ON v.hash = r.hash WHERE r.name = ?1
-             ORDER BY 1",
-            &[&path],
         )
     }
 

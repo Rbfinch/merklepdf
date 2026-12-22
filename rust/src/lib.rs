@@ -2,6 +2,8 @@
 //!
 //! - [`action`], [`put`], [`store`], [`findings`]: the provenance store and
 //!   `cas-put`. They share stores and cached results with the shell version.
+//! - [`manifest`], [`gate`]: the file the paper reads its values from, and the
+//!   checks that decide whether the paper is verified.
 //! - [`config`], [`project`], [`runner`]: build and verify a project described
 //!   by `prov.toml`, without Make.
 //! - The other modules (feature `paper`) compile and check the paper with
@@ -10,6 +12,10 @@
 pub mod action;
 pub mod config;
 pub mod findings;
+pub mod gate;
+pub mod json;
+pub mod limits;
+pub mod manifest;
 pub mod nearest;
 pub mod project;
 pub mod put;
@@ -22,7 +28,5 @@ pub mod compile;
 pub mod facts;
 #[cfg(feature = "paper")]
 pub mod sentences;
-#[cfg(feature = "paper")]
-pub mod verify;
 #[cfg(feature = "paper")]
 pub mod world;

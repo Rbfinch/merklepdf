@@ -2,8 +2,8 @@
 //!
 //! What runs is decided by content, never by file times: each step's action
 //! hash is computed every time, and a stored result is reused. Parts that are
-//! still shell scripts (data contracts, the manifest, known-answer tests, the
-//! gate) are called from here; a stamp records what each one last succeeded on.
+//! still shell scripts (data contracts, known-answer tests) are called from
+//! here; a stamp records what each one last succeeded on.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, TryLockError};
@@ -16,6 +16,10 @@ use std::time::Instant;
 use crate::action::Output;
 use crate::config::{BIBLIOGRAPHY, Config, FILE, MANIFEST, Problem, Step};
 use crate::findings::{self, Finding};
+use crate::gate::evaluation::Evaluation;
+use crate::gate::{self, Facts, Settings};
+use crate::json;
+use crate::manifest::{self, save};
 use crate::project::{CAS, DB, FINDINGS, Surroundings, report};
 use crate::put::{self, Context, Failure, Outcome, Request};
 use crate::store::Store;
@@ -24,11 +28,14 @@ const LOG: &str = "build/build.log";
 const STAMPS: &str = "build/.runner";
 const FACTS: &str = "build/facts.json";
 const KAT: &str = "build/kat.json";
+const REPORT: &str = "build/verify.json";
+const SHELL_REPORT: &str = "build/verify.shell.json";
 const SCRIPT_LIB: &str = "bin/prov-lib.sh";
 
 pub const USAGE: &str = "\
 usage: prov-pdf build [OPTION]... [PATH]...   make everything, or only PATH and what it needs
        prov-pdf verify [OPTION]...            build, run the known-answer tests and the full gate
+       prov-pdf accept [OPTION]...            verify, then record what the paper now shows as its lock
        prov-pdf list steps|published|metrics  show what prov.toml describes
 
 Run from the project's root, where prov.toml is.
@@ -36,6 +43,8 @@ Run from the project's root, where prov.toml is.
   -j N               run N steps at once (default: the number of CPUs)
   --data [KEY=]FILE  use FILE for the dataset KEY (default: the first one)
   --claim-marks      put a tick after each claim in the paper
+  --both             verify: also run the shell version of the gate, and fail
+                     unless both give the same report
 ";
 
 #[derive(Debug, Default)]
@@ -43,6 +52,7 @@ struct Options {
     jobs: Option<usize>,
     data: Vec<String>,
     claim_marks: bool,
+    both: bool,
     words: Vec<String>,
 }
 
@@ -58,6 +68,7 @@ impl Options {
             };
             match arg.as_str() {
                 "--claim-marks" => options.claim_marks = true,
+                "--both" => options.both = true,
                 a if a == "--data" || a.starts_with("--data=") => {
                     options.data.push(value("--data")?);
                 }
@@ -73,7 +84,7 @@ impl Options {
     }
 }
 
-/// Run `build`, `verify` or `list`. Returns the exit code.
+/// Run `build`, `verify`, `accept` or `list`. Returns the exit code.
 pub fn main(command: &str, args: &[String]) -> u8 {
     if args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{USAGE}");
@@ -81,8 +92,11 @@ pub fn main(command: &str, args: &[String]) -> u8 {
     }
     let result = Options::parse(args).and_then(|options| match command {
         "list" => list(&options),
-        "verify" if !options.words.is_empty() => Err("verify takes no PATH".into()),
-        _ => start(command == "verify", &options),
+        _ if options.both && command != "verify" => Err("--both is for verify".into()),
+        "verify" | "accept" if !options.words.is_empty() => Err(format!("{command} takes no PATH")),
+        "verify" => start(Goal::Verify, &options),
+        "accept" => start(Goal::Accept, &options),
+        _ => start(Goal::Build, &options),
     });
     result.unwrap_or_else(|message| {
         eprint!("prov-pdf: {message}\n{USAGE}");
@@ -122,9 +136,19 @@ fn list(options: &Options) -> Result<u8, String> {
     Ok(0)
 }
 
-/// Build, and with `verify` also check. An error is a mistake in the command.
-fn start(verify: bool, options: &Options) -> Result<u8, String> {
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Goal {
+    Build,
+    Verify,
+    /// Verify, and make what the paper shows its results lock.
+    Accept,
+}
+
+/// Build, and unless that is the goal also check. An error is a mistake in the
+/// command.
+fn start(goal: Goal, options: &Options) -> Result<u8, String> {
     let begin = Instant::now();
+    let verify = goal != Goal::Build;
     if !Path::new(FILE).is_file() {
         return Err(format!(
             "there is no {FILE} here; run this from the project's root"
@@ -146,6 +170,7 @@ fn start(verify: bool, options: &Options) -> Result<u8, String> {
         for suffix in ["", ".err", ".rc"] {
             let _ = fs::remove_file(format!("{FACTS}{suffix}"));
         }
+        let _ = fs::remove_file(SHELL_REPORT);
     }
     let log = match File::create(LOG) {
         Ok(log) => log,
@@ -203,9 +228,9 @@ fn start(verify: bool, options: &Options) -> Result<u8, String> {
         return Ok(u8::from(!built));
     }
     let environment = surroundings.map(|s| s.environment).unwrap_or_default();
-    match gate(built, &document, &environment) {
+    match gate(built, &document, environment, goal, options.both) {
         Ok(passed) => Ok(u8::from(!(built && passed))),
-        Err(e) => failed(format!("could not run the gate: {e}")),
+        Err(message) => failed(message),
     }
 }
 
@@ -224,28 +249,74 @@ fn lock() -> std::io::Result<File> {
     Ok(file)
 }
 
-/// The full gate, still a shell script. It writes `build/verify.json`, also
-/// when the build failed.
+/// The full gate. It writes `build/verify.json`, also when the build failed.
 fn gate(
     built: bool,
     document: &str,
-    environment: &[(&'static str, PathBuf)],
-) -> std::io::Result<bool> {
-    let mut gate = Command::new("bin/verify-manuscript");
-    gate.args(["--json=build/verify.json", "--findings=build/findings"]);
+    environment: Vec<(&'static str, PathBuf)>,
+    goal: Goal,
+    both: bool,
+) -> Result<bool, String> {
+    let mut settings = Settings::from_environment(document)?;
+    // What the build used, whatever the environment says.
+    (settings.db, settings.cas) = (DB.into(), CAS.into());
+    settings.manifest = MANIFEST.into();
+    settings.findings = Some(FINDINGS.into());
+    settings.environment = environment;
+    if goal == Goal::Accept {
+        settings.lock = "update".into();
+    } else if std::env::var_os("PROV_LOCK").is_none_or(|v| v.is_empty()) {
+        settings.lock = "require".into();
+    }
     if !built {
-        eprintln!("verify: the build failed; writing its findings to build/verify.json");
+        eprintln!("verify: the build failed; writing its findings to {REPORT}");
+        settings.build_log = Some(LOG.into());
+    }
+    let saved = Path::new(&format!("{FACTS}.rc")).is_file();
+    let facts = if saved {
+        Facts::Saved(FACTS.into())
+    } else {
+        Facts::Evaluate
+    };
+    let mut verdict = gate::run(&settings, facts, &mut std::io::stderr());
+    if both {
+        verdict.compare(shell_gate(&settings, saved), &mut std::io::stderr());
+    }
+    if let Some(line) = verdict.summary.as_ref().filter(|_| verdict.ok) {
+        println!("{line}");
+    }
+    save(REPORT.as_ref(), &json::pretty(&verdict.report))
+        .map_err(|e| format!("could not write {REPORT}: {e}"))?;
+    Ok(verdict.ok)
+}
+
+/// Run the shell version of the gate on the same facts, with the same
+/// settings. Returns whether the paper passed, and the report.
+fn shell_gate(settings: &Settings, saved: bool) -> Result<(bool, String), String> {
+    let mut gate = Command::new("bin/verify-manuscript");
+    gate.args([
+        &format!("--json={SHELL_REPORT}"),
+        &format!("--findings={FINDINGS}"),
+    ]);
+    if settings.build_log.is_some() {
         gate.arg(format!("--build-log={LOG}"));
     }
-    if Path::new(&format!("{FACTS}.rc")).is_file() {
+    if saved {
         gate.arg(format!("--facts={FACTS}"));
     }
-    if std::env::var_os("PROV_LOCK").is_none_or(|v| v.is_empty()) {
-        gate.env("PROV_LOCK", "require");
-    }
-    gate.arg(document)
-        .envs(environment.iter().map(|(k, v)| (k, v)));
-    Ok(gate.status()?.success())
+    gate.arg(&settings.document)
+        .envs(settings.environment.iter().map(|(k, v)| (k, v)))
+        .envs([("PROV_DB", DB), ("PROV_CAS", CAS), ("MANIFEST", MANIFEST)])
+        .env("PROV_LOCK", &settings.lock);
+    let output = gate.output().map_err(|e| e.to_string())?;
+    let report = fs::read_to_string(SHELL_REPORT).map_err(|_| {
+        let said = String::from_utf8_lossy(&output.stderr);
+        format!(
+            "it wrote no report: {}",
+            said.lines().last().unwrap_or("(it said nothing)")
+        )
+    })?;
+    Ok((output.status.success(), report))
 }
 
 enum Stop {
@@ -481,13 +552,10 @@ impl<'a> Build<'a> {
             Work::Paper(format) => self.paper(format, store, out),
             Work::KnownAnswers => self.known_answers(store, out),
             Work::Facts => {
-                let facts = format!("--facts={FACTS}");
-                let source = self.config.paper.source.as_str();
-                self.script(
-                    &["bin/verify-manuscript", "--eval-only", &facts, source],
-                    &[],
-                    out,
-                )?;
+                let source = &self.config.paper.source;
+                let facts = Evaluation::run(".", source, &self.environment());
+                let saved = facts.save(FACTS.as_ref());
+                saved.map_err(|e| Failure::Error(format!("could not write {FACTS}: {e}")))?;
                 Ok(Outcome::Ran)
             }
         }
@@ -612,30 +680,28 @@ impl<'a> Build<'a> {
     }
 
     fn manifest(&self, store: &mut Store, out: &mut Vec<u8>) -> Done {
-        let published = self.published();
-        let mut args = vec!["bin/emit-manifest", "-o", MANIFEST];
-        for table in self.config.metrics() {
-            args.extend(["-M", table]);
-        }
-        args.extend(&published);
-        // Everything the script reads, and the file it wrote last time.
-        let stamp = |store: &Store| -> Result<String, Failure> {
-            let mut stamp = Stamp::new(store).files(["bin/emit-manifest", SCRIPT_LIB])?;
-            stamp.words(&args);
-            for path in &published {
-                stamp.words(&store.manifest_rows(path)?);
-            }
-            if Path::new(MANIFEST).is_file() {
-                stamp = stamp.files([MANIFEST])?;
-            }
-            Ok(stamp.finish())
+        let owned = |path: &str| path.to_string();
+        let request = manifest::Request {
+            out: MANIFEST.into(),
+            published: self.published().into_iter().map(owned).collect(),
+            metrics: self
+                .config
+                .metrics()
+                .iter()
+                .map(|path| owned(path))
+                .collect(),
         };
-        if self.stamped("manifest", &stamp(store)?) {
-            return Ok(Outcome::Cached);
+        let mut said = Vec::new();
+        let made = manifest::publish(store, &request, Some(FINDINGS.as_ref()), &mut said);
+        if made != Ok(false) {
+            out.extend(said);
         }
-        self.script(&args, &[], out)?;
-        self.stamp("manifest", stamp(store)?);
-        Ok(Outcome::Ran)
+        match made {
+            Ok(true) => Ok(Outcome::Ran),
+            Ok(false) => Ok(Outcome::Cached),
+            // It has said why, and left a finding.
+            Err(manifest::Reported) => Err(Failure::Step(1)),
+        }
     }
 
     fn paper(&self, format: &str, store: &mut Store, out: &mut Vec<u8>) -> Done {

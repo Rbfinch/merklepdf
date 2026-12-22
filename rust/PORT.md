@@ -5,7 +5,8 @@
 | Trial ([TRIAL.md](TRIAL.md)) | Done |
 | 1. The store and `cas-put` | Done, opt-in |
 | 2. A step runner configured by `prov.toml` | Done, opt-in |
-| 3. The remaining checks, known-answer tests, references, lock and RO-Crate | Not started |
+| 3a. The manifest and the gate | Done, opt-in |
+| 3b. Known-answer tests, data contracts, references and RO-Crate | Not started |
 | 4. Preview and checking in one open process | Not started |
 | 5. A small, independent shell verifier | Not started |
 | 6. Retire the scripts | Not started |
@@ -22,8 +23,9 @@ cd rust && cargo build --release && cd ..
 make ENGINE=rust all verify
 ```
 
-Add `--no-default-features` to the build for the store, `put` and the step
-runner only. That is about 4 MB, builds in about a minute, and does not include Typst.
+Add `--no-default-features` to the build for a much
+smaller build of about 4 MB, made in about a minute. It lacks only the trial's
+commands, which need Typst linked as a library.
 
 Either version can reuse what the other stored, so switching rebuilds nothing.
 
@@ -99,8 +101,8 @@ prov-pdf list steps                 # or: published, metrics
 ```
 
 Options: `-j N`, `--data [KEY=]FILE`, `--claim-marks`. Exit code 1 means the
-build or the gate failed, and 2 that the command was wrong. Accept, watch,
-preview, crate and references stay with `make`.
+build or the gate failed, and 2 that the command was wrong. Watch, preview,
+crate and references stay with `make`.
 
 ### `prov.toml`
 
@@ -150,7 +152,7 @@ up to date.
 ### How it differs from Make
 
 - **Content decides, not file times.** Touching a file or editing a comment in
-  `prov.toml` runs no step again. The data contract, manifest and known-answer
+  `prov.toml` runs no step again. The data contract and known-answer
   scripts are skipped when nothing they read has changed.
 - **Independent steps finish after a failure,** so one run reports every
   failing step. The paper is not made.
@@ -183,7 +185,74 @@ Medians on 4 cores, on the sample project:
 | Build from scratch | 1.66 s | 1.18 s | 1.14 s |
 | Verify, no change | 1.30 s | 1.34 s | 1.18 s |
 
-Most of the remaining time is Typst and the gate, which later stages replace.
+These were measured before stage 3a, which has newer figures.
+
+## Stage 3a: the manifest and the gate
+
+`prov-pdf build` writes the manifest itself, and `prov-pdf verify` decides with
+the Rust gate. `make verify` still uses the scripts unless you ask otherwise:
+
+```sh
+prov-pdf verify                       # the Rust gate decides
+prov-pdf verify --both                # also run the shell gate; fail if they differ
+prov-pdf accept                       # as make accept: record what the paper shows
+make ENGINE=rust GATE=rust verify     # the Rust steps, manifest and gate under make
+```
+
+Use `--both` before you submit a paper, for as long as the scripts exist. If
+the gates differ, the paper fails with a `gate` finding that shows the first
+difference. The shell version's report is in `build/verify.shell.json`.
+
+`prov-pdf manifest` and `prov-pdf gate` take the options of `bin/emit-manifest`
+and `bin/verify-manuscript`. All settings (`PROV_LINT`, `PROV_KAT` and so on)
+work as before. The gate still calls `typst` to evaluate the document and
+`pdffonts` to list its fonts, but needs no `jq`, `sqlite3` or hash tool.
+`prov-pdf verify` as a whole still needs them, for the known-answer tests and
+data contracts, until stage 3b.
+
+### How it was checked
+
+- **Every check, seen failing.** Each of 113 cases breaks a copy of the project
+  in one way, or changes a setting. Both gates must then give the same report,
+  messages, lock file and exit code, byte for byte. The test fails if any check
+  id in the shell gate's list was never triggered.
+- **The manifest.** The file, the `metrics` table, the messages and the
+  findings are compared for the sample project, odd characters and every kind
+  of mistake.
+- **`--both`.** Agreement on good papers, bad papers and failed builds. A shell
+  gate altered to miss a problem, or to invent one, is noticed.
+- **Whole project.** All 171 end-to-end tests pass with the shell version, with
+  `ENGINE=rust GATE=rust`, and with BusyBox.
+
+These comparisons cannot find a fault that both gates share.
+
+### Speed
+
+Medians of 9 runs on 4 cores, on the sample project:
+
+| | Shell | Rust |
+|---|---|---|
+| The manifest | 144 ms | 7 ms |
+| The gate, with the document already evaluated | 218 ms | 20 ms |
+| Verify, no change: `make`, then with `ENGINE=rust GATE=rust` | 1.12 s | 0.87 s |
+| Verify, no change: `prov-pdf verify` | | 0.81 s |
+| Verify, no change: `prov-pdf verify --both` | | 1.10 s |
+
+Most of what remains is Typst evaluating the document.
+
+### Differences from the shell version
+
+- **Long formatted `#literal[...]` text works.** Typst writes long text that
+  holds formatting or an apostrophe over several lines. The shell gate makes
+  several lock lines of it, which never match again, so such a paper fails
+  `make verify` even straight after `make accept`. The Rust gate keeps it as
+  one line. Until the script is fixed, shorten such a literal, or split it.
+- The control character U+0001 in a metric's description or unit is kept. The
+  shell version writes the text `u0001`.
+- When the store, the manifest or a report is damaged, the message is this
+  program's own, not one from `jq` or `sqlite3`.
+- If `typst` is missing, that is a finding in the report. The shell version
+  stops without one.
 
 ## Tests
 
@@ -191,5 +260,6 @@ Most of the remaining time is Typst and the gate, which later stages replace.
 make verify                                  # the comparison needs a built project
 cd rust
 cargo test --release -- --include-ignored
-cd .. && ENGINE=rust sh tests/test_e2e.sh
+GATE_CASE=lock cargo test --release --test gate -- --include-ignored   # some cases
+cd .. && ENGINE=rust GATE=rust sh tests/test_e2e.sh
 ```

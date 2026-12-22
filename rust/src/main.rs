@@ -5,8 +5,15 @@ mod trial;
 
 use std::process::ExitCode;
 
-const USAGE: &str = "\
-       prov-pdf put ...                       run one step by hand (see prov-pdf put -h)
+use prov_pdf::put::place;
+use prov_pdf::{gate, manifest, put, runner};
+
+const MORE: &str = "
+One part at a time, with the options of the script it replaces:
+
+       prov-pdf put ...                       bin/cas-put (see prov-pdf put -h)
+       prov-pdf manifest ...                  bin/emit-manifest
+       prov-pdf gate ...                      bin/verify-manuscript
        prov-pdf trial ...                     the trial's commands (see rust/TRIAL.md)
 ";
 
@@ -15,32 +22,44 @@ fn main() -> ExitCode {
         .skip(1)
         .map(|arg| arg.into_string())
         .collect();
-    let result = match args {
-        Err(arg) => Err(format!("an argument is not valid UTF-8: {}", arg.display())),
-        Ok(args) if args.first().is_some_and(|a| a == "put") => {
-            return ExitCode::from(prov_pdf::put::main(&args[1..]));
-        }
-        Ok(args)
-            if args
-                .first()
-                .is_some_and(|a| ["build", "verify", "list"].contains(&&**a)) =>
-        {
-            return ExitCode::from(prov_pdf::runner::main(&args[0], &args[1..]));
-        }
-        #[cfg(feature = "paper")]
-        Ok(args) if args.first().is_some_and(|a| a == "trial") => trial::run(args[1..].to_vec()),
-        Ok(args) => {
-            let help = args.first().is_some_and(|a| a == "-h" || a == "--help");
-            eprint!("{}\n{USAGE}", prov_pdf::runner::USAGE);
-            return ExitCode::from(if help { 0 } else { 2 });
+    let args = match args {
+        Ok(args) => args,
+        Err(arg) => {
+            eprintln!(
+                "prov-pdf: an argument is not valid UTF-8: {}",
+                arg.display()
+            );
+            return ExitCode::from(2);
         }
     };
-    match result {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => ExitCode::from(1),
-        Err(message) => {
-            eprintln!("prov-pdf: {message}");
-            ExitCode::from(2)
+    let (command, rest) = match args.split_first() {
+        Some((command, rest)) => (command.as_str(), rest),
+        None => ("", &args[..]),
+    };
+    let code = match command {
+        "put" => put::main(rest),
+        "gate" => gate::main(rest),
+        "manifest" => {
+            let (db, cas) = (place("PROV_DB", "provenance.db"), place("PROV_CAS", ".cas"));
+            manifest::main(rest, &db, &cas)
         }
-    }
+        "build" | "verify" | "accept" | "list" => runner::main(command, rest),
+        #[cfg(feature = "paper")]
+        "trial" => match trial::run(rest.to_vec()) {
+            Ok(good) => u8::from(!good),
+            Err(message) => {
+                eprintln!("prov-pdf: {message}");
+                2
+            }
+        },
+        "-h" | "--help" => {
+            print!("{}{MORE}", runner::USAGE);
+            0
+        }
+        _ => {
+            eprint!("{}{MORE}", runner::USAGE);
+            2
+        }
+    };
+    ExitCode::from(code)
 }

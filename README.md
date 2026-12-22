@@ -228,7 +228,8 @@ out = { path = "build/fig2.svg", key = "fig2", type = "image/svg+xml" }
 ```sh
 (cd rust && cargo build --release)
 rust/target/release/prov-pdf build      # as make
-rust/target/release/prov-pdf verify     # as make verify
+rust/target/release/prov-pdf verify     # as make verify; --both also runs the shell gate
+rust/target/release/prov-pdf accept     # as make accept
 ```
 
 Results are identical and share one store with `make`. Mistakes in the file are
@@ -756,6 +757,8 @@ What makes `make verify` fast:
 * **Rust engine (optional).** `make ENGINE=rust` runs the steps with the Rust
   version of `cas-put`, which takes about 4 ms per cached step instead of 45.
   It shares the store with the shell version, so switching rebuilds nothing.
+  `GATE=rust` does the same for the gate (20 ms instead of 218 ms), with an
+  identical report.
   Build it first with `cd rust && cargo build --release`; see
   [rust/PORT.md](rust/PORT.md).
 * **Parallel steps.** `make` runs independent steps at once, with `JOBS`

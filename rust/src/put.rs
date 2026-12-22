@@ -147,12 +147,14 @@ impl Request {
     }
 }
 
+/// A path from the environment, or its default when unset or empty.
+pub fn place(name: &str, default: &str) -> PathBuf {
+    let value = std::env::var_os(name).filter(|value| !value.is_empty());
+    value.map_or(PathBuf::from(default), PathBuf::from)
+}
+
 /// Run from the command line. Returns the exit code.
 pub fn main(args: &[String]) -> u8 {
-    let place = |name: &str, default: &str| {
-        let value = std::env::var_os(name).filter(|value| !value.is_empty());
-        value.map_or(PathBuf::from(default), PathBuf::from)
-    };
     let result = Request::parse(args).and_then(|request| {
         let (db, cas) = (place("PROV_DB", "provenance.db"), place("PROV_CAS", ".cas"));
         let mut store = Store::open_or_create(&db, &cas)?;

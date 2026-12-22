@@ -72,6 +72,7 @@ readable, it leaves out three details:
 | `bin/emit-manifest` | Writes the published keys, values and hashes to `build/provenance.json`. |
 | `manuscript/prov.typ` | Provides the citation helpers and the prose lint, and leaves a marker for each citation. |
 | `bin/verify-manuscript` | The gate: compares the document's markers with the store. |
+| `rust/src/manifest.rs`, `rust/src/gate/` | The same manifest and gate in Rust, used by `prov-pdf`; `make` uses them with `ENGINE=rust` and `GATE=rust`. |
 | `bin/verify-facts.jq` | Turns the evaluated document and the manifest into the values the gate needs. |
 | `bin/kat` | Runs the real pipeline on fixtures and compares it with answers worked out separately. |
 | `bin/fetch-references`, `bin/make-bibliography` | Snapshot DOI metadata (needs the network), then build the bibliography from it (offline). |
@@ -217,4 +218,6 @@ plan for addressing them.
   paper cites more than one dataset, declare them with `#allow-datasets(...)`.
 - **Add a check:** collect what it needs in the evaluation query, call
   `report` in `bin/verify-manuscript` with a new check id and a hint, and add
-  a case to `tests/test_e2e.sh` that makes it fail.
+  a case to `tests/test_e2e.sh` that makes it fail. Then do the same in
+  `rust/src/gate/`, with a case in `rust/tests/gate.rs`: that test fails while
+  only one of the two gates has the check.

@@ -85,6 +85,7 @@ impl Project {
             "PROV_FINDINGS",
             "PROV_LOCK",
             "ENGINE",
+            "GATE",
             "TOOLCHAIN",
             "FONT_DIR",
             "MAKEFLAGS",
@@ -401,12 +402,8 @@ fn skipped_scripts_notice_every_change() {
         &["contract", "kat"],
     );
     check(&comment("bin/check-data"), &["contract", "kat"]);
-    check(
-        &comment("bin/prov-lib.sh"),
-        &["contract", "manifest", "kat"],
-    );
+    check(&comment("bin/prov-lib.sh"), &["contract", "kat"]);
     // The manifest.
-    check(&comment("bin/emit-manifest"), &["manifest"]);
     let manifest = project.bytes(&["build/provenance.json"]);
     check(
         &|| project.append("build/provenance.json", " "),
@@ -650,6 +647,8 @@ fn wrong_commands() {
         (&["build", "build/none"], "nothing makes build/none"),
         (&["build", "--data", "none.csv"], "no such file: none.csv"),
         (&["verify", "build/fig1.svg"], "verify takes no PATH"),
+        (&["accept", "build/fig1.svg"], "accept takes no PATH"),
+        (&["build", "--both"], "--both is for verify"),
         (&["list", "all"], "list steps, published or metrics"),
         (&["bulid"], "usage: prov-pdf build"),
     ] {
@@ -661,4 +660,129 @@ fn wrong_commands() {
     let done = project.prov(&["build"]);
     assert_eq!(done.code, 2);
     done.says("run this from the project's root");
+}
+
+#[test]
+#[ignore = "needs the shell version's tools"]
+fn both_gates_and_a_disagreement() {
+    let project = Project::new("both");
+    project
+        .prov(&["verify", "--both"])
+        .good()
+        .says("verify: the shell gate agrees");
+    let report = project.bytes(&["build/verify.json"]);
+    assert!(project.bytes(&["build/verify.shell.json"]) == report);
+
+    // They also agree on a bad paper and on a failed build.
+    let paper = project.read("manuscript/paper.typ");
+    project.append("manuscript/paper.typ", "\nA typed 14.79.\n");
+    let done = project.prov(&["verify", "--both"]);
+    assert_eq!(done.code, 1);
+    done.says("verify: the shell gate agrees");
+    project.write(
+        "manuscript/paper.typ",
+        &(paper.clone() + "\n#metric(\"slope_alhpa\")\n"),
+    );
+    let done = project.prov(&["verify", "--both"]);
+    assert_eq!(done.code, 1);
+    done.says("verify: the shell gate agrees");
+    project.write("manuscript/paper.typ", &paper);
+
+    // A shell gate that finds nothing wrong, or something else, is noticed.
+    project.append("manuscript/paper.typ", "\nA typed 14.79.\n");
+    let gate = project.read("bin/verify-manuscript");
+    project.replace(
+        "bin/verify-manuscript",
+        "lint=${PROV_LINT:-error}",
+        "lint=off",
+    );
+    let done = project.prov(&["verify", "--both"]);
+    assert_eq!(done.code, 1);
+    done.says("the two gates disagree: the paper fails in Rust and passes in the shell version");
+    assert!(
+        project.findings().contains_key("gate null"),
+        "{:?}",
+        project.findings()
+    );
+    project.write("manuscript/paper.typ", &paper);
+    project.write(
+        "bin/verify-manuscript",
+        &gate.replacen("fails=0", "fails=1", 1),
+    );
+    let done = project.prov(&["verify", "--both"]);
+    assert_eq!(done.code, 1);
+    done.says("the paper passes in Rust and fails in the shell version");
+    assert!(!done.text.contains("verify: OK"), "{}", done.text);
+    // Without --both the shell gate has no say, and its old report goes.
+    project.prov(&["verify"]).good();
+    assert!(!project.0.join("build/verify.shell.json").exists());
+}
+
+#[test]
+#[ignore = "needs the shell version's tools"]
+fn accept_writes_the_lock_that_make_accept_writes() {
+    let project = Project::new("accept");
+    let lock = "manuscript/paper.lock";
+    let original = project.read(lock);
+    project.append("manuscript/paper.typ", "\nAt most #literal[7] units.\n");
+    project
+        .prov(&["verify"])
+        .says("results lock: added: literal 7: 1");
+    project
+        .prov(&["accept"])
+        .good()
+        .says("verify: accepted: added: literal 7: 1");
+    let ours = project.read(lock);
+    assert_ne!(ours, original);
+    project.prov(&["verify"]).good();
+    project.write(lock, &original);
+    project.call("make", &["accept"]).good();
+    assert_eq!(project.read(lock), ours);
+
+    // A paper with a problem changes nothing.
+    project.append("manuscript/paper.typ", "\nA typed 14.79 and #literal[8].\n");
+    assert_eq!(project.prov(&["accept"]).code, 1);
+    assert_eq!(project.read(lock), ours);
+}
+
+/// Once the scripts' own results are stored, a verify works without the tools
+/// that the shell versions of the manifest and the gate need.
+#[test]
+#[ignore = "needs the shell version's tools"]
+fn manifest_and_gate_need_no_jq_sqlite_or_hash_tool() {
+    let project = Project::new("tools");
+    project.prov(&["verify"]).good();
+    for tool in [
+        "jq",
+        "sqlite3",
+        "b3sum",
+        "sha256sum",
+        "shasum",
+        "openssl",
+        "awk",
+    ] {
+        // The runner still asks the pipeline's own tools for their versions.
+        let real = project
+            .call("sh", &["-c", &format!("command -v {tool}")])
+            .text;
+        let version = format!("[ \"$1\" != --version ] || exec {} \"$@\"", real.trim());
+        let trap = format!("#!/bin/sh\n{version}\necho \"$0 was used\" >&2\nexit 99\n");
+        project.write(&format!("traps/{tool}"), &trap);
+    }
+    project.call("chmod", &["-R", "+x", "traps"]).good();
+    std::fs::remove_file(project.0.join("build/provenance.json")).unwrap();
+    let path = std::env::var("PATH").unwrap();
+    let path = format!("{}:{path}", project.0.join("traps").display());
+    // The runner puts .toolchain first when there is one; copies have none.
+    let output = project
+        .command(PROGRAM, &["verify"])
+        .env("PATH", path)
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{text}");
+    assert!(
+        text.contains("emit-manifest: wrote") && !text.contains("was used"),
+        "{text}"
+    );
 }

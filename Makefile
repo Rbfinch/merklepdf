@@ -23,6 +23,7 @@
 # Options: CLAIM_MARKS=on (tick after each #claim in the PDF/HTML; default off)
 #          JOBS=N (parallel steps; default: the number of CPUs)
 #          ENGINE=rust (run steps with the Rust program in rust/; default sh)
+#          GATE=rust (check the paper with the Rust program; default sh)
 
 SHELL := /bin/sh
 .SUFFIXES:
@@ -74,13 +75,29 @@ PROV_RS ?= $(abspath rust/target/release/prov-pdf)
 export ENGINE PROV_RS
 ifeq ($(ENGINE),sh)
 CASPUT := bin/cas-put
+EMIT   := bin/emit-manifest
 else ifeq ($(ENGINE),rust)
 ifeq ($(wildcard $(PROV_RS)),)
 $(error ENGINE=rust needs $(PROV_RS): run 'cd rust && cargo build --release', or set PROV_RS)
 endif
 CASPUT := $(PROV_RS) put
+EMIT   := $(PROV_RS) manifest
 else
 $(error ENGINE must be sh or rust, not '$(ENGINE)')
+endif
+# The gate that decides whether the paper is verified: likewise sh or rust.
+# Both write the same report (rust/tests/gate.rs compares them).
+GATE ?= sh
+export GATE
+ifeq ($(GATE),sh)
+GATE_CMD := bin/verify-manuscript
+else ifeq ($(GATE),rust)
+ifeq ($(wildcard $(PROV_RS)),)
+$(error GATE=rust needs $(PROV_RS): run 'cd rust && cargo build --release', or set PROV_RS)
+endif
+GATE_CMD := $(PROV_RS) gate
+else
+$(error GATE must be sh or rust, not '$(GATE)')
 endif
 TOOLS  := bin/cas-put bin/prov-lib.sh
 
@@ -208,11 +225,11 @@ _opt := $(shell printf '%s\n' '$(OPT_SIG)' | cmp -s - build/.options || \
 PAPER_IN := $(addprefix -i ,$(PAPER_SRC) build/provenance.json $(PUBLISHED))
 
 build/provenance.json: $(PUBLISHED) build/.published bin/emit-manifest bin/prov-lib.sh | $(DB)
-	bin/emit-manifest -o $@ $(addprefix -M ,$(METRICS)) $(PUBLISHED)
+	$(EMIT) -o $@ $(addprefix -M ,$(METRICS)) $(PUBLISHED)
 
 # Re-emit the manifest from the current refs without rebuilding anything.
 manifest: | $(DB)
-	bin/emit-manifest -o build/provenance.json $(addprefix -M ,$(METRICS)) $(PUBLISHED)
+	$(EMIT) -o build/provenance.json $(addprefix -M ,$(METRICS)) $(PUBLISHED)
 
 # --- Manuscript --------------------------------------------------------------
 build/paper.pdf: $(PAPER_SRC) build/provenance.json build/.options $(PUBLISHED) $(TOOLS) | $(DB)
@@ -260,24 +277,24 @@ verify:
 	{ { PROV_JOBS=$$j $(MAKE) --no-print-directory all build/kat.json build/facts.json; echo $$? > build/.build-status; } 2>&1 | tee build/build.log; }
 	@facts=; [ ! -f build/facts.json.rc ] || facts=--facts=build/facts.json; \
 	if [ "$$(cat build/.build-status)" = 0 ]; then \
-	  echo "PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript --json=build/verify.json --findings=build/findings $$facts manuscript/paper.typ"; \
-	  PROV_LOCK='$(PROV_LOCK)' bin/verify-manuscript --json=build/verify.json --findings=build/findings $$facts manuscript/paper.typ; \
+	  echo "PROV_LOCK='$(PROV_LOCK)' $(GATE_CMD) --json=build/verify.json --findings=build/findings $$facts manuscript/paper.typ"; \
+	  PROV_LOCK='$(PROV_LOCK)' $(GATE_CMD) --json=build/verify.json --findings=build/findings $$facts manuscript/paper.typ; \
 	else \
 	  echo "verify: the build failed; writing its findings to build/verify.json" >&2; \
-	  bin/verify-manuscript --json=build/verify.json --findings=build/findings --build-log=build/build.log $$facts manuscript/paper.typ; \
+	  $(GATE_CMD) --json=build/verify.json --findings=build/findings --build-log=build/build.log $$facts manuscript/paper.typ; \
 	fi
 
 # The document evaluation for verify: always made afresh (FORCE), after the
 # manifest and every published output, alongside the PDF and HTML. It never
 # fails the build; verify reports what it found.
 build/facts.json: $(PAPER_SRC) build/provenance.json $(PUBLISHED) bin/verify-manuscript bin/verify-facts.jq FORCE
-	@bin/verify-manuscript --eval-only --facts=$@ manuscript/paper.typ
+	@$(GATE_CMD) --eval-only --facts=$@ manuscript/paper.typ
 
 .PHONY: FORCE
 FORCE:
 
 accept: all build/kat.json | $(DB)
-	PROV_LOCK=update bin/verify-manuscript --json=build/verify.json manuscript/paper.typ
+	PROV_LOCK=update $(GATE_CMD) --json=build/verify.json manuscript/paper.typ
 
 # --- File watching (entr) ------------------------------------------------------
 WATCH_DIRS := $(sort schema manuscript bin $(STEP_DIRS) $(wildcard kat))

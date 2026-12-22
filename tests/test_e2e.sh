@@ -81,6 +81,14 @@ case $ENGINE in
   rust) CASPUT="$PROV_RS put"; [ -x "$PROV_RS" ] || { echo "no Rust program at $PROV_RS" >&2; exit 1; } ;;
   *) echo "ENGINE must be sh or rust" >&2; exit 1 ;;
 esac
+# GATE=rust checks every paper with the Rust gate instead of the script.
+GATE=${GATE:-sh}
+export GATE
+case $GATE in
+  sh) GATE_CMD=bin/verify-manuscript ;;
+  rust) GATE_CMD="$PROV_RS gate"; [ -x "$PROV_RS" ] || { echo "no Rust program at $PROV_RS" >&2; exit 1; } ;;
+  *) echo "GATE must be sh or rust" >&2; exit 1 ;;
+esac
 
 pass=0 failn=0
 ok()   { pass=$((pass + 1)); printf '  ok   %s\n' "$*"; }
@@ -128,12 +136,12 @@ else diff "$work/.h1" "$work/.h2" > "$log" || true; bad "outputs differ between 
 run make -B build/fig1.svg DATA=tests/fixtures/alt_readings.csv
 run make manifest
 # make verify would rebuild and so repair this state: check it with the gate itself.
-expect_fail "mixed dataset roots fail verify" "distinct dataset roots" bin/verify-manuscript
+expect_fail "mixed dataset roots fail verify" "distinct dataset roots" $GATE_CMD
 expect_ok "restore consistent state" make -B all verify
 
 # 4. Stale citation: summary rebuilt from another dataset, manifest not re-emitted
 run make -B build/summary_stats.tsv DATA=tests/fixtures/alt_readings.csv
-expect_fail "stale citation fails verify" "stale citation" bin/verify-manuscript
+expect_fail "stale citation fails verify" "stale citation" $GATE_CMD
 expect_ok "restore consistent state" make -B all verify
 
 # 5. Corruption of a cited CAS object
@@ -282,9 +290,9 @@ for v in none ok narrow; do
     case $v in ok) printf '#allow-datasets("dataset", "alt")\n' ;; narrow) printf '#allow-datasets("dataset")\n' ;; esac
   } > "manuscript/two_$v.typ"
 done
-expect_fail "two datasets without #allow-datasets fail" "distinct dataset roots" bin/verify-manuscript manuscript/two_none.typ
-expect_ok "two declared datasets pass" bin/verify-manuscript manuscript/two_ok.typ
-expect_fail "an undeclared dataset fails" "does not list" bin/verify-manuscript manuscript/two_narrow.typ
+expect_fail "two datasets without #allow-datasets fail" "distinct dataset roots" $GATE_CMD manuscript/two_none.typ
+expect_ok "two declared datasets pass" $GATE_CMD manuscript/two_ok.typ
+expect_fail "an undeclared dataset fails" "does not list" $GATE_CMD manuscript/two_narrow.typ
 
 # 14. Number lint and claims (variants of the paper, checked with the gate)
 run make all
@@ -296,18 +304,18 @@ variant literal 'Whiskers extend #literal[1.5] IQR.'
 variant false '#claim("slope_alpha > slope_gamma")[alpha drifts fastest].'
 variant nometric '#claim("1 < 2")[a tautology].'
 variant notbool '#claim("slope_alpha + 1")[not a test].'
-expect_fail "a number typed in prose fails the lint" "bare number on page .*14.79" bin/verify-manuscript manuscript/v_prose.typ
-expect_fail "a decimal typed in an equation fails the lint" "bare number on page .*12.19" bin/verify-manuscript manuscript/v_mathdec.typ
-expect_ok "integers in equations pass the lint" bin/verify-manuscript manuscript/v_mathint.typ
-expect_ok "#literal[] exempts a deliberate constant" bin/verify-manuscript manuscript/v_literal.typ
-if PROV_LINT=warn run bin/verify-manuscript manuscript/v_prose.typ && grep -q "WARN: bare number" "$log"
+expect_fail "a number typed in prose fails the lint" "bare number on page .*14.79" $GATE_CMD manuscript/v_prose.typ
+expect_fail "a decimal typed in an equation fails the lint" "bare number on page .*12.19" $GATE_CMD manuscript/v_mathdec.typ
+expect_ok "integers in equations pass the lint" $GATE_CMD manuscript/v_mathint.typ
+expect_ok "#literal[] exempts a deliberate constant" $GATE_CMD manuscript/v_literal.typ
+if PROV_LINT=warn run $GATE_CMD manuscript/v_prose.typ && grep -q "WARN: bare number" "$log"
 then ok "PROV_LINT=warn reports without failing"; else bad "PROV_LINT=warn"; fi
-expect_ok "PROV_LINT=off skips the lint" env PROV_LINT=off bin/verify-manuscript manuscript/v_prose.typ
+expect_ok "PROV_LINT=off skips the lint" env PROV_LINT=off $GATE_CMD manuscript/v_prose.typ
 { printf '#import "prov.typ": metric\nSlope #metric("slope").\n'; } > manuscript/v_nolint.typ
-expect_fail "a document without the lint active fails" "lint is not active" bin/verify-manuscript manuscript/v_nolint.typ
-expect_fail "a false claim fails verify" "claim does not hold: slope_alpha > slope_gamma" bin/verify-manuscript manuscript/v_false.typ
-expect_fail "a claim naming no metric does not compile" "names no numeric metric" bin/verify-manuscript manuscript/v_nometric.typ
-expect_fail "a claim that is not a boolean does not compile" "not a boolean test" bin/verify-manuscript manuscript/v_notbool.typ
+expect_fail "a document without the lint active fails" "lint is not active" $GATE_CMD manuscript/v_nolint.typ
+expect_fail "a false claim fails verify" "claim does not hold: slope_alpha > slope_gamma" $GATE_CMD manuscript/v_false.typ
+expect_fail "a claim naming no metric does not compile" "names no numeric metric" $GATE_CMD manuscript/v_nometric.typ
+expect_fail "a claim that is not a boolean does not compile" "not a boolean test" $GATE_CMD manuscript/v_notbool.typ
 
 # 15. Claim markers as a compile option
 run make all
@@ -333,9 +341,9 @@ then ok "manifest carries units and descriptions"; else bad "manifest carries un
 variant unitok 'Mean #metric("mean", unit: "a.u.").'
 variant unitbad 'Mean #metric("mean", unit: "kg").'
 variant unitnone 'Days #metric("n_days", unit: auto).'
-expect_ok "a matching unit: passes" bin/verify-manuscript manuscript/v_unitok.typ
-expect_fail "a wrong unit: does not compile" "is in 'a.u.', not 'kg'" bin/verify-manuscript manuscript/v_unitbad.typ
-expect_fail "unit: auto on a metric without a unit does not compile" "has no unit" bin/verify-manuscript manuscript/v_unitnone.typ
+expect_ok "a matching unit: passes" $GATE_CMD manuscript/v_unitok.typ
+expect_fail "a wrong unit: does not compile" "is in 'a.u.', not 'kg'" $GATE_CMD manuscript/v_unitbad.typ
+expect_fail "unit: auto on a metric without a unit does not compile" "has no unit" $GATE_CMD manuscript/v_unitnone.typ
 if grep -q 'title="Mean of all readings' build/paper.html; then ok "HTML tooltips show descriptions"; else bad "HTML tooltips show descriptions"; fi
 if [ "$(jq -r '.artifacts.fig1.step + " " + (.artifacts.fig1.inputs | join(","))' build/provenance.json)" = "plot:fig1 build/fig1.tsv,plots/fig1.gp" ] &&
    grep -q 'title="made by step plot:fig1 from build/fig1.tsv, plots/fig1.gp' build/paper.html
@@ -347,7 +355,7 @@ run $CASPUT -r -o build/extra.tsv -k extra -m text/tab-separated-values extra_me
 run make manifest METRICS="build/summary_stats.tsv build/sensor_stats.tsv build/extra.tsv" \
   PUBLISHED="build/data.csv build/fig1.svg build/fig2.svg build/fig1.tsv build/summary_stats.tsv build/sensor_stats.tsv build/references.yml build/extra.tsv"
 variant undesc '#allow-datasets("dataset", "extra") Extra #metric("extra_n").'
-if run bin/verify-manuscript manuscript/v_undesc.typ && grep -q "without a description: extra_n" "$log"
+if run $GATE_CMD manuscript/v_undesc.typ && grep -q "without a description: extra_n" "$log"
 then ok "verify notes cited metrics without a description"; else bad "verify notes cited metrics without a description"; fi
 run sqlite3 provenance.db "ALTER TABLE metrics DROP COLUMN unit; ALTER TABLE metrics DROP COLUMN description;
   ALTER TABLE metrics DROP COLUMN limits;
@@ -368,19 +376,19 @@ then ok "Crossref journal articles keep their journal"; else bad "Crossref journ
 variant bib 'See @ada2021 and @fixdata.
 #import "prov.typ": verified-bibliography
 #verified-bibliography()'
-if run bin/verify-manuscript manuscript/v_bib.typ && grep -q "\([0-9]*\) reference(s) (\1 DOI-verified, 0 retracted)" "$log"
+if run $GATE_CMD manuscript/v_bib.typ && grep -q "\([0-9]*\) reference(s) (\1 DOI-verified, 0 retracted)" "$log"
 then ok "verified references pass and are counted"; else bad "verified references pass and are counted"; fi
 variant plainbib 'See @ada2021.
 #bibliography("/build/references.yml")'
-expect_fail "a plain #bibliography is rejected" "not placed with #verified-bibliography" bin/verify-manuscript manuscript/v_plainbib.typ
+expect_fail "a plain #bibliography is rejected" "not placed with #verified-bibliography" $GATE_CMD manuscript/v_plainbib.typ
 cp tests/fixtures/extra.yml manuscript/extra.yml
 variant extra 'See @ada2021 and @nodoi.
 #import "prov.typ": verified-bibliography
 #verified-bibliography(extra: "/manuscript/extra.yml")'
-if run bin/verify-manuscript manuscript/v_extra.typ && grep -q "1 cited reference(s) not verified by DOI: nodoi" "$log"
+if run $GATE_CMD manuscript/v_extra.typ && grep -q "1 cited reference(s) not verified by DOI: nodoi" "$log"
 then ok "unverified extra entries are counted"; else bad "unverified extra entries are counted"; fi
 expect_fail "PROV_UNVERIFIED_REFS=error fails on them" "not verified by DOI: nodoi" \
-  env PROV_UNVERIFIED_REFS=error bin/verify-manuscript manuscript/v_extra.typ
+  env PROV_UNVERIFIED_REFS=error $GATE_CMD manuscript/v_extra.typ
 sed 's/	Ångström	2021$/	Lovelace	2021/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
 expect_fail "a DOI whose first author differs fails the build" "lists 'Ångström' as first author" make all
 sed 's/	Lovelace	2021$/	Ångström	2020/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
@@ -403,13 +411,13 @@ variant retro 'See @retro2018, @ada2021 and @fixdata.
 #verified-bibliography()'
 expect_fail "citing a retracted work fails verify" \
   "reference retro2018 (10.5555/prov-pdf.test.3) has been retracted: retraction notice 10.5555/prov-pdf.notice.2 (2020-6-1)" \
-  bin/verify-manuscript manuscript/v_retro.typ
+  $GATE_CMD manuscript/v_retro.typ
 if grep -q "note: reference retro2018 .* has an update notice (correction): 10.5555/prov-pdf.notice.1" "$log"
 then ok "a correction notice is noted"; else bad "a correction notice is noted"; fi
-if run env PROV_RETRACTED=warn bin/verify-manuscript manuscript/v_retro.typ && grep -q "WARN: reference retro2018" "$log" &&
+if run env PROV_RETRACTED=warn $GATE_CMD manuscript/v_retro.typ && grep -q "WARN: reference retro2018" "$log" &&
    grep -q "1 retracted" "$log"
 then ok "PROV_RETRACTED=warn reports without failing"; else bad "PROV_RETRACTED=warn"; fi
-if run bin/verify-manuscript manuscript/v_bib.typ && grep -q "WARN: reference retro2018 is listed but never cited" "$log"
+if run $GATE_CMD manuscript/v_bib.typ && grep -q "WARN: reference retro2018 is listed but never cited" "$log"
 then ok "a listed but uncited reference warns"; else bad "a listed but uncited reference warns"; fi
 sed 's/	retracted test record$/	an unrelated title/' manuscript/references.tsv > refs.tmp && mv refs.tmp manuscript/references.tsv
 expect_fail "a title fragment the registry title lacks fails the build" \
@@ -439,20 +447,20 @@ expect_fail "a scrambled column fails the file check" "FAIL line: file fig1.tsv@
 cp .fig.orig queries/fig1_summary.sql
 expect_ok "fixed again" make kat
 jq '.covered -= ["mean"]' build/kat.json > kat-gap.json
-if KAT_REPORT=kat-gap.json run bin/verify-manuscript && grep -q "not checked by a known-answer test: mean" "$log"
+if KAT_REPORT=kat-gap.json run $GATE_CMD && grep -q "not checked by a known-answer test: mean" "$log"
 then ok "verify notes a cited metric without a known-answer test"; else bad "verify notes uncovered metrics"; fi
 expect_fail "PROV_KAT=error fails on it" "not checked by a known-answer test: mean" \
-  env KAT_REPORT=kat-gap.json PROV_KAT=error bin/verify-manuscript
+  env KAT_REPORT=kat-gap.json PROV_KAT=error $GATE_CMD
 jq '.failures = 1' build/kat.json > kat-failed.json
 expect_fail "verify fails on a report with failed checks" "known-answer check(s) failed" \
-  env KAT_REPORT=kat-failed.json bin/verify-manuscript
+  env KAT_REPORT=kat-failed.json $GATE_CMD
 
 # 19. Results lock
 if run make all verify && grep -q "results match manuscript/paper.lock" "$log"
 then ok "make verify matches the results lock"; else bad "make verify matches the results lock"; fi
 mv manuscript/paper.lock .lock.saved
 expect_fail "make verify requires a results lock" "no results lock at manuscript/paper.lock" make verify
-if run bin/verify-manuscript && grep -q "note: no results lock" "$log"
+if run $GATE_CMD && grep -q "note: no results lock" "$log"
 then ok "verify-manuscript alone only notes a missing lock"; else bad "missing lock note"; fi
 mv .lock.saved manuscript/paper.lock
 sed "s|SELECT 'mean',       printf('%.2f', mx)|SELECT 'mean',       printf('%.3f', mx)|" .sql.orig > queries/summary_stats.sql
@@ -467,7 +475,7 @@ cp .sql.orig queries/summary_stats.sql
 run make all
 run make accept
 expect_fail "accept refuses a paper that fails verify" "not updated: fix the problems above first" \
-  env PROV_LOCK=update bin/verify-manuscript manuscript/v_false.typ
+  env PROV_LOCK=update $GATE_CMD manuscript/v_false.typ
 if [ ! -f manuscript/v_false.lock ]; then ok "and writes no lock"; else bad "and writes no lock"; fi
 
 # 20. Wider prose lint
@@ -477,26 +485,26 @@ variant claimed '#claim("slope_alpha > slope_beta")[Alpha drifts faster than bet
 variant litword 'The #literal[twelve] apostles. One sensor is enough.'
 variant words 'We used #metric("n_sensors", words: true) sensors. #metric("n_sensors", words: "cap") sensors drift.'
 variant wordsbad 'Mean #metric("mean", words: true).'
-expect_fail "a number word fails the lint" "number word on page .*: twelve" bin/verify-manuscript manuscript/v_numword.typ
+expect_fail "a number word fails the lint" "number word on page .*: twelve" $GATE_CMD manuscript/v_numword.typ
 expect_fail "a comparison outside a claim fails the lint" "comparison not backed by a claim on page .*: faster" \
-  bin/verify-manuscript manuscript/v_compare.typ
-expect_ok "a comparison inside a claim passes" bin/verify-manuscript manuscript/v_claimed.typ
-expect_ok "#literal[] exempts a number word; 'one' is not flagged" bin/verify-manuscript manuscript/v_litword.typ
-if run bin/verify-manuscript manuscript/v_words.typ &&
+  $GATE_CMD manuscript/v_compare.typ
+expect_ok "a comparison inside a claim passes" $GATE_CMD manuscript/v_claimed.typ
+expect_ok "#literal[] exempts a number word; 'one' is not flagged" $GATE_CMD manuscript/v_litword.typ
+if run $GATE_CMD manuscript/v_words.typ &&
    typst compile --root . --features html --format html manuscript/v_words.typ v_words.html 2>/dev/null &&
    grep -q '>three</span> sensors' v_words.html && grep -q '>Three</span> sensors drift' v_words.html
 then ok "#metric(words:) writes an integer as a word"; else bad "#metric(words:) writes an integer as a word"; fi
-expect_fail "words: on a decimal does not compile" "cannot be written as a word" bin/verify-manuscript manuscript/v_wordsbad.typ
+expect_fail "words: on a decimal does not compile" "cannot be written as a word" $GATE_CMD manuscript/v_wordsbad.typ
 
 # 21. verify --json
-if bin/verify-manuscript --json manuscript/paper.typ > ok.json 2> "$log" &&
+if $GATE_CMD --json manuscript/paper.typ > ok.json 2> "$log" &&
    jq -e '.ok and .summary.citations > 0 and all(.findings[]; .severity != "error") and .summary.lint.number_words == 0' ok.json >/dev/null &&
    grep -q "verify: OK" "$log"
 then ok "--json reports success on stdout, the summary line on stderr"; else bad "--json success report"; fi
 if run make verify && jq -e '.ok and .summary.lock.status == "match"' build/verify.json >/dev/null
 then ok "make verify writes build/verify.json"; else bad "make verify writes build/verify.json"; fi
 jcheck() {  # DESCRIPTION DOC JQ-TEST: verify --json DOC fails and the report passes JQ-TEST
-  if ! bin/verify-manuscript --json "$2" > f.json 2> "$log" && jq -e "$3" f.json >/dev/null
+  if ! $GATE_CMD --json "$2" > f.json 2> "$log" && jq -e "$3" f.json >/dev/null
   then ok "$1"; else jq . f.json > "$log" 2>&1 || true; bad "$1"; fi
 }
 jcheck "--json: a bare number with its page" manuscript/v_prose.typ \
@@ -506,7 +514,7 @@ jcheck "--json: a false claim with expected and actual" manuscript/v_false.typ \
 jcheck "--json: a compile error at its call site" manuscript/v_unitbad.typ \
   'any(.findings[]; .check == "compile" and (.key | test("^manuscript/v_unitbad.typ:[0-9]+:[0-9]+$")) and (.message | test("not .kg.")))'
 sed 's/^metric	mean	14.79 a.u.$/metric	mean	14.80 a.u./' manuscript/paper.lock > alt.lock
-if ! PROV_LOCK_FILE=alt.lock bin/verify-manuscript --json manuscript/paper.typ > f.json 2>/dev/null &&
+if ! PROV_LOCK_FILE=alt.lock $GATE_CMD --json manuscript/paper.typ > f.json 2>/dev/null &&
    jq -e 'any(.findings[]; .check == "lock" and .key == "metric mean" and .expected == "14.80 a.u." and .actual == "14.79 a.u.")' f.json >/dev/null
 then ok "--json: a lock change with old and new values"; else bad "--json: a lock change"; fi
 
@@ -518,16 +526,16 @@ variant nofile 'Data from #source("queries/nope.sql").'
 variant notup 'Data from #source("tests/fixtures/alt_readings.csv").'
 variant methok 'See #source("queries/sensor_stats.sql") and #computed-by(("mean", "fig1_data"), "build/data.csv").'
 expect_fail "a file path in the prose fails the lint" "file path not checked on page .*: queries/sensor_stats.sql" \
-  bin/verify-manuscript manuscript/v_path.typ
+  $GATE_CMD manuscript/v_path.typ
 if grep -q "file path not checked on page .*: fig2.gp" "$log"; then ok "... in plain text too"; else bad "plain-text path lint"; fi
 expect_fail "#computed-by with a file the step did not use does not compile" \
   "'slope' was not computed by queries/sensor_stats.sql: its step query:summary_stats used build/data.csv, queries/summary_stats.sql" \
-  bin/verify-manuscript manuscript/v_wrongby.typ
-expect_fail "#source of a missing file does not compile" "file not found" bin/verify-manuscript manuscript/v_nofile.typ
+  $GATE_CMD manuscript/v_wrongby.typ
+expect_fail "#source of a missing file does not compile" "file not found" $GATE_CMD manuscript/v_nofile.typ
 # Section 13 built byte-identical outputs from this file; only the current build counts.
 expect_fail "#source of a file outside the current build fails" "alt_readings.csv (#[0-9a-f]*) is not upstream" \
-  bin/verify-manuscript manuscript/v_notup.typ
-expect_ok "#source and #computed-by (several keys) pass when true" bin/verify-manuscript manuscript/v_methok.typ
+  $GATE_CMD manuscript/v_notup.typ
+expect_ok "#source and #computed-by (several keys) pass when true" $GATE_CMD manuscript/v_methok.typ
 cp plots/fig2.gp fig2.gp.orig
 echo '# edited after the build' >> plots/fig2.gp
 jcheck "an edited script is a stale Methods statement" manuscript/paper.typ \
@@ -535,7 +543,7 @@ jcheck "an edited script is a stale Methods statement" manuscript/paper.typ \
 if jq -e 'any(.findings[]; .check == "lock" and .key == "source plots/fig2.gp")' f.json >/dev/null
 then ok "... and the results lock shows the file changed"; else bad "lock records Methods files"; fi
 cp fig2.gp.orig plots/fig2.gp
-if run bin/verify-manuscript --json=m.json manuscript/paper.typ &&
+if run $GATE_CMD --json=m.json manuscript/paper.typ &&
    jq -e '.summary.methods.computed_by > 0 and .summary.methods.sources > 0 and .summary.lint.file_paths == 0' m.json >/dev/null &&
    grep -q "^source	queries/summary_stats.sql	sha256:" manuscript/paper.lock
 then ok "the paper's Methods statements verify and are locked"; else bad "paper Methods statements"; fi
@@ -586,18 +594,18 @@ variant horphan '#verified-fig("fig1", [Again.], alt: "Daily means.") <fig:again
 variant hnoalt 'See @fig:again. #verified-fig("fig1", [Again.]) <fig:again>'
 variant hok 'See @fig:again. #verified-fig("fig1", [Again.], alt: "Daily means.") <fig:again>'
 expect_fail "a Typst warning fails verify" "Typst warning at manuscript/v_hwarn.typ:[0-9]*:[0-9]*: unknown font family: nosuchfont" \
-  bin/verify-manuscript manuscript/v_hwarn.typ
+  $GATE_CMD manuscript/v_hwarn.typ
 expect_fail "an unlabelled figure fails" "image figure 3 on page [0-9]* has no label and is never referenced" \
-  bin/verify-manuscript manuscript/v_hunref.typ
+  $GATE_CMD manuscript/v_hunref.typ
 expect_fail "a labelled figure the text never references fails" "image figure 3 <fig:again> on page [0-9]* is never referenced" \
-  bin/verify-manuscript manuscript/v_horphan.typ
+  $GATE_CMD manuscript/v_horphan.typ
 expect_fail "an image without alt text fails" "image 'fig1' on page [0-9]* has no alt text" \
-  bin/verify-manuscript manuscript/v_hnoalt.typ
-expect_ok "a referenced figure with alt text passes" bin/verify-manuscript manuscript/v_hok.typ
-if run env PROV_HYGIENE=warn bin/verify-manuscript manuscript/v_hnoalt.typ && grep -q "WARN: image 'fig1'" "$log"
+  $GATE_CMD manuscript/v_hnoalt.typ
+expect_ok "a referenced figure with alt text passes" $GATE_CMD manuscript/v_hok.typ
+if run env PROV_HYGIENE=warn $GATE_CMD manuscript/v_hnoalt.typ && grep -q "WARN: image 'fig1'" "$log"
 then ok "PROV_HYGIENE=warn reports without failing"; else bad "PROV_HYGIENE=warn"; fi
 expect_fail "a PDF with a font that is not embedded fails" "1 font(s) not embedded: Helvetica" \
-  env PROV_PDF=tests/fixtures/unembedded.pdf bin/verify-manuscript manuscript/paper.typ
+  env PROV_PDF=tests/fixtures/unembedded.pdf $GATE_CMD manuscript/paper.typ
 if run make verify && jq -e '.summary.hygiene | .typst_warnings == 0 and .unreferenced_figures == 0 and .images_without_alt == 0 and .pdf_fonts > 0 and .unembedded_fonts == 0' build/verify.json >/dev/null
 then ok "the paper is clean: no warnings, every figure referenced and described, fonts embedded"; else bad "paper hygiene"; fi
 
@@ -609,7 +617,7 @@ complete='all(.findings[]; (.severity | IN("error", "warning", "note")) and (.ch
 variant many 'The mean was 14.79 over twelve days, faster than `queries/x.sql`.
 #claim("slope_alpha > slope_gamma")[alpha drifts fastest].
 #verified-fig("fig1", [Again.])'
-bin/verify-manuscript --json manuscript/v_many.typ > f.json 2>/dev/null || true
+$GATE_CMD --json manuscript/v_many.typ > f.json 2>/dev/null || true
 if jq -e "(.ok | not) and $complete and (.findings | length) >= 6" f.json >/dev/null &&
    jq -e 'all(.findings[] | select(.check | test("^(lint-|claim|figure-)")); (.page | type) == "number")' f.json >/dev/null &&
    jq -e 'any(.findings[]; .check == "claim" and .expected == "holds" and (.page | type) == "number")' f.json >/dev/null &&
@@ -681,16 +689,16 @@ then ok "p_hash_files gives each file's digest, in order, from one run"; else ba
 if PROV_HOME=$PWD sh -c '. bin/prov-lib.sh; p_algo; p_hash_files bin/kat no-such-file' > "$log" 2>&1
 then bad "p_hash_files accepted a missing file"; else ok "p_hash_files fails on a missing file"; fi
 
-run bin/verify-manuscript --eval-only --facts=build/f1.json manuscript/paper.typ
+run $GATE_CMD --eval-only --facts=build/f1.json manuscript/paper.typ
 if [ -f build/f1.json ] && [ -f build/f1.json.err ] && [ "$(cat build/f1.json.rc)" = 0 ] &&
-   run bin/verify-manuscript --json=build/plain.json manuscript/paper.typ &&
-   run bin/verify-manuscript --json=build/reuse.json --facts=build/f1.json manuscript/paper.typ &&
+   run $GATE_CMD --json=build/plain.json manuscript/paper.typ &&
+   run $GATE_CMD --json=build/reuse.json --facts=build/f1.json manuscript/paper.typ &&
    cmp -s build/plain.json build/reuse.json
 then ok "--facts reuses an evaluation from --eval-only and reports the same"; else bad "--eval-only / --facts"; fi
 variant ffail '#metric("slope_alfa")'
-run bin/verify-manuscript --eval-only --facts=build/f2.json manuscript/v_ffail.typ
+run $GATE_CMD --eval-only --facts=build/f2.json manuscript/v_ffail.typ
 if [ "$(cat build/f2.json.rc)" != 0 ] &&
-   ! run bin/verify-manuscript --json=build/f2r.json --facts=build/f2.json manuscript/v_ffail.typ &&
+   ! run $GATE_CMD --json=build/f2r.json --facts=build/f2.json manuscript/v_ffail.typ &&
    jq -e 'any(.findings[]; .check == "compile" and .actual == "slope_alfa")' build/f2r.json >/dev/null
 then ok "--eval-only records a failed evaluation; --facts reports it as a compile finding"; else bad "failed evaluation via --facts"; fi
 if run make verify && grep -q -- '--facts=build/facts.json' "$log" && [ -f build/facts.json ]

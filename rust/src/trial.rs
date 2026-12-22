@@ -3,13 +3,14 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use prov_pdf::gate::{self, Facts, Settings};
 use prov_pdf::world::{Options, ProjectWorld};
-use prov_pdf::{compile, facts, sentences, verify};
+use prov_pdf::{compile, facts, json, sentences};
 
 const USAGE: &str = "usage: prov-pdf trial [--root DIR] [--doc FILE] [--claim-marks] COMMAND
   compile OUTDIR   write the PDF and HTML to OUTDIR
   facts            print what the checks need from the document (JSON)
-  verify           check the document (a subset of the gate) and print JSON
+  verify           lay the document out here, run the gate and print its JSON report
   sentences        list each sentence and what it is anchored to (JSON)
   bench RUNS       time repeated edits in one process";
 
@@ -28,9 +29,12 @@ pub fn run(args: Vec<String>) -> Result<bool, String> {
             _ => words.push(arg),
         }
     }
+    // The gate's files are relative to the project's folder.
+    std::env::set_current_dir(&root).map_err(|e| format!("{}: {e}", root.display()))?;
+    let root = PathBuf::from(".");
     let options = Options {
         font_dir: prov_pdf::project::font_dir(&root),
-        root: root.clone(),
+        root,
         document: document.clone(),
         claim_marks,
     };
@@ -61,9 +65,11 @@ pub fn run(args: Vec<String>) -> Result<bool, String> {
             Ok(true)
         }
         ["verify"] => {
-            let (report, _) = verify::run(&world, &root, &document);
-            show(serde_json::to_string_pretty(&report))?;
-            Ok(report.ok)
+            let settings = Settings::from_environment(&document)?;
+            let facts = Facts::Given(facts::evaluate(&world).0);
+            let verdict = gate::run(&settings, facts, &mut std::io::stderr());
+            print!("{}", json::pretty(&verdict.report));
+            Ok(verdict.ok)
         }
         ["sentences"] => {
             let source = world.document()?;
@@ -71,7 +77,7 @@ pub fn run(args: Vec<String>) -> Result<bool, String> {
             Ok(true)
         }
         ["bench", runs] => {
-            bench(world, &root, &document, runs.parse().map_err(|_| USAGE)?)?;
+            bench(world, &document, runs.parse().map_err(|_| USAGE)?)?;
             Ok(true)
         }
         _ => Err(USAGE.into()),
@@ -80,12 +86,8 @@ pub fn run(args: Vec<String>) -> Result<bool, String> {
 
 /// Edit the first paragraph in memory, differently each time, and time the
 /// response. The files on disk are not touched.
-fn bench(
-    mut world: ProjectWorld,
-    root: &std::path::Path,
-    document: &str,
-    runs: usize,
-) -> Result<(), String> {
+fn bench(mut world: ProjectWorld, document: &str, runs: usize) -> Result<(), String> {
+    let settings = Settings::from_environment(document)?;
     let source = world.document()?;
     let text = source.text().to_string();
     let heading = text.find("\n= ").ok_or("the document has no heading")?;
@@ -104,9 +106,10 @@ fn bench(
             .collect();
         world.set_draft(format!("{}Edit{word} {}", &text[..at], &text[at..]));
         let start = Instant::now();
-        let (report, paper) = verify::run(&world, root, document);
+        let (evaluation, paper) = facts::evaluate(&world);
+        let verdict = gate::run(&settings, Facts::Given(evaluation), &mut std::io::sink());
         let checked = start.elapsed();
-        if !report.ok {
+        if !verdict.ok {
             return Err("the document has errors; run verify".into());
         }
         let paper = paper.ok_or("the document did not compile")?;

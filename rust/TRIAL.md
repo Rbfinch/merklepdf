@@ -2,7 +2,7 @@
 
 The trial asked whether Provenance can be ported to Rust with Typst linked as
 a library. The trial's code reads an existing project and never writes to its
-store. The shell version is still the real gate.
+store.
 
 The port has since started: see [PORT.md](PORT.md). The results below are
 those of the trial.
@@ -57,9 +57,9 @@ an unknown artifact, mixed datasets, a dataset outside the allowed list, an
 unknown allowed dataset, an unverified figure and a Typst warning. The clean
 paper was also compared on its bytes and facts.
 
-The trial covers the citation, figure, claim and Typst warning checks only.
-Its report uses its own schema name and lists the checks it ran, so it cannot
-be mistaken for the full gate.
+The trial covered the citation, figure, claim and Typst warning checks only.
+Stage 3a of the port replaced them with the full gate, so `trial verify` now
+runs every check. The times above are for the trial's own checks.
 
 ### Sentences
 
