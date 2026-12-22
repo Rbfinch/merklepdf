@@ -14,16 +14,46 @@ daemons.
 [DESIGN.md](DESIGN.md) explains how it works, with a diagram.
 [ROADMAP.md](ROADMAP.md) lists the current limitations and what is planned.
 
-## Quick start
+## Install
 
-Install the [requirements](#requirements), then build the program once and make
-the sample paper:
+Programs for Linux (Intel and ARM, any distribution) and for macOS on Apple
+Silicon are on the
+[releases page](https://github.com/Rbfinch/merklepdf/releases). For example:
 
 ```sh
-(cd rust && cargo build --release)            # once, and after an update
-export PATH="$PWD/rust/target/release:$PATH"  # so that mpdf is found
-mpdf verify                               # build/paper.pdf, build/paper.html
+v=0.1.0 target=x86_64-unknown-linux-musl   # or aarch64-unknown-linux-musl, aarch64-apple-darwin
+url=https://github.com/Rbfinch/merklepdf/releases/download/v$v
+curl -fLO "$url/merklepdf-$v-$target.tar.gz" -fLO "$url/SHA256SUMS"
+sha256sum -c --ignore-missing SHA256SUMS   # on macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
+tar -xzf "merklepdf-$v-$target.tar.gz"
+sudo install -m 755 "merklepdf-$v-$target/mpdf" /usr/local/bin/mpdf
+mpdf --version
 ```
+
+- **On macOS**, a program that a browser downloaded is blocked, because it is not
+  signed. The commands above avoid that. Otherwise, once you have checked the
+  checksum, run `xattr -d com.apple.quarantine mpdf`.
+- **Where a file was built:** `gh attestation verify FILE --repo Rbfinch/merklepdf`
+  checks that GitHub built it from this repository.
+- **Also needed:** `typst`, and what your steps use. See the
+  [requirements](#requirements).
+- To build the program yourself, see [below](#build-from-source).
+
+## Start a paper
+
+```sh
+mpdf init my-paper
+cd my-paper
+mpdf accept     # build it, check it, and record its results as accepted
+mpdf watch      # write: a draft at http://127.0.0.1:3000, checked after every save
+mpdf verify     # build the paper and check it: build/paper.pdf, build/paper.html
+```
+
+`init` writes a small paper that passes every check: a dataset with its contract,
+a table of values, a figure, a claim and a known-answer test. Replace them with
+your own. It needs `gnuplot` and the DejaVu fonts, and never overwrites a file.
+
+## Commands
 
 | Command | With make | What it does |
 |---|---|---|
@@ -44,11 +74,26 @@ mpdf verify                               # build/paper.pdf, build/paper.html
 The `Makefile` only gives these commands short names, and finds the program
 without `PATH`. You can do without it. `mpdf --help` lists every option.
 
+## Build from source
+
+This also makes the larger sample paper of this repository, which the rest of
+this document describes. It needs Rust 1.92 or newer (<https://rustup.rs>) and a C
+compiler.
+
+```sh
+git clone https://github.com/Rbfinch/merklepdf && cd merklepdf
+(cd rust && cargo build --release)            # once, and after an update
+export PATH="$PWD/rust/target/release:$PATH"  # so that mpdf is found
+mpdf verify                                   # build/paper.pdf, build/paper.html
+```
+
+The first build takes 5 to 6 minutes. With `--no-default-features` it takes about
+one, and lacks only `watch`.
+
 ## Requirements
 
 | Tool | Tested | Install |
 |---|---|---|
-| Rust ≥ 1.92 and a C compiler (to build `mpdf`) | 1.97 | <https://rustup.rs> |
 | typst | 0.15.1 | <https://github.com/typst/typst/releases> |
 | DejaVu Sans fonts | | `fonts-dejavu-core` / `font-dejavu` |
 | pdffonts (optional, font check) | 24.02 | `apt/apk install poppler-utils` |
@@ -59,12 +104,8 @@ without `PATH`. You can do without it. `mpdf --help` lists every option.
 | b3sum (only for `bin/audit`) | 1.2.0 | `apt/apk install b3sum` |
 | GNU make (optional) | 4.3 | `apt/apk install make` |
 
-The first build of the program takes 5 to 6 minutes. With
-`--no-default-features` it takes about one, and lacks only `watch`.
-
-**Only Linux is tested.** `bin/toolchain` has commands for macOS, but nobody has
-tried the whole program there. The end-to-end tests also need `jq`. They pass
-with dash as `/bin/sh` and with BusyBox userland tools.
+Every change is tested on Linux (Intel and ARM) and macOS (Apple Silicon). The
+end-to-end tests pass with dash as `/bin/sh` and with BusyBox userland tools; they also need `jq`.
 
 ### Pinned toolchain (byte-identical output across machines)
 
@@ -96,7 +137,7 @@ bin/toolchain check                                    # compare what a build wi
 |---|---|---|---|---|
 | `debian` (also Ubuntu) | `apt-get` | static musl binary | source build | upstream TTFs |
 | `alpine` | `apk` | static musl binary | source build | upstream TTFs |
-| `macos` (untested; needs Homebrew + Xcode CLT) | `brew` | Apple Darwin binary | source build | upstream TTFs |
+| `macos` (needs Homebrew + Xcode CLT) | `brew` | Apple Darwin binary | source build | upstream TTFs |
 
 The script checks every download against `toolchain.lock`, needs no root
 except for the package-manager step (`--no-packages` skips that step), and
@@ -827,3 +868,8 @@ contribute is under both.
 The files that `mpdf init` writes are under
 [MIT-0](rust/template/LICENSE): use them in your own work without a notice. Your
 paper, data and scripts are yours.
+
+`THIRD-PARTY.html` in each release has the licences of the packages and fonts
+inside the program. One of these fonts, `NewCM10-Regular`, is under the GPL with
+an exception that lets unchanged copies be part of a program like this one, and of
+any document.

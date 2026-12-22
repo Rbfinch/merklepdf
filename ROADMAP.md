@@ -81,12 +81,11 @@ The last column shows the roadmap phase that addresses each one.
 
 | Limitation | Consequence | Phase |
 |---|---|---|
-| There is no continuous integration | The test suites run only when someone remembers | 0 |
 | There is no agent guide | Each agent must work out the rules from the README | 0 |
-| There is no licence | Others cannot safely reuse the project | 0 |
 | `mpdf.toml` describes one paper | One repository holds one paper | 7 |
-| `mpdf` must be compiled, which takes some minutes | It is harder to try than a download would be | 0 |
-| Only Linux is tested | It may fail on macOS or Windows | 0 |
+| Builds need the `typst` program next to `mpdf` | One more thing to install, although `mpdf` contains Typst for drafts | Not planned yet |
+| Windows and Intel Macs are not tested | `mpdf` may fail there, and there is no download | Not planned yet |
+| The macOS program is not signed | macOS blocks it when a browser downloaded it | Not planned yet |
 | The store is never cleaned up | `.cas/` only grows | 7 |
 | HTML export is still experimental in Typst | HTML output may change with a Typst upgrade | Outside our control |
 
@@ -112,15 +111,15 @@ limited**, because they serve the objective directly. Phase 4 needs only phase
 
 ### Phase 0: Foundations
 
+Done in version 0.1.0: the licence, tests of every pull request on Linux and macOS,
+programs to download, and `mpdf init`.
+
 **Goal:** make it safe to change merklepdf, and easy for agents to use it.
 
 | Item | Priority | Size |
 |---|---|---|
-| Run the standard and BusyBox test suites on every push | P1 | S |
 | `AGENTS.md`: the rules, the `verify --json` loop, and what agents must not do | P1 | S |
 | Give the gate's evaluation the same fonts and options as the compile | P1 | S |
-| Choose and add a licence (the owner's decision) | P1 | S |
-| Programs to download for each platform, tested there | P1 | M |
 
 **Done when:** a change that breaks a test is blocked before merging, and an
 agent given only `AGENTS.md` can add a metric and reach a passing gate.
@@ -330,8 +329,7 @@ should always be reported together with author effort.
 
 These need a decision from the project's owner:
 
-1. Which licence should the project use?
-2. Which sections should be strict by default? Abstract, Methods and Results
+1. Which sections should be strict by default? Abstract, Methods and Results
    are the likely choice, with Introduction and Discussion optional.
-3. Must every co-author sign, or only the corresponding author?
-4. Above what size should a dataset be stored by reference?
+2. Must every co-author sign, or only the corresponding author?
+3. Above what size should a dataset be stored by reference?

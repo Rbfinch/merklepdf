@@ -62,6 +62,22 @@ The store stays as it is. A converted step whose words, inputs and settings are
 the same as before is reported as cached, and does not run again. The exceptions
 are the bibliography and the two papers, which run once more.
 
+## Making a release
+
+1. Set the version in `rust/Cargo.toml`, run `cargo build` so that `Cargo.lock`
+   follows, and add a section to `CHANGELOG.md`. Merge that.
+2. On GitHub, open Actions, Release, Run workflow, and enter the version. The
+   workflow builds the three programs, tests each with `init`, `verify` and the
+   end-to-end tests, and makes a draft release.
+3. Read the draft, try a program from it, and publish it. This makes the tag.
+
+`rust/third-party.sh` writes `THIRD-PARTY.html`, and stops when a new package has a
+licence that `rust/about.toml` does not list.
+
+The Linux programs are static, so they run on any distribution:
+`cargo build --release --target x86_64-unknown-linux-musl`, with `musl-tools`
+installed.
+
 ## Renaming an older project
 
 Before version 0.1.0 the program was called `prov-pdf` and the project
@@ -173,7 +189,7 @@ commands are those of the time. So are the names: `prov-pdf` is now `mpdf`,
 | 4. Preview and checking in one open process | Done |
 | 5. A small, independent shell verifier | Done |
 | 6. Retire the scripts | Done |
-| 7. Documents, licence and release | Not started |
+| 7. Name, licence, downloads and first release | Done |
 
 ### Stage 1: the store and `cas-put`
 
@@ -610,3 +626,9 @@ check that shares no code with it.
   `kat/oracle.awk` are independent, but they do not repeat the checks of the
   prose.
 - Only Linux is tested.
+
+### Stage 7: licence, downloads and first release
+
+The project got its present name, a licence, `init`, tests of every pull request
+and programs to download. The port ends here. Later changes are in
+[CHANGELOG.md](../CHANGELOG.md), and plans in [ROADMAP.md](../ROADMAP.md).

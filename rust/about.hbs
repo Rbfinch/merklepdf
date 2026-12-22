@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Software and fonts inside mpdf</title>
+<style>
+body { max-width: 50rem; margin: 2rem auto; padding: 0 1rem; font-family: sans-serif; line-height: 1.5; }
+pre { white-space: pre-wrap; font-size: 0.8rem; background: #f4f4f4; padding: 1rem; }
+</style>
+</head>
+<body>
+<h1>Software and fonts inside mpdf</h1>
+<p>The program contains the packages below. Their source is at the links. The notices for
+the fonts and data that come with Typst are at the end.</p>
+<h2>Licences</h2>
+<ul>
+{{#each overview}}
+<li><a href="#{{id}}">{{name}}</a> ({{count}})</li>
+{{/each}}
+<li><a href="#libraries">Rust standard library, musl and SQLite</a></li>
+<li><a href="#fonts">Fonts and data that come with Typst</a></li>
+</ul>
+{{#each licenses}}
+<h2 id="{{id}}">{{name}}</h2>
+<ul>
+{{#each used_by}}
+<li><a href="{{#if crate.repository}}{{crate.repository}}{{else}}https://crates.io/crates/{{crate.name}}{{/if}}">{{crate.name}} {{crate.version}}</a></li>
+{{/each}}
+</ul>
+<pre>{{text}}</pre>
+{{/each}}

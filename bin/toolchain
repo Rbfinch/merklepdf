@@ -15,8 +15,8 @@
 # no root. mpdf uses .toolchain/bin and .toolchain/fonts automatically
 # when present. Only the system packages (sqlite3, make and a C compiler for
 # gnuplot and mpdf, ...) go through the package manager. Their versions do not change the output
-# bytes, so they are not pinned. Rust is installed separately, from
-# https://rustup.rs. The macOS commands have not been tried.
+# bytes, so they are not pinned. Rust, which only building mpdf needs, is
+# installed separately, from https://rustup.rs.
 set -eu
 
 home=$(cd "$(dirname "$0")/.." && pwd)
