@@ -4,6 +4,7 @@
 //!   the steps recorded in it.
 //! - [`manifest`], [`gate`]: the file the paper reads its values from, and the
 //!   checks that decide whether the paper is verified.
+//! - [`init`]: starts a new paper.
 //! - [`config`], [`project`], [`runner`]: build and verify a project described
 //!   by `mpdf.toml`.
 //! - [`watch`], [`compile`], [`facts`], [`world`] (feature `paper`): show a
@@ -18,6 +19,7 @@ pub mod contract;
 pub mod crate_;
 pub mod findings;
 pub mod gate;
+pub mod init;
 pub mod json;
 pub mod known;
 pub mod limits;

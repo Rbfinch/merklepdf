@@ -817,3 +817,13 @@ store for this. Steps last run by an older version have none until they run agai
   of the determinism check.
 * Typst prints a warning on every HTML build: HTML export is still marked
   experimental in Typst 0.15.
+
+## Licence
+
+merklepdf is under either of the [Apache License 2.0](LICENSE-APACHE) or the
+[MIT licence](LICENSE-MIT), as you prefer. Unless you say otherwise, what you
+contribute is under both.
+
+The files that `mpdf init` writes are under
+[MIT-0](rust/template/LICENSE): use them in your own work without a notice. Your
+paper, data and scripts are yours.

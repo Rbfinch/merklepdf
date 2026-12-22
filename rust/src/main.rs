@@ -3,7 +3,7 @@
 use std::process::ExitCode;
 
 use merklepdf::put::place;
-use merklepdf::{bibliography, contract, gate, known, manifest, put, references, runner};
+use merklepdf::{bibliography, contract, gate, init, known, manifest, put, references, runner};
 
 const MORE: &str = "
 One part at a time:
@@ -34,6 +34,14 @@ fn main() -> ExitCode {
         Some((command, rest)) => (command.as_str(), rest),
         None => ("", &args[..]),
     };
+    match command {
+        "init" => return ExitCode::from(init::main(rest)),
+        "-V" | "--version" => {
+            println!("{}", version());
+            return ExitCode::SUCCESS;
+        }
+        _ => {}
+    }
     if let Some(message) = former_name() {
         eprintln!("mpdf: {message}");
         return ExitCode::from(2);
@@ -70,6 +78,15 @@ fn main() -> ExitCode {
         }
     };
     ExitCode::from(code)
+}
+
+/// The version, and that of the Typst library in this program.
+fn version() -> String {
+    #[cfg(feature = "paper")]
+    let typst = format!("with Typst {}", merklepdf::watch::typst_version());
+    #[cfg(not(feature = "paper"))]
+    let typst = "without the Typst library, so without watch";
+    format!("mpdf {} ({typst})", env!("CARGO_PKG_VERSION"))
 }
 
 /// What to rename in a project from before this program was called mpdf. A

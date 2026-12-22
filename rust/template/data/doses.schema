@@ -1,0 +1,4 @@
+# What data/doses.csv must look like. These are invented example data.
+rows      12
+dose      integer  0..3
+response  real     0..10

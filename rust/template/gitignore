@@ -1,0 +1,6 @@
+# Made again by mpdf verify
+/build/
+/dist/
+/.cas/
+/provenance.db*
+/.toolchain/

@@ -37,7 +37,8 @@ const REPORT: &str = "build/verify.json";
 const FOLDERS: [&str; 5] = ["bin", "data", "queries", "plots", "analysis"];
 
 pub const USAGE: &str = "\
-usage: mpdf build [OPTION]... [PATH]...   make everything, or only PATH and what it needs
+usage: mpdf init FOLDER                   start a new paper in FOLDER
+       mpdf build [OPTION]... [PATH]...   make everything, or only PATH and what it needs
        mpdf verify [OPTION]...            build, run the known-answer tests and the full gate
        mpdf watch [OPTION]...             show a draft of the paper and check it after every
                                           save (see mpdf watch -h)
@@ -54,6 +55,7 @@ Run from the project's root, where mpdf.toml is.
   --data [KEY=]FILE  use FILE for the dataset KEY (default: the first one)
   --claim-marks      put a tick after each claim in the paper
   --no-build         crate: package what is there
+  --version          show the version
 ";
 
 #[derive(Debug, Default)]

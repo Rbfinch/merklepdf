@@ -114,6 +114,17 @@ impl Options {
     }
 }
 
+/// The version of the Typst library in this program.
+pub fn typst_version() -> String {
+    let version = typst::utils::version();
+    format!(
+        "{}.{}.{}",
+        version.major(),
+        version.minor(),
+        version.patch()
+    )
+}
+
 /// Run from the command line. Returns the exit code.
 pub fn main(args: &[String]) -> u8 {
     if args.iter().any(|a| a == "-h" || a == "--help") {
@@ -226,8 +237,7 @@ impl Draft {
             }
         }
         let surroundings = Surroundings::look(&[]).map_err(|_| "could not look for tools")?;
-        let ours = typst::utils::version();
-        let ours = format!("{}.{}.{}", ours.major(), ours.minor(), ours.patch());
+        let ours = typst_version();
         let installed = surroundings.paper[0].split_whitespace().nth(1);
         if let Some(installed) = installed.filter(|version| *version != ours) {
             eprintln!(
