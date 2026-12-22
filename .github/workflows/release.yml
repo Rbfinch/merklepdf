@@ -131,6 +131,24 @@ jobs:
           mkdir "$name"
           cp "rust/target/$TARGET/release/mpdf" README.md CHANGELOG.md LICENSE-MIT LICENSE-APACHE THIRD-PARTY.html "$name/"
           tar -czf "$name.tar.gz" "$name"
+      # What people will download, not what it was made from.
+      - name: Test the archive
+        run: |
+          name=merklepdf-$VERSION-$TARGET
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar -xzf "$name.tar.gz" -C "$RUNNER_TEMP/unpacked"
+          ls -l "$RUNNER_TEMP/unpacked/$name"
+          for file in README.md CHANGELOG.md LICENSE-MIT LICENSE-APACHE THIRD-PARTY.html; do
+            [ -s "$RUNNER_TEMP/unpacked/$name/$file" ] || { echo "::error::no $file"; exit 1; }
+          done
+          for part in MPL-2.0 libraries fonts; do
+            grep -q "<h2 id=\"$part\"" "$RUNNER_TEMP/unpacked/$name/THIRD-PARTY.html" ||
+              { echo "::error::THIRD-PARTY.html has no part $part"; exit 1; }
+          done
+          case $("$RUNNER_TEMP/unpacked/$name/mpdf" --version) in
+            "mpdf $VERSION "*) ;; *) echo "::error::wrong version"; exit 1 ;;
+          esac
+          TOOLCHAIN=$PWD/.toolchain sh tests/test_release.sh "$RUNNER_TEMP/unpacked/$name/mpdf"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: program-${{ matrix.target }}
