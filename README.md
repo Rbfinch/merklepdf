@@ -15,8 +15,10 @@ daemons.
 [ROADMAP.md](ROADMAP.md) lists the current limitations and what is planned.
 
 **The name** honours Ralph Merkle, who invented the Merkle tree. merklepdf does not
-compute one, but draws on a similar idea: each step's hash covers the hashes of its
-inputs, so a change in the data shows in everything made from it.
+arrange its records in one, but draws on a similar idea: each step's hash covers the
+hashes of its inputs, so a change in the data shows in everything made from it. Its
+default hash function, [BLAKE3](https://github.com/BLAKE3-team/BLAKE3), does use a
+Merkle tree inside: it hashes a file in pieces of 1024 bytes and combines them as a tree.
 
 ## Install
 
