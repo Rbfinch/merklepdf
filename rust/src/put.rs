@@ -5,9 +5,10 @@
 //! temporary paths. When the command fails, or leaves an output unwritten,
 //! nothing is published: the failed execution is recorded with its exit code.
 
+use std::collections::BTreeSet;
 use std::fs::File;
 use std::io::{Read, Write};
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
@@ -61,6 +62,20 @@ impl From<String> for Failure {
 
 type Result<T> = std::result::Result<T, Failure>;
 
+/// A step that runs in a folder of its own, which holds only its inputs.
+#[derive(Debug, Default)]
+pub struct Isolation {
+    /// What declares the inputs, such as `[step.NAME]`, for messages.
+    pub owner: String,
+    /// Files that are there but cannot be read: only that they exist matters.
+    pub placeholders: Vec<String>,
+    /// The results among the inputs are also where the manifest says they are
+    /// stored: a paper takes its figures from there.
+    pub objects: bool,
+    /// Arguments that are paths outside that folder.
+    pub outside: Vec<String>,
+}
+
 /// What to do, from the command line.
 #[derive(Debug, Default)]
 pub struct Request {
@@ -73,6 +88,8 @@ pub struct Request {
     pub register: bool,
     /// The command, or the dataset to register.
     pub args: Vec<String>,
+    /// Without it, the command runs in the current folder.
+    pub isolation: Option<Isolation>,
 }
 
 impl Request {
@@ -244,12 +261,61 @@ fn register(
     }
     let what = format!("store {source}");
     let (hash, size) = store.ingest_copy(Path::new(source)).map_err(doing(&what))?;
+    publish(store, output, (hash, size), None, out)
+}
+
+/// Register a dataset with its rows in a standard order, so that the same rows
+/// in another order are the same dataset. The original is stored too.
+pub fn register_sorted(
+    store: &mut Store,
+    output: &Output,
+    source: &str,
+    out: &mut dyn Write,
+) -> Result<Outcome> {
+    let what = format!("store {source}");
+    let (original, size) = store.ingest_copy(Path::new(source)).map_err(doing(&what))?;
+    let key = output.key.as_deref().unwrap_or_default();
+    let known = store.sorted(key)?.filter(|(from, _)| *from == original);
+    let known = known.and_then(|(_, to)| Some((std::fs::metadata(store.object(&to)).ok()?, to)));
+    let sorted = match known {
+        Some((file, hash)) => (hash, file.len()),
+        None => {
+            let data = std::fs::read(store.object(&original)).map_err(doing(&what))?;
+            let sorted = crate::contract::sort_rows(&data)
+                .map_err(|why| Failure::Error(format!("{source}: sort_rows: {why}")))?;
+            let hash = store.keep(&sorted).map_err(doing(&what))?;
+            (hash, sorted.len() as u64)
+        }
+    };
+    publish(store, output, sorted, Some((original, size)), out)
+}
+
+/// Make stored content the current dataset. `original` is the file it was
+/// sorted from.
+fn publish(
+    store: &mut Store,
+    output: &Output,
+    (hash, size): (String, u64),
+    original: Option<(String, u64)>,
+    out: &mut dyn Write,
+) -> Result<Outcome> {
     let before = store.current(&output.path)?;
     let tx = store.begin()?;
     artifact(&tx, &hash, size, &output.media_type, "dataset").map_err(sql)?;
     // A step may have read this file, as a plain source, before now.
     promote(&tx, &hash, &output.media_type, "dataset").map_err(sql)?;
     set_ref(&tx, output, &hash, None).map_err(sql)?;
+    let key = output.key.as_deref().unwrap_or_default();
+    match &original {
+        Some((original, size)) => {
+            artifact(&tx, original, *size, &output.media_type, "source").map_err(sql)?;
+            note_sorted(&tx, key, original, &hash).map_err(sql)?;
+        }
+        None => {
+            tx.execute("DELETE FROM meta WHERE key = 'sorted:' || ?1", [key])
+                .map_err(sql)?;
+        }
+    }
     tx.commit().map_err(sql)?;
     link(store, output, &hash)?;
     let _ = writeln!(out, "put: dataset {} -> {}", output.path, short(&hash));
@@ -267,8 +333,12 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
         args,
         ..
     } = request;
-    let uses_placeholders = action::uses_placeholders(args, outputs.len())?;
-    let before = states(request);
+    action::uses_placeholders(args, outputs.len())?;
+    // A step in its own folder reads copies, which nobody else can change.
+    let before = match request.isolation {
+        Some(_) => Vec::new(),
+        None => states(request),
+    };
     let inputs = read_inputs(store, request)?;
     let text = action::text(step, args, outputs, &inputs, &request.params);
     let action = store.keep_text(&text).map_err(doing("store the step"))?;
@@ -291,71 +361,16 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
         return Ok(Outcome::Cached);
     }
 
-    let dir = RunDir(
-        store
-            .run_dir()
-            .map_err(doing("create a temporary directory"))?,
-    );
-    let temporary: Vec<String> = outputs
-        .iter()
-        .enumerate()
-        .map(|(i, o)| {
-            let name = format!("out{}{}", i + 1, action::extension(&o.path));
-            dir.0.join(name).to_string_lossy().into_owned()
-        })
-        .collect();
-
-    let mut environment = context.environment.to_vec();
-    let algorithm = PathBuf::from(&store.algorithm);
-    environment.push(("MPDF_ALGO", &algorithm));
-    let filled: Vec<String> = args.iter().map(|a| action::fill(a, &temporary)).collect();
-    let started = store.now()?;
-    let (mut code, errors) = if uses_placeholders {
-        execute(
-            &filled,
-            request.stdin.as_deref(),
-            None,
-            &environment,
-            context.out,
-        )?
-    } else {
-        execute(
-            args,
-            request.stdin.as_deref(),
-            Some(&temporary[0]),
-            &environment,
-            context.out,
-        )?
-    };
-    let ended = store.now()?;
-
-    let mut why = format!("exit code {code}");
-    if code == 0
-        && let Some(i) = temporary.iter().position(|t| !Path::new(t).is_file())
-    {
-        code = 1;
-        let path = &outputs[i].path;
-        why = format!(
-            "command succeeded but did not write {{out{}}} ({path})",
-            i + 1
-        );
-    }
-    let mut hint = "";
-    if code == 0
-        && let Some(name) = changed_input(store, &before, &inputs)
-    {
-        // Nobody can say which content the result comes from.
-        code = 1;
-        why = format!("its input {name} changed while it ran");
-        hint = "run mpdf build again; if this keeps happening, the step writes to its own input";
-    }
+    let attempt = attempt(store, request, &inputs, &before, context)?;
+    let Attempt { code, why, .. } = &attempt;
+    let code = *code;
 
     // Store the outputs first: the record must never name a missing object.
     let mut stored = Vec::new();
     if code == 0 {
-        for (output, file) in outputs.iter().zip(&temporary) {
+        for (output, file) in outputs.iter().zip(&attempt.made) {
             let what = format!("store {}", output.path);
-            stored.push(store.ingest_move(Path::new(file)).map_err(doing(&what))?);
+            stored.push(store.ingest_move(file).map_err(doing(&what))?);
         }
     }
 
@@ -365,29 +380,19 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
         tool: args[0].rsplit('/').next().unwrap_or(&args[0]),
         command: &args.join(" "),
         code,
-        started: &started,
-        ended: &ended,
+        started: &attempt.started,
+        ended: &attempt.ended,
     };
     let tx = store.begin()?;
     record(&tx, &execution, &inputs, &request.params, outputs, &stored).map_err(sql)?;
     tx.commit().map_err(sql)?;
 
     if code != 0 {
-        let failed = format!("failed ({why}); nothing published for {paths}");
         let _ = writeln!(
             context.out,
             "put: {label} FAILED ({why}); nothing published for {paths}"
         );
-        let finding = Finding {
-            check: "step",
-            key: step,
-            message: &format!("step {step} {failed}"),
-            expected: "exit code 0",
-            actual: &why,
-            detail: &last_lines(&errors, 20),
-            hint,
-        };
-        findings::report(context.findings.as_deref(), "put", &finding);
+        attempt.report(request, context, &format!("nothing published for {paths}"));
         return Err(Failure::Step(code));
     }
     for (output, (hash, _)) in outputs.iter().zip(&stored) {
@@ -447,6 +452,286 @@ fn changed_input<'a>(
     })
 }
 
+/// Run a step again without publishing or recording anything. Returns the
+/// hashes of what it made.
+pub fn trial(store: &Store, request: &Request, context: &mut Context) -> Result<Vec<String>> {
+    let inputs = read_inputs(store, request)?;
+    let before = match request.isolation {
+        Some(_) => Vec::new(),
+        None => states(request),
+    };
+    let attempt = attempt(store, request, &inputs, &before, context)?;
+    if attempt.code != 0 {
+        attempt.report(request, context, "it was run again to compare its results");
+        return Err(Failure::Step(attempt.code));
+    }
+    let hashes = attempt.made.iter().map(|file| store.hash_file(file));
+    hashes
+        .collect::<std::io::Result<_>>()
+        .map_err(doing("read what the step made"))
+}
+
+/// A step that ran, before anything about it is recorded.
+struct Attempt {
+    code: i32,
+    why: String,
+    hint: String,
+    errors: Vec<u8>,
+    /// Where each output is, in a folder that goes when this does.
+    made: Vec<PathBuf>,
+    started: String,
+    ended: String,
+    _dir: RunDir,
+}
+
+impl Attempt {
+    /// Leave a finding about a step that failed.
+    fn report(&self, request: &Request, context: &mut Context, effect: &str) {
+        let Self { why, hint, .. } = self;
+        if !hint.is_empty() {
+            let _ = writeln!(context.out, "put:   {hint}");
+        }
+        let finding = Finding {
+            check: "step",
+            key: &request.step,
+            message: &format!("step {} failed ({why}); {effect}", request.step),
+            expected: "exit code 0",
+            actual: why,
+            detail: &last_lines(&self.errors, 20),
+            hint,
+        };
+        findings::report(context.findings.as_deref(), "put", &finding);
+    }
+}
+
+/// Run a step in a new temporary folder.
+fn attempt(
+    store: &Store,
+    request: &Request,
+    inputs: &[Input],
+    before: &[(String, State)],
+    context: &mut Context,
+) -> Result<Attempt> {
+    let Request { outputs, args, .. } = request;
+    let dir = store
+        .run_dir()
+        .map_err(doing("create a temporary directory"))?;
+    let dir = RunDir(dir);
+    let names: Vec<String> = outputs
+        .iter()
+        .enumerate()
+        .map(|(i, o)| format!("out{}{}", i + 1, action::extension(&o.path)))
+        .collect();
+    let made: Vec<PathBuf> = names.iter().map(|name| dir.0.join(name)).collect();
+    let algorithm = PathBuf::from(&store.algorithm);
+    let mut environment: Vec<(&str, PathBuf)> = context
+        .environment
+        .iter()
+        .map(|(name, value)| (*name, value.to_path_buf()))
+        .collect();
+    environment.push(("MPDF_ALGO", algorithm));
+
+    let mut args = args.clone();
+    let mut folder = None;
+    // What the command calls its outputs.
+    let mut shown: Vec<String> = made
+        .iter()
+        .map(|file| file.to_string_lossy().into_owned())
+        .collect();
+    if let Some(isolation) = &request.isolation {
+        let work = std::path::absolute(dir.0.join("work"));
+        let work = work.map_err(doing("find the project's folder"))?;
+        prepare(store, &work, inputs, isolation).map_err(doing("prepare the step's folder"))?;
+        // A path from there, so that no path of this computer can get into
+        // a result.
+        shown = names.iter().map(|name| format!("../{name}")).collect();
+        let absolute = |path: &Path| std::path::absolute(path).unwrap_or(path.into());
+        for arg in &mut args {
+            if isolation.outside.contains(arg) {
+                *arg = absolute(arg.as_ref()).to_string_lossy().into_owned();
+            }
+        }
+        const PLACES: [&str; 5] = [
+            "MPDF_DB",
+            "MPDF_CAS",
+            "MPDF_FINDINGS",
+            "TOOLCHAIN",
+            "FONT_DIR",
+        ];
+        for name in PLACES {
+            let given = environment.iter_mut().find(|(n, _)| *n == name);
+            if let Some((_, value)) = given {
+                *value = absolute(value);
+            } else if let Some(value) = std::env::var_os(name).filter(|v| !v.is_empty()) {
+                environment.push((name, absolute(value.as_ref())));
+            }
+        }
+        environment.push(("PWD", work.clone()));
+        folder = Some(work);
+    }
+
+    let stdin = request.stdin.as_deref().map(|file| match &folder {
+        Some(folder) => folder.join(file),
+        None => file.into(),
+    });
+    let command = Program {
+        stdin: stdin.as_deref(),
+        folder: folder.as_deref(),
+        environment: &environment,
+    };
+    let started = store.now()?;
+    let (mut code, mut errors) = if action::uses_placeholders(&args, outputs.len())? {
+        let filled: Vec<String> = args.iter().map(|a| action::fill(a, &shown)).collect();
+        command.run(&filled, None, context.out)?
+    } else {
+        command.run(&args, Some(&made[0]), context.out)?
+    };
+    let ended = store.now()?;
+
+    let mut why = format!("exit code {code}");
+    let mut hint = String::new();
+    if code == 0
+        && let Some(i) = made.iter().position(|file| !file.is_file())
+    {
+        code = 1;
+        let path = &outputs[i].path;
+        why = format!(
+            "command succeeded but did not write {{out{}}} ({path})",
+            i + 1
+        );
+    }
+    if code == 0
+        && let Some(name) = changed_input(store, before, inputs)
+    {
+        // Nobody can say which content the result comes from.
+        code = 1;
+        why = format!("its input {name} changed while it ran");
+        hint = "run mpdf build again; if this keeps happening, the step writes to its own input"
+            .into();
+    }
+    if code != 0
+        && let (Some(isolation), Some(folder)) = (&request.isolation, &folder)
+    {
+        // The folder is gone when someone reads this.
+        let here = format!("{}/", folder.display());
+        let text = String::from_utf8_lossy(&errors).replace(&here, "");
+        hint = missing(request, isolation, &text);
+        errors = text.into_bytes();
+    }
+    Ok(Attempt {
+        code,
+        why,
+        hint,
+        errors,
+        made,
+        started,
+        ended,
+        _dir: dir,
+    })
+}
+
+/// Fill a step's own folder with its inputs, as they are in the store.
+fn prepare(
+    store: &Store,
+    folder: &Path,
+    inputs: &[Input],
+    isolation: &Isolation,
+) -> std::io::Result<()> {
+    std::fs::create_dir_all(folder.join("build"))?;
+    let place = |path: &str| -> std::io::Result<PathBuf> {
+        let file = folder.join(path);
+        std::fs::create_dir_all(file.parent().unwrap_or(folder))?;
+        Ok(file)
+    };
+    for input in inputs {
+        let (object, file) = (store.object(&input.hash), place(&input.path)?);
+        // A result is a link to a read-only object in the project too. A
+        // source is copied, so that a step cannot change the stored one.
+        let link = std::fs::symlink_metadata(&input.path).is_ok_and(|m| m.is_symlink());
+        if link && isolation.objects && object.is_relative() {
+            let stored = place(&object.to_string_lossy())?;
+            // Two results may be the same bytes.
+            if !stored.exists() && std::fs::hard_link(&object, &stored).is_err() {
+                std::fs::copy(&object, &stored)?;
+            }
+        }
+        if link && std::fs::hard_link(&object, &file).is_ok() {
+            continue;
+        }
+        std::fs::copy(&object, &file)?;
+        let mode = std::fs::metadata(&input.path).map_or(0o644, |m| m.permissions().mode());
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode | 0o600))?;
+    }
+    for path in &isolation.placeholders {
+        // No program can take this for the content: it is not valid text.
+        std::fs::write(
+            place(path)?,
+            b"\xffmerklepdf: this file is not declared as an input\n",
+        )?;
+    }
+    Ok(())
+}
+
+/// Advice for a step that failed in its own folder: the files of the project
+/// that its command or its errors name and that it does not declare.
+fn missing(request: &Request, isolation: &Isolation, errors: &str) -> String {
+    let folders: BTreeSet<&str> = input_names(request)
+        .filter_map(|name| Some(name.rsplit_once('/')?.0))
+        .collect();
+    let in_path = |c: char| c.is_alphanumeric() || "/._-+@".contains(c);
+    let mut found: Vec<String> = Vec::new();
+    for text in request.args.iter().map(String::as_str).chain([errors]) {
+        for word in text.split(|c| !in_path(c)) {
+            let word = word.trim_start_matches("./").trim_end_matches('.');
+            if word.is_empty() || word.starts_with('/') || word.contains("..") {
+                continue;
+            }
+            // Also a file, or a Python module, beside one of the inputs.
+            let beside = folders.iter().flat_map(|folder| {
+                [
+                    format!("{folder}/{word}"),
+                    format!("{folder}/{}.py", word.replace('.', "/")),
+                ]
+            });
+            let is_missing = |path: &String| {
+                !input_names(request).any(|name| name == path)
+                    && !path.starts_with('.')
+                    && !request.outputs.iter().any(|o| o.path == *path)
+                    && Path::new(path).is_file()
+            };
+            let path = std::iter::once(word.to_string())
+                .chain(beside)
+                .find(is_missing);
+            found.extend(path.filter(|path| !found.contains(path)));
+        }
+    }
+    found.truncate(5);
+    let owner = &isolation.owner;
+    if !found.is_empty() {
+        let quoted: Vec<String> = found.iter().map(|path| format!("{path:?}")).collect();
+        return format!(
+            "{owner} does not declare {}, which its command or its errors name: \
+             if it reads that, add it to inputs under {owner} in mpdf.toml",
+            quoted.join(", ")
+        );
+    }
+    let lower = errors.to_lowercase();
+    let signs = [
+        "no such file",
+        "not found",
+        "cannot open",
+        "can't open",
+        "no module named",
+    ];
+    if signs.iter().any(|sign| lower.contains(sign)) {
+        return format!(
+            "fix the step named in key; detail holds the end of its error output. It sees only \
+             the files listed under {owner} in mpdf.toml, so list every file it reads"
+        );
+    }
+    String::new()
+}
+
 /// Hash and store the declared inputs, in the order they are recorded.
 fn read_inputs(store: &Store, request: &Request) -> Result<Vec<Input>> {
     let names = || input_names(request);
@@ -484,88 +769,100 @@ impl Drop for RunDir {
     }
 }
 
-/// Run a command. Its error output goes to `out` and is also returned. With no
-/// `stdout` file, its output joins the error output. A command that cannot
-/// be started gives the exit code a shell would.
-pub(crate) fn execute(
-    args: &[String],
-    stdin: Option<&str>,
-    stdout: Option<&str>,
-    environment: &[(&str, &Path)],
-    out: &mut dyn Write,
-) -> Result<(i32, Vec<u8>)> {
-    let input = stdin.unwrap_or("/dev/null");
-    // A step that names this program gets the one that is running, not another
-    // version that happens to be on the path.
-    let own;
-    let program = match args[0].as_str() {
-        "mpdf" => {
-            own = std::env::current_exe().map_err(doing("find this program"))?;
-            own.to_string_lossy()
-        }
-        other => other.into(),
-    };
-    let what = format!("run {}", args[0]);
-    let mut run = |program: &str, before: &[&str]| -> std::io::Result<(ExitStatus, Vec<u8>)> {
-        let (mut reader, writer) = std::io::pipe()?;
-        let mut command = Command::new(program);
-        command
-            .args(before)
-            .args(&args[1..])
-            .stdin(File::open(input)?)
-            .stdout(match stdout {
-                Some(file) => Stdio::from(File::create(file)?),
-                None => Stdio::from(writer.try_clone()?),
-            })
-            .stderr(writer)
-            .env("LC_ALL", "C")
-            .env("TZ", "UTC")
-            .envs(environment.iter().copied());
-        let mut child = command.spawn()?;
-        // Drop our ends of the pipe, or reading it would never finish.
-        drop(command);
-        let mut kept = Vec::new();
-        let mut buffer = [0; 1 << 13];
-        loop {
-            match reader.read(&mut buffer) {
-                Ok(0) => break,
-                Ok(n) => {
-                    let _ = out.write_all(&buffer[..n]);
-                    keep(&mut kept, &buffer[..n]);
-                }
-                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                Err(e) => return Err(e),
-            }
-        }
-        Ok((child.wait()?, kept))
-    };
+/// What a command runs with.
+struct Program<'a> {
+    stdin: Option<&'a Path>,
+    /// Where it runs, when that is not the current folder.
+    folder: Option<&'a Path>,
+    environment: &'a [(&'a str, PathBuf)],
+}
 
-    const NOT_A_PROGRAM: i32 = 8; // ENOEXEC: a script without a #! line
-    let mut result = run(&program, &[]);
-    if let Err(e) = &result
-        && e.raw_os_error() == Some(NOT_A_PROGRAM)
-        && args[0].contains('/')
-    {
-        result = run("/bin/sh", &[&args[0]]);
+impl Program<'_> {
+    /// Run a command. Its error output goes to `out` and is also returned. With no
+    /// `stdout` file, its output joins the error output. A command that cannot
+    /// be started gives the exit code a shell would.
+    fn run(
+        &self,
+        args: &[String],
+        stdout: Option<&Path>,
+        out: &mut dyn Write,
+    ) -> Result<(i32, Vec<u8>)> {
+        let input = self.stdin.unwrap_or(Path::new("/dev/null"));
+        // A step that names this program gets the one that is running, not another
+        // version that happens to be on the path.
+        let own;
+        let program = match args[0].as_str() {
+            "mpdf" => {
+                own = std::env::current_exe().map_err(doing("find this program"))?;
+                own.to_string_lossy()
+            }
+            other => other.into(),
+        };
+        let what = format!("run {}", args[0]);
+        let mut run = |program: &str, before: &[&str]| -> std::io::Result<(ExitStatus, Vec<u8>)> {
+            let (mut reader, writer) = std::io::pipe()?;
+            let mut command = Command::new(program);
+            command
+                .args(before)
+                .args(&args[1..])
+                .stdin(File::open(input)?)
+                .stdout(match stdout {
+                    Some(file) => Stdio::from(File::create(file)?),
+                    None => Stdio::from(writer.try_clone()?),
+                })
+                .stderr(writer)
+                .env("LC_ALL", "C")
+                .env("TZ", "UTC")
+                .envs(self.environment.iter().map(|(name, value)| (name, value)));
+            if let Some(folder) = self.folder {
+                command.current_dir(folder);
+            }
+            let mut child = command.spawn()?;
+            // Drop our ends of the pipe, or reading it would never finish.
+            drop(command);
+            let mut kept = Vec::new();
+            let mut buffer = [0; 1 << 13];
+            loop {
+                match reader.read(&mut buffer) {
+                    Ok(0) => break,
+                    Ok(n) => {
+                        let _ = out.write_all(&buffer[..n]);
+                        keep(&mut kept, &buffer[..n]);
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                    Err(e) => return Err(e),
+                }
+            }
+            Ok((child.wait()?, kept))
+        };
+
+        const NOT_A_PROGRAM: i32 = 8; // ENOEXEC: a script without a #! line
+        let mut result = run(&program, &[]);
+        if let Err(e) = &result
+            && e.raw_os_error() == Some(NOT_A_PROGRAM)
+            && args[0].contains('/')
+        {
+            result = run("/bin/sh", &[&args[0]]);
+        }
+        let (code, reason) = match result {
+            Ok((status, errors)) => {
+                let code = status
+                    .code()
+                    .or(status.signal().map(|s| 128 + s))
+                    .unwrap_or(1);
+                return Ok((code, errors));
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (127, "not found".to_string()),
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+                (126, "Permission denied".to_string())
+            }
+            Err(e) if e.raw_os_error() == Some(NOT_A_PROGRAM) => (126, e.to_string()),
+            Err(e) => return Err(doing(&what)(e)),
+        };
+        let message = format!("put: {}: {reason}\n", args[0]);
+        let _ = out.write_all(message.as_bytes());
+        Ok((code, message.into_bytes()))
     }
-    let (code, reason) = match result {
-        Ok((status, errors)) => {
-            let code = status
-                .code()
-                .or(status.signal().map(|s| 128 + s))
-                .unwrap_or(1);
-            return Ok((code, errors));
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (127, "not found".to_string()),
-        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-            (126, "Permission denied".to_string())
-        }
-        Err(e) if e.raw_os_error() == Some(NOT_A_PROGRAM) => (126, e.to_string()),
-        Err(e) => return Err(doing(&what)(e)),
-    };
-    let message = format!("put: {}: {reason}\n", args[0]);
-    let _ = out.write_all(message.as_bytes());
-    Ok((code, message.into_bytes()))
 }
 
 /// Keep the end of the error output, enough for a finding.
@@ -670,6 +967,12 @@ fn artifact(
          VALUES (unhex(?1), ?2, ?3, ?4)",
     )?
     .execute(params![hash, size as i64, media_type, kind])
+}
+
+/// Remember what a sorted dataset was made from (see [`Store::sorted`]).
+fn note_sorted(tx: &Transaction, key: &str, from: &str, to: &str) -> rusqlite::Result<usize> {
+    tx.prepare_cached("INSERT OR REPLACE INTO meta(key, value) VALUES ('sorted:' || ?1, ?2)")?
+        .execute([key, &format!("rows-v1 {from} {to}")])
 }
 
 /// Content that was only a source until now turns out to be more than that.

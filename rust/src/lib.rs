@@ -4,6 +4,7 @@
 //!   the steps recorded in it.
 //! - [`manifest`], [`gate`]: the file the paper reads its values from, and the
 //!   checks that decide whether the paper is verified.
+//! - [`reproduce`]: runs every step again and compares the results.
 //! - [`init`]: starts a new paper.
 //! - [`config`], [`project`], [`runner`]: build and verify a project described
 //!   by `mpdf.toml`.
@@ -28,6 +29,7 @@ pub mod nearest;
 pub mod project;
 pub mod put;
 pub mod references;
+pub mod reproduce;
 pub mod runner;
 pub mod store;
 

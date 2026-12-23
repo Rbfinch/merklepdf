@@ -175,12 +175,43 @@ impl Store {
         hasher.finish()
     }
 
+    /// The file that the dataset KEY was sorted from, and the sorted form, when
+    /// `sort_rows` is on for it.
+    pub fn sorted(&self, key: &str) -> Result<Option<(String, String)>> {
+        let all = self.all_sorted()?;
+        let one = all.into_iter().find(|(name, ..)| name == key);
+        Ok(one.map(|(_, from, to)| (from, to)))
+    }
+
+    /// The same for every such dataset, with its key first.
+    pub fn all_sorted(&self) -> Result<Vec<(String, String, String)>> {
+        let notes = self.strings(
+            "SELECT substr(key, 8) || ' ' || value FROM meta WHERE key LIKE 'sorted:%' ORDER BY key",
+            &[],
+        )?;
+        let parts = notes.iter().filter_map(|note| {
+            // From the end: a key may hold spaces.
+            let mut words = note.rsplitn(4, ' ');
+            let (to, from, rule) = (words.next()?, words.next()?, words.next()?);
+            let key = words.next()?;
+            (rule == "rows-v1").then(|| (key.into(), from.into(), to.into()))
+        });
+        Ok(parts.collect())
+    }
+
     /// Store a short text under its hash, which is returned.
     pub fn keep_text(&self, text: &str) -> std::io::Result<String> {
-        let hash = self.hash_text(text);
+        self.keep(text.as_bytes())
+    }
+
+    /// Store some bytes under their hash, which is returned.
+    pub fn keep(&self, bytes: &[u8]) -> std::io::Result<String> {
+        let mut hasher = Hasher::new(&self.algorithm);
+        hasher.update(bytes);
+        let hash = hasher.finish();
         if !self.object(&hash).is_file() {
             let temporary = self.temporary("in");
-            let result = fs::write(&temporary, text).and_then(|()| self.adopt(&temporary, &hash));
+            let result = fs::write(&temporary, bytes).and_then(|()| self.adopt(&temporary, &hash));
             if result.is_err() {
                 let _ = fs::remove_file(&temporary);
             }

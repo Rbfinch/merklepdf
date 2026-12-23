@@ -129,8 +129,18 @@ fn shown(
             add("figure", key, format!("sha256:{sum}"));
         }
     }
+    // Of a dataset whose rows are sorted, the order in its file does not count.
+    let sorted = gate.store.all_sorted().unwrap_or_default();
     for file in files {
-        if let Some(sum) = sha256(file.as_ref()) {
+        let hash = match sorted.is_empty() {
+            true => None,
+            false => gate.store.hash_file(file.as_ref()).ok(),
+        };
+        let made = sorted
+            .iter()
+            .find(|(_, from, _)| Some(from) == hash.as_ref());
+        let content = made.map_or(file.into(), |(_, _, to)| gate.store.object(to));
+        if let Some(sum) = sha256(&content) {
             add("source", file, format!("sha256:{sum}"));
         }
     }
@@ -141,6 +151,12 @@ fn shown(
             text(claim, "expr"),
             if holds { "holds" } else { "fails" }.into(),
         );
+    }
+    // The setting for the lock itself decides whether this is looked at at all.
+    for (setting, value, _) in gate.settings.relaxed() {
+        if setting != "MPDF_LOCK" {
+            add("check", setting, value.into());
+        }
     }
     for [kind, key, value] in references {
         add(kind, key, value.clone());
@@ -326,6 +342,13 @@ pub fn lock(
         let finding = Finding::new("lock", &format!("{} {}", change.kind, change.key), message)
             .page(&page)
             .values(&change.old, &change.new);
+        let finding = match change.kind.as_str() {
+            "check" => finding.hint(
+                "a check is relaxed, or no longer is: unset the variable in key, or let the author \
+                 run mpdf accept with the same setting",
+            ),
+            _ => finding,
+        };
         gate.report.add(severity, finding);
     }
     gate.report.say(&format!(

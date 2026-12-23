@@ -23,11 +23,13 @@ lacks only `watch`, which needs Typst linked as a library.
 | `[dataset.KEY]` | `file`, `out` | The raw file and its working path. `KEY` is the citation key |
 | | `schema` | Optional data contract |
 | | `type` | Media type, `text/csv` if left out |
+| | `sort_rows` | `true` puts the rows in a standard order first, so that their order does not count |
 | `[tool.NAME]` | `version` | The command that prints the version |
 | | `word` | Keep only this word of it, from 1 |
 | `[step.NAME]` | `run` | The command, always as a list. A pipeline is `["sh", "-c", "..."]` |
 | | `stdin`, `inputs` | Every file it reads |
 | | `tools` | Tools whose versions are recorded |
+| | `isolate` | `false` runs it in the project's folder, not in one that holds only its inputs |
 | | `params` | Other recorded values, as text: `{ seed = "1" }` |
 | | `out` | `{ path, key, type, metrics }`, or a list of them |
 
@@ -141,6 +143,8 @@ It is replaced in one step after each check:
 
 ### Limits of `watch`
 
+- **The draft can read files that `[paper]` does not declare.** The build cannot, so
+  the draft reports them as an error, in other words than `verify`.
 - **A Typst package must already be on the computer.** `watch` downloads
   nothing: run `mpdf verify` once after adding a package.
 - The draft always uses the pinned fonts. The gate's own evaluation in `verify`

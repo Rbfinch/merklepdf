@@ -34,6 +34,8 @@ a { color: var(--accent); }
 .prov-header .byline { text-align: center; color: var(--muted); margin: .2rem 0; }
 .prov-preview { position: sticky; top: 0; z-index: 1; margin: 0 0 1rem; padding: .35rem .6rem;
   text-align: center; font-weight: bold; color: #fff; background: #9E3A00; border-radius: 4px; }
+.prov-relaxed { margin: 0 0 1rem; padding: .35rem .6rem; text-align: center; font-weight: bold;
+  color: #9E3A00; background: #fff; border: 2px solid #9E3A00; border-radius: 4px; }
 .prov-dag, .prov-lineage { text-align: center; font-size: .78rem; color: var(--muted); margin: .2rem 0; }
 .prov-lineage code { overflow-wrap: anywhere; }
 

@@ -48,6 +48,8 @@ pub struct Paper {
 pub struct Dataset {
     pub file: String,
     pub schema: Option<String>,
+    /// Put its rows in a standard order before anything reads them.
+    pub sort_rows: bool,
     /// Its key is the dataset's name.
     pub out: Output,
 }
@@ -76,6 +78,8 @@ pub struct Step {
     pub outputs: Vec<Output>,
     /// The outputs whose rows are metrics.
     pub metrics: Vec<String>,
+    /// Run it in a folder that holds only its inputs.
+    pub isolate: bool,
 }
 
 impl Step {
@@ -260,6 +264,17 @@ impl Reader<'_> {
         self.text(at, field).unwrap_or_default()
     }
 
+    fn flag(&mut self, at: Named, field: &str, usual: bool) -> bool {
+        match at.table.get(field).map(Item::as_bool) {
+            None => usual,
+            Some(Some(value)) => value,
+            Some(None) => {
+                self.wrong(at, field, "true or false");
+                usual
+            }
+        }
+    }
+
     fn list(&mut self, at: Named, field: &str) -> Vec<String> {
         let Some(item) = at.table.get(field) else {
             return Vec::new();
@@ -335,10 +350,11 @@ impl Reader<'_> {
         for (key, at) in self.tables(root, "dataset") {
             let name = format!("dataset \"{key}\"");
             let at = Named { name: &name, ..at };
-            self.fields(at, &["file", "schema", "out", "type"]);
+            self.fields(at, &["file", "schema", "sort_rows", "out", "type"]);
             config.datasets.push(Dataset {
                 file: self.required(at, "file"),
                 schema: self.text(at, "schema"),
+                sort_rows: self.flag(at, "sort_rows", false),
                 out: Output {
                     path: self.required(at, "out"),
                     key: Some(key.into()),
@@ -381,7 +397,12 @@ impl Reader<'_> {
     }
 
     fn step(&mut self, step: &str, at: Named) -> Step {
-        self.fields(at, &["run", "stdin", "inputs", "tools", "params", "out"]);
+        self.fields(
+            at,
+            &[
+                "run", "stdin", "inputs", "tools", "params", "out", "isolate",
+            ],
+        );
         let run = self.list(at, "run");
         if run.first().is_none_or(String::is_empty) {
             self.wrong(
@@ -442,6 +463,7 @@ impl Reader<'_> {
             params,
             outputs,
             metrics,
+            isolate: self.flag(at, "isolate", true),
         }
     }
 
@@ -709,7 +731,7 @@ mod tests {
         is(
             "[step.a]\nrun = [\"cat\"]\ninput = [\"s.awk\"]\nout = { path = \"build/a\" }\n[step.b]\nrun = \"cat\"\n",
             &[
-                "10: step \"a\": unknown field \"input\"; did you mean \"inputs\"?; known: run, stdin, inputs, tools, params, out",
+                "10: step \"a\": unknown field \"input\"; did you mean \"inputs\"?; known: run, stdin, inputs, tools, params, out, isolate",
                 "12: step \"b\": out must be a table, such as { path = \"build/fig.svg\", key = \"fig\" }",
                 "13: step \"b\": run must be a list of texts, such as [\"a\", \"b\"]",
                 "13: step \"b\": run must be a command, such as [\"python3\", \"plots/fig.py\"]",

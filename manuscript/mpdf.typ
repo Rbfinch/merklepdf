@@ -355,6 +355,10 @@
 }
 #let _preview-note = [Preview: not verified (run make verify)]
 #let _preview-fill = rgb("#9E3A00")  // dark vermillion: 6:1 on white
+// `--input relaxed=TEXT` names the checks that were relaxed for this build, for
+// example with MPDF_LINT=warn. The paper shows it on every page.
+#let _relaxed = sys.inputs.at("relaxed", default: "")
+#let _relaxed-note = _quiet[Relaxed checks: #_relaxed]
 #let _claim-tick = rgb("#009E73")   // Okabe-Ito bluish green
 #let _claim-cross = rgb("#D55E00")  // Okabe-Ito vermillion
 
@@ -565,6 +569,9 @@
   context if target() == "html" {
     html.elem("style", read("style.css"))
     if _preview { html.elem("p", attrs: ("class": "prov-preview", "role": "status"), _preview-note) }
+    if _relaxed != "" {
+      html.elem("p", attrs: ("class": "prov-relaxed"), [#metadata(_relaxed)<prov-relaxed>#_relaxed-note])
+    }
     html.elem("header", attrs: ("class": "prov-header"), {
       html.elem("h1", title)
       html.elem("p", attrs: ("class": "byline"), byline)
@@ -587,9 +594,13 @@
     set page(
       paper: "a4",
       margin: (x: 2.3cm, top: 2.4cm, bottom: 2.6cm),
-      header: if _preview {
+      header: if _preview or _relaxed != "" {
         set text(size: 8pt, fill: _preview-fill, weight: "bold")
-        align(center, _preview-note)
+        align(center, {
+          if _preview { _preview-note }
+          if _preview and _relaxed != "" { linebreak() }
+          if _relaxed != "" { _relaxed-note }
+        })
       },
       // After #pagebreak() or #set page() in the text, the lint covers the
       // footer too. Its page numbers are not prose.
@@ -601,6 +612,7 @@
         counter(page).display("1 / 1", both: true)
       }),
     )
+    if _relaxed != "" [#metadata(_relaxed)<prov-relaxed>]
     align(center)[
       #text(size: 17pt, weight: "bold", title)
       #v(0.4em)

@@ -4,10 +4,8 @@
       "100444 paper.html a copy",
       "100444 paper.pdf a copy",
       "100644 Makefile a copy",
-      "100644 cas/1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848 a copy",
       "100644 cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8 a copy",
       "100644 cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863 a copy",
-      "100644 cas/8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
       "100644 cas/<action of build/fig2.svg> a copy",
@@ -23,7 +21,9 @@
       "100644 cas/<build/references.yml> a copy",
       "100644 cas/<build/sensor_stats.tsv> a copy",
       "100644 cas/<build/summary_stats.tsv> a copy",
+      "100644 cas/a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56 a copy",
       "100644 cas/a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016 a copy",
+      "100644 cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5 a copy",
       "100644 cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f a copy",
       "100644 cas/cb5652e808d2ec8a461f5c419871f1c2e0db2e536383be4b99398b1e8106c459 a copy",
       "100644 cas/cb7b17df3768cb5367e2c1006f921b7a8c4d881db7d8719e148264caa2c8cecf a copy",
@@ -116,16 +116,10 @@
               "@id": "queries/"
             },
             {
-              "@id": "cas/1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848"
-            },
-            {
               "@id": "cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8"
             },
             {
               "@id": "cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863"
-            },
-            {
-              "@id": "cas/8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c"
             },
             {
               "@id": "cas/<action of build/fig1.svg>"
@@ -173,7 +167,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
+              "@id": "cas/a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56"
+            },
+            {
               "@id": "cas/a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016"
+            },
+            {
+              "@id": "cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5"
             },
             {
               "@id": "cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f"
@@ -241,7 +241,7 @@
         {
           "@id": "paper.html",
           "@type": "File",
-          "contentSize": "72185",
+          "contentSize": "72366",
           "encodingFormat": "text/html",
           "identifier": "sha256:<build/paper.html>",
           "name": "Manuscript (HTML5)"
@@ -305,15 +305,6 @@
           "name": "SQL extraction queries"
         },
         {
-          "@id": "cas/1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "2422",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848",
-          "name": "manuscript/style.css"
-        },
-        {
           "@id": "cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8",
           "@type": "File",
           "additionalType": "source",
@@ -330,15 +321,6 @@
           "encodingFormat": "text/csv",
           "identifier": "sha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863",
           "name": "build/data.csv"
-        },
-        {
-          "@id": "cas/8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "28161",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c",
-          "name": "manuscript/mpdf.typ"
         },
         {
           "@id": "cas/<action of build/fig1.svg>",
@@ -476,6 +458,15 @@
           "name": "build/summary_stats.tsv"
         },
         {
+          "@id": "cas/a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "28770",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56",
+          "name": "manuscript/mpdf.typ"
+        },
+        {
           "@id": "cas/a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016",
           "@type": "File",
           "additionalType": "source",
@@ -483,6 +474,15 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "sha256:a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016",
           "name": "manuscript/references.json"
+        },
+        {
+          "@id": "cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "2603",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5",
+          "name": "manuscript/style.css"
         },
         {
           "@id": "cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f",
@@ -824,13 +824,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c"
+              "@id": "cas/a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56"
             },
             {
               "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81"
             },
             {
-              "@id": "cas/1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848"
+              "@id": "cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5"
             }
           ],
           "result": [
@@ -892,13 +892,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c"
+              "@id": "cas/a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56"
             },
             {
               "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81"
             },
             {
-              "@id": "cas/1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848"
+              "@id": "cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5"
             }
           ],
           "result": [

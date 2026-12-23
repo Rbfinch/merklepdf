@@ -194,33 +194,65 @@
     }
   },
   "all hygiene, off": {
-    "code": 0,
+    "code": 1,
     "lock": "as usual",
     "messages": [
-      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: output checks (off)",
+      "verify: FAIL: results lock: added: check MPDF_HYGIENE: off",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
-    "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
-    ],
+    "out": [],
     "report": {
+      "findings": [
+        "as usual",
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: output checks (off)",
+          "severity": "warning"
+        },
+        {
+          "actual": "off",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_HYGIENE",
+          "message": "results lock: added: check MPDF_HYGIENE: off",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_HYGIENE",
+          "value": "off"
+        }
+      ],
       "summary": {
-        "hygiene": null
+        "hygiene": null,
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
       }
     }
   },
   "all hygiene, warn": {
-    "code": 0,
+    "code": 1,
     "lock": "as usual",
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: WARN: Typst warning at manuscript/paper.typ:38:12: unknown font family: no such font (fix it; warnings are errors in a verified paper)",
       "verify: WARN: table figure 1 <tab:unused> on page 1 is never referenced in the text (refer to it with @tab:unused)",
       "verify: WARN: table figure 2 on page 1 has no label and is never referenced (label it, e.g. <fig:name>, and refer to it with @fig:name)",
-      "verify: WARN: image 'fig2' on page 2 has no alt text (pass alt: \"...\" to #verified-fig, describing what the figure shows)"
+      "verify: WARN: image 'fig2' on page 2 has no alt text (pass alt: \"...\" to #verified-fig, describing what the figure shows)",
+      "verify: WARN: the paper does not show that checks are relaxed: output checks (warn)",
+      "verify: FAIL: results lock: added: check MPDF_HYGIENE: warn",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
-    "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 5/5 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
-    ],
+    "out": [],
     "report": {
       "findings": [
         "as usual",
@@ -254,6 +286,27 @@
           "message": "image 'fig2' on page 2 has no alt text (pass alt: \"...\" to #verified-fig, describing what the figure shows)",
           "page": 2,
           "severity": "warning"
+        },
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: output checks (warn)",
+          "severity": "warning"
+        },
+        {
+          "actual": "warn",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_HYGIENE",
+          "message": "results lock: added: check MPDF_HYGIENE: warn",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_HYGIENE",
+          "value": "warn"
         }
       ],
       "summary": {
@@ -265,6 +318,10 @@
           "typst_warnings": 1,
           "unembedded_fonts": 0,
           "unreferenced_figures": 2
+        },
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
         }
       }
     }
@@ -334,22 +391,52 @@
     }
   },
   "all lint, off": {
-    "code": 0,
+    "code": 1,
     "lock": "as usual",
     "messages": [
-      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: prose lint (off)",
+      "verify: FAIL: results lock: added: check MPDF_LINT: off",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
-    "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), lint off, 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
-    ],
+    "out": [],
     "report": {
+      "findings": [
+        "as usual",
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: prose lint (off)",
+          "severity": "warning"
+        },
+        {
+          "actual": "off",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_LINT",
+          "message": "results lock: added: check MPDF_LINT: off",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_LINT",
+          "value": "off"
+        }
+      ],
       "summary": {
-        "lint": null
+        "lint": null,
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
       }
     }
   },
   "all lint, warn": {
-    "code": 0,
+    "code": 1,
     "lock": "as usual",
     "messages": [
       "verify: WARN: bare number on page 1: 14.79 (x2)",
@@ -360,11 +447,13 @@
       "verify:   put the sentence in #claim(\"test\")[...] so the data backs it, or mark deliberate text with #literal[]",
       "verify: WARN: file path not checked on page 1: data/sample_readings.csv",
       "verify:   name it with #source(\"path\") or #computed-by(key, \"path\") so the provenance graph backs it, or mark deliberate text with #literal[]",
-      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: prose lint (warn)",
+      "verify: FAIL: results lock: added: check MPDF_LINT: warn",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
-    "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 2 bare number(s), 1 number word(s), 1 unbacked comparison(s), 1 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
-    ],
+    "out": [],
     "report": {
       "findings": [
         {
@@ -399,7 +488,28 @@
           "page": 1,
           "severity": "warning"
         },
-        "as usual"
+        "as usual",
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: prose lint (warn)",
+          "severity": "warning"
+        },
+        {
+          "actual": "warn",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_LINT",
+          "message": "results lock: added: check MPDF_LINT: warn",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_LINT",
+          "value": "warn"
+        }
       ],
       "summary": {
         "lint": {
@@ -408,6 +518,10 @@
           "literals": 1,
           "number_words": 1,
           "unbacked_comparisons": 1
+        },
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
         }
       }
     }
@@ -883,9 +997,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:396:2",
+      "      ┌─ manuscript/mpdf.typ:400:2",
       "      │",
-      "  396 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))",
+      "  400 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `claim` at manuscript/paper.typ:34:1",
@@ -899,7 +1013,7 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:396:2\n    │\n396 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `claim` at manuscript/paper.typ:34:1\n    claim(\"1 > 0\")[Fine]",
+          "detail": "error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:400:2\n    │\n400 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `claim` at manuscript/paper.typ:34:1\n    claim(\"1 > 0\")[Fine]",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "name at least one of the metrics in expected in the test at manuscript/paper.typ:34:1",
           "key": "manuscript/paper.typ:34:1",
@@ -1418,15 +1532,17 @@
     }
   },
   "font not embedded, warn": {
-    "code": 0,
+    "code": 1,
     "lock": "as usual",
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: WARN: unembedded.pdf: 1 font(s) not embedded: Helvetica (the PDF will render differently elsewhere)"
+      "verify: WARN: unembedded.pdf: 1 font(s) not embedded: Helvetica (the PDF will render differently elsewhere)",
+      "verify: WARN: the paper does not show that checks are relaxed: output checks (warn)",
+      "verify: FAIL: results lock: added: check MPDF_HYGIENE: warn",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
-    "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 1/1 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
-    ],
+    "out": [],
     "report": {
       "findings": [
         "as usual",
@@ -1436,6 +1552,27 @@
           "key": "Helvetica",
           "message": "unembedded.pdf: 1 font(s) not embedded: Helvetica (the PDF will render differently elsewhere)",
           "severity": "warning"
+        },
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: output checks (warn)",
+          "severity": "warning"
+        },
+        {
+          "actual": "warn",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_HYGIENE",
+          "message": "results lock: added: check MPDF_HYGIENE: warn",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_HYGIENE",
+          "value": "warn"
         }
       ],
       "summary": {
@@ -1447,6 +1584,10 @@
           "typst_warnings": 0,
           "unembedded_fonts": 1,
           "unreferenced_figures": 0
+        },
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
         }
       }
     }
@@ -1550,17 +1691,47 @@
     }
   },
   "known answers failed, off": {
-    "code": 0,
+    "code": 1,
     "lock": "as usual",
     "messages": [
-      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: known-answer tests (off)",
+      "verify: FAIL: results lock: added: check MPDF_KAT: off",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
-    "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
-    ],
+    "out": [],
     "report": {
+      "findings": [
+        "as usual",
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: known-answer tests (off)",
+          "severity": "warning"
+        },
+        {
+          "actual": "off",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_KAT",
+          "message": "results lock: added: check MPDF_KAT: off",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_KAT",
+          "value": "off"
+        }
+      ],
       "summary": {
-        "known_answer": null
+        "known_answer": null,
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
       }
     }
   },
@@ -1671,17 +1842,47 @@
     }
   },
   "lint not active, off": {
-    "code": 0,
+    "code": 1,
     "lock": "as usual",
     "messages": [
-      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: prose lint (off)",
+      "verify: FAIL: results lock: added: check MPDF_LINT: off",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
     ],
-    "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), lint off, 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
-    ],
+    "out": [],
     "report": {
+      "findings": [
+        "as usual",
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: prose lint (off)",
+          "severity": "warning"
+        },
+        {
+          "actual": "off",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_LINT",
+          "message": "results lock: added: check MPDF_LINT: off",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_LINT",
+          "value": "off"
+        }
+      ],
       "summary": {
-        "lint": null
+        "lint": null,
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
       }
     }
   },
@@ -1691,7 +1892,10 @@
     "messages": [
       "verify: FAIL: number lint is not active in manuscript/paper.typ (use the paper template or #show: lint-numbers; MPDF_LINT=off skips it)",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
-      "verify: 1 problem(s) found in manuscript/paper.typ"
+      "verify: WARN: the paper does not show that checks are relaxed: prose lint (warn)",
+      "verify: FAIL: results lock: added: check MPDF_LINT: warn",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
     "report": {
@@ -1702,9 +1906,35 @@
           "message": "number lint is not active in manuscript/paper.typ (use the paper template or #show: lint-numbers; MPDF_LINT=off skips it)",
           "severity": "error"
         },
-        "as usual"
+        "as usual",
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: prose lint (warn)",
+          "severity": "warning"
+        },
+        {
+          "actual": "warn",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_LINT",
+          "message": "results lock: added: check MPDF_LINT: warn",
+          "severity": "error"
+        }
       ],
-      "ok": false
+      "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_LINT",
+          "value": "warn"
+        }
+      ],
+      "summary": {
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
+      }
     }
   },
   "lock changed, added and removed": {
@@ -1816,6 +2046,7 @@
     },
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: results lock (warn)",
       "verify: WARN: results lock: added: metric sd: 1.80 a.u.",
       "verify: WARN: results lock: changed: metric mean: 1 kg -> 14.79 a.u.",
       "verify: WARN: results lock: removed: literal gone (was 1)",
@@ -1823,11 +2054,17 @@
       "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (warn)"
     ],
     "report": {
       "findings": [
         "as usual",
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: results lock (warn)",
+          "severity": "warning"
+        },
         {
           "actual": "1.80 a.u.",
           "check": "lock",
@@ -1862,6 +2099,12 @@
           "key": "reference sandve1999",
           "message": "results lock: removed: reference sandve1999 (was unverified)",
           "severity": "warning"
+        }
+      ],
+      "relaxed": [
+        {
+          "setting": "MPDF_LOCK",
+          "value": "warn"
         }
       ],
       "summary": {
@@ -3156,12 +3399,28 @@
     "code": 0,
     "lock": null,
     "messages": [
-      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: results lock (off)"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (off)"
     ],
     "report": {
+      "findings": [
+        "as usual",
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: results lock (off)",
+          "severity": "warning"
+        }
+      ],
+      "relaxed": [
+        {
+          "setting": "MPDF_LOCK",
+          "value": "off"
+        }
+      ],
       "summary": {
         "lock": {
           "file": "manuscript/paper.lock",
@@ -3223,19 +3482,32 @@
     "lock": null,
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: results lock (warn)",
       "verify: note: no results lock at manuscript/paper.lock (mpdf accept writes one)"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (warn)"
     ],
     "report": {
       "findings": [
         "as usual",
         {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: results lock (warn)",
+          "severity": "warning"
+        },
+        {
           "check": "lock",
           "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "message": "no results lock at manuscript/paper.lock (mpdf accept writes one)",
           "severity": "note"
+        }
+      ],
+      "relaxed": [
+        {
+          "setting": "MPDF_LOCK",
+          "value": "warn"
         }
       ],
       "summary": {
@@ -4083,9 +4355,11 @@
     "messages": [
       "verify: WARN: reference sandve2013 (10.1371/journal.pcbi.1003285) has been retracted: retraction notice 10.5555/notice (2020-6-1)",
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: retracted references (warn)",
+      "verify: FAIL: results lock: added: check MPDF_RETRACTED: warn",
       "verify: FAIL: results lock: changed: reference sandve2013: doi:10.1371/journal.pcbi.1003285 -> doi:10.1371/journal.pcbi.1003285 (retracted)",
       "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
-      "verify: 1 problem(s) found in manuscript/paper.typ"
+      "verify: 2 problem(s) found in manuscript/paper.typ"
     ],
     "out": [],
     "report": {
@@ -4101,6 +4375,20 @@
         },
         "as usual",
         {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: retracted references (warn)",
+          "severity": "warning"
+        },
+        {
+          "actual": "warn",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_RETRACTED",
+          "message": "results lock: added: check MPDF_RETRACTED: warn",
+          "severity": "error"
+        },
+        {
           "actual": "doi:10.1371/journal.pcbi.1003285 (retracted)",
           "check": "lock",
           "expected": "doi:10.1371/journal.pcbi.1003285",
@@ -4112,6 +4400,12 @@
         }
       ],
       "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_RETRACTED",
+          "value": "warn"
+        }
+      ],
       "summary": {
         "lock": {
           "file": "manuscript/paper.lock",
@@ -4416,9 +4710,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step",
-      "      ┌─ manuscript/mpdf.typ:534:4",
+      "      ┌─ manuscript/mpdf.typ:538:4",
       "      │",
-      "  534 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")",
+      "  538 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")",
       "      │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `computed-by` at manuscript/paper.typ:34:5",
@@ -4432,7 +4726,7 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step\n    ┌─ manuscript/mpdf.typ:534:4\n    │\n534 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `computed-by` at manuscript/paper.typ:34:5\n    computed-by(\"dataset\", \"Makefile\")",
+          "detail": "error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step\n    ┌─ manuscript/mpdf.typ:538:4\n    │\n538 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `computed-by` at manuscript/paper.typ:34:5\n    computed-by(\"dataset\", \"Makefile\")",
           "hint": "fix the error at key (file:line:col) in the manuscript; detail holds Typst's full message",
           "key": "manuscript/paper.typ:34:5",
           "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step",
@@ -5430,9 +5724,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
-      "      ┌─ manuscript/mpdf.typ:465:2",
+      "      ┌─ manuscript/mpdf.typ:469:2",
       "      │",
-      "  465 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))",
+      "  469 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `verified-fig` at manuscript/paper.typ:84:1",
@@ -5447,7 +5741,7 @@
         {
           "actual": "fig3",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats\n    ┌─ manuscript/mpdf.typ:465:2\n    │\n465 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `verified-fig` at manuscript/paper.typ:84:1\n    verified-fig(…)",
+          "detail": "error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats\n    ┌─ manuscript/mpdf.typ:469:2\n    │\n469 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `verified-fig` at manuscript/paper.typ:84:1\n    verified-fig(…)",
           "expected": "one of: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
           "hint": "replace 'fig3' with 'fig1' (the closest known key) at manuscript/paper.typ:84:1, or use another key from expected",
           "key": "manuscript/paper.typ:84:1",

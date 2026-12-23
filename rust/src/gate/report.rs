@@ -41,6 +41,7 @@ pub const HINTS: &[(&str, &str)] = &[
     ("kat", "fix the analysis step, or the hand-worked answer if it is wrong; then run mpdf kat"),
     ("kat-report", "run mpdf kat"),
     ("kat-coverage", "add a hand-worked answer to kat/<name>/metrics.tsv or a formula to kat/oracle.awk"),
+    ("relaxed", "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template"),
     ("lock", "if the change is intended run mpdf accept; otherwise find what changed the result"),
     ("data-contract", "fix the dataset at the CSV line in key, or change its .schema deliberately"),
     ("reference-list", "fix the line of manuscript/references.tsv named in key (expected vs actual)"),

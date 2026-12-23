@@ -147,8 +147,19 @@ fn ask(key: &str, doi: &str, resolver: &str, out: &mut dyn Write) -> Result<Valu
             _ => format!("could not run curl: {e}"),
         })?;
     if !output.status.success() {
-        for line in String::from_utf8_lossy(&output.stderr).lines() {
+        let said = String::from_utf8_lossy(&output.stderr);
+        for line in said.lines() {
             let _ = writeln!(out, "  {line}");
+        }
+        // Too many requests, or trouble at the registry: that says nothing
+        // about the DOI, so nobody should take it for a wrong one.
+        let status = said.rsplit_once("returned error: ").map(|(_, rest)| rest);
+        let status = status.map(|rest| rest.trim_end().split(' ').next().unwrap_or_default());
+        if let Some(status) = status.filter(|s| *s == "429" || s.starts_with('5')) {
+            return Err(format!(
+                "{key}: {resolver} is busy or has a problem (HTTP {status}), so DOI {doi} could \
+                 not be checked. Nothing is wrong with the reference; try again later"
+            ));
         }
         return Err(format!(
             "{key}: DOI {doi} did not resolve at {resolver} \

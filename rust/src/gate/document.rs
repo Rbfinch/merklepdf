@@ -110,6 +110,7 @@ pub fn methods(gate: &mut Gate) -> Result<Vec<String>, Stop> {
         hash: Option<String>,
     }
     let facts = gate.facts;
+    let sorted = gate.store.all_sorted().unwrap_or_default();
     let mut statements: BTreeMap<(&str, &str, &str), Statement> = BTreeMap::new();
     for item in list(facts, "methods") {
         let id = (text(item, "kind"), text(item, "key"), text(item, "path"));
@@ -123,7 +124,11 @@ pub fn methods(gate: &mut Gate) -> Result<Vec<String>, Stop> {
                 .unwrap_or("-"),
             action: text(item, "action_hash"),
             page,
-            hash: gate.store.hash_file(id.2.as_ref()).ok(),
+            hash: gate.store.hash_file(id.2.as_ref()).ok().map(|hash| {
+                // The steps read the sorted form of a sorted dataset.
+                let made = sorted.iter().find(|(_, from, _)| *from == hash);
+                made.map_or(hash.clone(), |(_, _, to)| to.clone())
+            }),
         });
         statement.page = statement.page.min(page);
     }

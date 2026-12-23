@@ -199,18 +199,18 @@ const CASES: &[Case] = cases! {
     // 7 and 8: claims and lint
     "false claim" ["claim lock"] "" FALSE_CLAIM;
     "all lint" ["lint-number lint-number-word lint-comparison lint-path"] "" LINT;
-    "all lint, warn" ["lint-number lint-number-word lint-comparison lint-path"] "MPDF_LINT=warn" LINT;
-    "all lint, off" [""] "MPDF_LINT=off" LINT;
+    "all lint, warn" ["lint-number lint-number-word lint-comparison lint-path relaxed lock"] "MPDF_LINT=warn" LINT;
+    "all lint, off" ["relaxed lock"] "MPDF_LINT=off" LINT;
     "lint not active" ["lint-inactive"] "" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
-    "lint not active, warn" ["lint-inactive"] "MPDF_LINT=warn" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
-    "lint not active, off" [""] "MPDF_LINT=off" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
+    "lint not active, warn" ["lint-inactive relaxed lock"] "MPDF_LINT=warn" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
+    "lint not active, off" ["relaxed lock"] "MPDF_LINT=off" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
 
     // 9: references
     "plain bibliography" ["bibliography"] "" |c| c.change("build/facts.json", |f| f["bibs"] = json!(3));
     "unverified reference" ["reference-unverified lock"] "" EXTRA;
     "unverified reference, error" ["reference-unverified lock"] "MPDF_UNVERIFIED_REFS=error" EXTRA;
     "retracted" ["reference-retracted lock"] "" |c| notice(c, "retraction", json!([2020, 6, 1]));
-    "retracted, warn" ["reference-retracted lock"] "MPDF_RETRACTED=warn" |c| notice(c, "retraction", json!([2020, 6, 1]));
+    "retracted, warn" ["reference-retracted lock relaxed"] "MPDF_RETRACTED=warn" |c| notice(c, "retraction", json!([2020, 6, 1]));
     "withdrawn, no date" ["reference-retracted lock"] "" |c| notice(c, "withdrawal", json!([]));
     "partly retracted" ["reference-retracted lock"] "" |c| notice(c, "partial-retraction", json!(["2020"]));
     "expression of concern" ["reference-concern"] "" |c| notice(c, "expression-of-concern", json!([2021]));
@@ -225,7 +225,7 @@ const CASES: &[Case] = cases! {
 
     // 10: known answers
     "known answers failed" ["kat"] "" KAT_FAILED;
-    "known answers failed, off" [""] "MPDF_KAT=off" KAT_FAILED;
+    "known answers failed, off" ["relaxed lock"] "MPDF_KAT=off" KAT_FAILED;
     "known answers failed, no list" ["kat"] "" |c| c.change("build/kat.json", |k| { k["failures"] = json!(1); k["checks"] = json!([]); });
     "no known-answer report" ["kat-report"] "" |c| c.remove("build/kat.json");
     "no known-answer report, error" ["kat-report"] "MPDF_KAT=error" |c| c.remove("build/kat.json");
@@ -236,14 +236,14 @@ const CASES: &[Case] = cases! {
     // 11: the lock
     "no lock" ["lock"] "" |c| c.remove(LOCK);
     "no lock, required" ["lock"] "MPDF_LOCK=require" |c| c.remove(LOCK);
-    "no lock, warn" ["lock"] "MPDF_LOCK=warn" |c| c.remove(LOCK);
-    "no lock, off" [""] "MPDF_LOCK=off" |c| c.remove(LOCK);
+    "no lock, warn" ["lock relaxed"] "MPDF_LOCK=warn" |c| c.remove(LOCK);
+    "no lock, off" ["relaxed"] "MPDF_LOCK=off" |c| c.remove(LOCK);
     "no lock, update" [""] "MPDF_LOCK=update" |c| c.remove(LOCK);
     "lock required and present" [""] "MPDF_LOCK=require" same;
     "lock elsewhere" ["lock"] "MPDF_LOCK_FILE=elsewhere.lock" same;
     "lock elsewhere, update" [""] "MPDF_LOCK=update MPDF_LOCK_FILE=elsewhere.lock" same;
     "lock changed, added and removed" ["lock"] "" LOCK_CHANGED;
-    "lock changed, warn" ["lock"] "MPDF_LOCK=warn" LOCK_CHANGED;
+    "lock changed, warn" ["lock relaxed"] "MPDF_LOCK=warn" LOCK_CHANGED;
     "lock changed, update" [""] "MPDF_LOCK=update" LOCK_CHANGED;
     "lock up to date, update" [""] "MPDF_LOCK=update" same;
     "update with a problem" ["claim"] "MPDF_LOCK=update" |c| { FALSE_CLAIM(c); LOCK_CHANGED(c) };
@@ -266,10 +266,10 @@ const CASES: &[Case] = cases! {
     // 14: hygiene
     "no alt text" ["figure-alt"] "" NO_ALT;
     "all hygiene" ["figure-alt figure-unreferenced typst-warning"] "" HYGIENE;
-    "all hygiene, warn" ["figure-alt figure-unreferenced typst-warning"] "MPDF_HYGIENE=warn" HYGIENE;
-    "all hygiene, off" [""] "MPDF_HYGIENE=off" HYGIENE;
+    "all hygiene, warn" ["figure-alt figure-unreferenced typst-warning relaxed lock"] "MPDF_HYGIENE=warn" HYGIENE;
+    "all hygiene, off" ["relaxed lock"] "MPDF_HYGIENE=off" HYGIENE;
     "font not embedded" ["font-embedding"] "MPDF_PDF=unembedded.pdf" |c| { std::fs::copy(project().join("tests/fixtures/unembedded.pdf"), c.path("unembedded.pdf")).unwrap(); };
-    "font not embedded, warn" ["font-embedding"] "MPDF_PDF=unembedded.pdf MPDF_HYGIENE=warn" |c| { std::fs::copy(project().join("tests/fixtures/unembedded.pdf"), c.path("unembedded.pdf")).unwrap(); };
+    "font not embedded, warn" ["font-embedding relaxed lock"] "MPDF_PDF=unembedded.pdf MPDF_HYGIENE=warn" |c| { std::fs::copy(project().join("tests/fixtures/unembedded.pdf"), c.path("unembedded.pdf")).unwrap(); };
     "no PDF" [""] "MPDF_PDF=nowhere.pdf" same;
     "damaged PDF" [""] "MPDF_PDF=Makefile" same;
 

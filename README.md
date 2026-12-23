@@ -27,7 +27,7 @@ Silicon are on the
 [releases page](https://github.com/Rbfinch/merklepdf/releases). For example:
 
 ```sh
-v=0.2.0 target=x86_64-unknown-linux-musl   # or aarch64-unknown-linux-musl, aarch64-apple-darwin
+v=0.3.0 target=x86_64-unknown-linux-musl   # or aarch64-unknown-linux-musl, aarch64-apple-darwin
 url=https://github.com/Rbfinch/merklepdf/releases/download/v$v
 curl -fLO "$url/merklepdf-$v-$target.tar.gz" -fLO "$url/SHA256SUMS"
 sha256sum -c --ignore-missing SHA256SUMS   # on macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
@@ -70,6 +70,7 @@ your own. It needs `gnuplot` and the DejaVu fonts, and never overwrites a file.
 | `mpdf verify` | `make verify` | build, run the known-answer tests and check the paper |
 | `mpdf watch` | `make watch` | show a draft and check it after every save |
 | `mpdf accept` | `make accept` | record the paper's current results in `manuscript/paper.lock` |
+| `mpdf reproduce` | | build, then run every step twice more and compare the bytes |
 | `mpdf kat` | `make kat` | the known-answer tests alone |
 | `mpdf references` | `make references` | save DOI metadata for `manuscript/references.tsv` (network) |
 | `mpdf references --refresh` | `make references-refresh` | ask again about every DOI: new retractions, corrections |
@@ -293,9 +294,10 @@ have reviewed the result.
 * **Any command.** Use Python, R, Julia, awk, gnuplot, a binary, or a shell
   pipeline (`["sh", "-c", "..."]`). List every file it reads in `inputs` (or
   `stdin`), and its tools in `tools`: each has a `[tool.NAME]` table that says
-  how to ask for its version. Only declared inputs are tracked, and the script
-  is responsible for its own determinism (fixed seeds, sorted output, fixed
-  float precision).
+  how to ask for its version. The step runs in a folder that holds only these
+  files ([below](#steps-see-only-what-they-declare)). The script is responsible
+  for its own determinism (fixed seeds, sorted output, fixed float precision),
+  which `mpdf reproduce` tests.
 * **Output.** By default the command's stdout is the output. Tools that write
   to a named file get `{out}`, a temporary path with the extension of the
   output's path, so `ggsave()` and `savefig()` pick the right format. For
@@ -331,6 +333,61 @@ Mistakes in the file are reported before anything runs, and one failing step
 does not hide another. [rust/PORT.md](rust/PORT.md#provtoml) describes every
 field, and shows how to convert the `.mk` files of an earlier version.
 
+### Steps see only what they declare
+
+A file that a step reads but does not list would be a hole in the record: when it
+changes, the step is not run again. So `mpdf build` runs each step, and the
+compile of the paper, in a new folder that holds only its declared inputs, as they
+are in the store. What the step leaves there besides its outputs is deleted. A step
+that needs another file fails, and the finding says what to add:
+
+```
+put:   [step.summary] does not declare "analysis/summary.awk", which its command or its errors
+       name: if it reads that, add it to inputs under [step.summary] in mpdf.toml
+```
+
+A step that cannot run this way can have `isolate = false` in `mpdf.toml`. It then
+runs in the project's folder, and `build/verify.json` lists it under
+`not_isolated`.
+
+This finds mistakes; it is not a sandbox. A step can still read a file by its
+absolute path or use the network, and a program that carries on without a missing
+file is not noticed. Results already in the store are used again without running
+the step, so run `mpdf reproduce` to test those too.
+
+### Does a step give the same bytes every time?
+
+`mpdf reproduce` builds the project, then runs every step and the paper twice more
+without the stored results, the second time in a later second. It names each step
+whose bytes differ from each other or from the stored result, and exits with 1. The
+report is `build/reproduce.json`, and nothing in the store changes. Name steps to
+test only those: `mpdf reproduce plot:fig2`.
+
+It cannot show a difference that needs another computer or another day.
+
+### When the order of the rows does not matter
+
+Some tools write the same rows in a different order each time. For the store that
+is another dataset, and everything that depends on it changes. With `sort_rows` the
+order no longer counts:
+
+```toml
+[dataset.dataset]
+file = "data/sample_readings.csv"
+sort_rows = true
+out = "build/data.csv"
+```
+
+The steps then read a sorted form: the header first, the rows in the order of
+their bytes, one style of quotes and line ends. Values and repeated rows stay as
+they are, and the sorted form is what the dataset hash stands for. The original
+file is kept in the store too, and `build/verify.json` has both hashes under
+`summary.sorted_datasets`. The contract is checked on the original, so its line
+numbers are those of your file.
+
+It is off unless you ask for it, because the order can carry meaning, for example
+in a series without a time column.
+
 ## Guarding the prose: number lint and claims
 
 merklepdf proves where a cited value came from. It cannot stop text that
@@ -351,7 +408,8 @@ which matters most when a draft is written or edited by an AI model.
   ```
 
   `MPDF_LINT=warn mpdf verify` only reports, and `MPDF_LINT=off` skips the
-  whole prose lint (this and the next item).
+  whole prose lint (this and the next item). Either way
+  [the paper says so](#relaxed-checks-show).
 * **Number words and comparisons.** Numbers written as words also fail:
   "two" to "ninety-nine", "hundred", "thousand", "million", "billion",
   "twice", "thrice" and "dozen" (not "one", which is mostly a pronoun, and
@@ -696,6 +754,22 @@ Figures are locked by SHA-256 of their bytes, whatever the store's hash, so
 a different gnuplot or font also shows up as a change (see
 [Pinned toolchain](#pinned-toolchain-byte-identical-output-across-machines)).
 
+### Relaxed checks show
+
+Five settings make `mpdf verify` weaker: `MPDF_LINT`, `MPDF_HYGIENE`, `MPDF_KAT`,
+`MPDF_RETRACTED` and `MPDF_LOCK`. A paper made with one of them says so:
+
+- every page of the PDF, and the top of the HTML, has a line such as
+  "Relaxed checks: prose lint (warn)";
+- the last line of `mpdf verify` ends with it, and `build/verify.json` has a list,
+  `relaxed`;
+- the results lock gets a line for it, so `mpdf verify` fails until the author runs
+  `mpdf accept` with the same setting, and again when the setting is gone. The
+  exception is `MPDF_LOCK`, which decides whether the lock is looked at.
+
+A paper started with an older version needs the present `manuscript/mpdf.typ` to
+show the line. Until then there is a warning (`relaxed`).
+
 ## Feedback loop for AI agents: `verify --json`
 
 [AGENTS.md](rust/template/AGENTS.md) is the guide for the agent: the rules, this loop, how to
@@ -827,6 +901,8 @@ The check ids are:
   `reference-unused`
 * build: `data-contract`, `manifest`, `step`, `build`, `setup`, and `config`
   (a mistake in `mpdf.toml`)
+* settings: `relaxed` (the paper cannot show that a check is relaxed)
+* `reproduce`: only in `build/reproduce.json`
 
 ## The writing loop: watch and verify
 

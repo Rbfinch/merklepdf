@@ -31,6 +31,8 @@ pub struct Options {
     pub font_dir: Option<PathBuf>,
     /// Show a tick after each claim (`--claim-marks`).
     pub claim_marks: bool,
+    /// The checks that are relaxed, as the paper shows them. Empty for none.
+    pub relaxed: String,
     /// Mark every page as an unverified preview (`mpdf watch`).
     pub preview: bool,
 }
@@ -81,6 +83,9 @@ impl ProjectWorld {
         let mut inputs = Dict::new();
         let marks = if options.claim_marks { "on" } else { "off" };
         inputs.insert("claim-marks".into(), marks.into_value());
+        if !options.relaxed.is_empty() {
+            inputs.insert("relaxed".into(), options.relaxed.clone().into_value());
+        }
         if options.preview {
             inputs.insert("preview".into(), "on".into_value());
         }

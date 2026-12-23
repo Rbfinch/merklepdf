@@ -20,6 +20,7 @@ fn output_is_byte_identical() {
         document: PAPER.into(),
         font_dir: merklepdf::project::font_dir(&copy.0),
         claim_marks: false,
+        relaxed: String::new(),
         preview: false,
     };
     let world = ProjectWorld::new(&options).unwrap();

@@ -165,6 +165,9 @@ fn extra(copy: &Copy) {
         "#verified-bibliography(extra: \"/manuscript/extra.yml\")",
     );
     insert(copy, "See @nodoi.");
+    let own = "inputs = [\"manuscript/mpdf.typ\", ";
+    let more = "inputs = [\"manuscript/extra.yml\", \"manuscript/mpdf.typ\", ";
+    copy.edit("mpdf.toml", own, more);
 }
 
 /// A name, a check that must report something (or nothing), and the change.
@@ -259,6 +262,35 @@ fn every_edit_gets_the_findings_of_verify() {
             });
         }
     });
+}
+
+/// The build cannot see a file that the paper does not declare. The draft can,
+/// so it says so, in its own words.
+#[test]
+#[ignore = "needs a built project"]
+fn an_undeclared_file_is_reported_in_the_draft() {
+    let session = Session::new("undeclared", &["--no-serve", "-j1"]);
+    let copy = &session.copy;
+    session.agrees("before any edit");
+    copy.write("manuscript/more.typ", "More words.\n");
+    insert(copy, "#include \"more.typ\"");
+    let draft = session.settled()["report"].clone();
+    let verified = verify(copy);
+    // Of the PDF and the HTML, verify reports the one that failed first.
+    let is_paper = |f: &Value| f["key"].as_str().unwrap().starts_with("typst:");
+    for report in [&draft, &verified] {
+        assert!(!report.to_string().contains(".cas/tmp"), "{report:#}");
+        assert_eq!(report["ok"], false);
+        let findings = report["findings"].as_array().unwrap();
+        let hint = findings
+            .iter()
+            .filter(|f| f["check"] == "step" && is_paper(f))
+            .map(|f| f["hint"].as_str().unwrap())
+            .next();
+        let hint = hint.unwrap_or_else(|| panic!("{report:#}"));
+        assert!(hint.contains("\"manuscript/more.typ\""), "{hint}");
+        assert!(hint.contains("inputs under [paper] in mpdf.toml"), "{hint}");
+    }
 }
 
 /// Editors save in different ways, and files come and go.

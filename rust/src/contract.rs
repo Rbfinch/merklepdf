@@ -638,6 +638,75 @@ impl<'d> Csv<'d> {
     }
 }
 
+/// The same table with its rows in one standard order and form: the header
+/// first, the rows sorted by the bytes of their values from left to right,
+/// quotes only where they are needed and `\n` after every line. Values and
+/// repeated rows stay as they are. The result is part of a dataset's identity,
+/// so it must never change.
+pub fn sort_rows(data: &[u8]) -> Result<Vec<u8>, String> {
+    if data.contains(&0) {
+        return Err("the file holds a zero byte, so it is not a CSV file".into());
+    }
+    let mut reader = Csv::new(data);
+    let mut header = Vec::new();
+    while let Some(name) = reader.field() {
+        header.push(name);
+        if reader.end != End::Comma {
+            break;
+        }
+    }
+    let width = header.len();
+    if width == 0 {
+        return Err("the file is empty".into());
+    }
+    let mut rows: Vec<Vec<Vec<u8>>> = Vec::new();
+    while let Some(row) = reader.row(width) {
+        if row.found != width {
+            return Err(format!(
+                "line {} has {} fields; the header has {width}",
+                row.line, row.found
+            ));
+        }
+        rows.push(
+            row.values
+                .into_iter()
+                .map(Option::unwrap_or_default)
+                .collect(),
+        );
+    }
+    if let Some(warning) = reader.warnings.first() {
+        let [line, what] = read_fields(warning.trim_end());
+        let what = what.split('\t').next().unwrap_or_default();
+        return Err(format!("line {line} {what}"));
+    }
+    rows.sort_unstable();
+    let mut text = Vec::with_capacity(data.len());
+    for row in std::iter::once(&header).chain(&rows) {
+        for (i, value) in row.iter().enumerate() {
+            if i > 0 {
+                text.push(b',');
+            }
+            if value
+                .iter()
+                .any(|b| matches!(b, b',' | b'"' | b'\n' | b'\r'))
+            {
+                text.push(b'"');
+                for &byte in value {
+                    if byte == b'"' {
+                        text.push(b'"');
+                    }
+                    text.push(byte);
+                }
+                text.push(b'"');
+            } else {
+                text.extend(value);
+            }
+        }
+        text.push(b'\n');
+    }
+    Ok(text)
+}
+
 /// Give repeated names their position as a suffix, with as many zeros before
 /// it as it takes to make every name different. Case does not matter.
 fn distinct(names: Vec<String>) -> Vec<String> {
@@ -673,6 +742,31 @@ mod tests {
         for bad in ["", ".", "-", "1e", "e3", "1.2.3", "--1", "0x1", "inf", " 1"] {
             assert!(!decimal(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn sorted_rows() {
+        let sort = |text: &str| sort_rows(text.as_bytes());
+        let sorted = "b,a\n1,\"x, y\"\n1,z\n10,\n10,\n2,\"say \"\"hi\"\"\"\n";
+        for same in [
+            "b,a\n2,\"say \"\"hi\"\"\"\n10,\n1,z\n1,\"x, y\"\n10,\n",
+            "\u{feff}b,a\r\n10,\r\n1,\"x, y\"\r\n10,\r\n2,\"say \"\"hi\"\"\"\r\n1,\"z\"",
+            sorted,
+        ] {
+            assert_eq!(sort(same).unwrap(), sorted.as_bytes(), "{same}");
+        }
+        // One value more or less is another dataset.
+        assert_ne!(
+            sort("b,a\n1,z\n").unwrap(),
+            sort("b,a\n1,z\n1,z\n").unwrap()
+        );
+        assert_eq!(sort("").unwrap_err(), "the file is empty");
+        assert_eq!(
+            sort("a,b\n1,2\n3\n").unwrap_err(),
+            "line 3 has 1 fields; the header has 2"
+        );
+        let open = sort("a,b\n1,\"2\n").unwrap_err();
+        assert_eq!(open, "line 2 has a quote that is never closed");
     }
 
     #[test]
