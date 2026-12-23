@@ -1,4 +1,4 @@
-# Contributions
+# Contributing
 
 **Ideas are welcome.** Please submit them as
 [issues](https://github.com/Rbfinch/merklepdf/issues).
