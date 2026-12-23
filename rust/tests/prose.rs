@@ -356,6 +356,38 @@ fn titles_and_descriptions_are_linted() {
     assert!(paper.read("build/paper.html").contains(&wanted), "{wanted}");
 }
 
+/// Typst makes these numbers, so nobody typed them. What stands beside them is
+/// still checked, also in a footnote.
+#[test]
+#[ignore = "needs typst and gnuplot"]
+fn generated_numbers_pass_and_typed_ones_do_not() {
+    let paper = paper("numbers");
+    let original = paper.read(FILE);
+    let own = "#set heading(numbering: \"1.1\")\n";
+    let same: &[&str] = &[];
+    #[rustfmt::skip]
+    let cases: &[(&str, String, &[&str])] = &[
+        ("headings", format!("{own}== Sub <sub>\n=== Deep\nSee @sub."), same),
+        ("a number in a heading", format!("{own}== Sub 42\n== Sub 3.2"), &["lint-number 3.2", "lint-number 42"]),
+        ("with the usual numbering", "== Sub 42".into(), &["lint-number 42"]),
+        ("without numbering", "#set heading(numbering: none)\n== Sub 42".into(), &["lint-number 42"]),
+        ("footnotes", "A.#footnote[B.] <f> C.#footnote[D.] See @f and#footnote(<f>).".into(), same),
+        ("numbers by footnotes", "A 77.#footnote[B 42.]".into(), &["lint-number 42", "lint-number 77"]),
+        ("a footnote in one", "A.#footnote[B.#footnote[C 42.]]".into(), &["lint-number 42"]),
+        ("other lint in footnotes", "A.#footnote[Twelve is higher than `data/x.csv`.]".into(),
+            &["lint-number-word Twelve", "lint-comparison higher", "lint-path data/x.csv"]),
+        ("helpers in footnotes", "A.#footnote[It is #metric(\"rise\", unit: \"mm\"), #literal(reason: \"x\")[7], and #claim(\"rise > 0\")[higher].]".into(), same),
+        ("lists", "#set enum(numbering: \"1.1)\", full: true)\n5. a\n  + b\n+ c".into(), same),
+        ("a number in a list", "#set enum(numbering: \"1)\")\n+ a 42".into(), &["lint-number 42"]),
+        ("captions", "#set figure(numbering: \"1.1\")\n#figure(table[a], caption: [B 42.]) <t>\n@t".into(), &["lint-number 42"]),
+        ("outline", "#outline()".into(), same),
+    ];
+    for (name, text, wanted) in cases {
+        paper.write(FILE, &format!("{original}\n= More\n{text}\n"));
+        assert_eq!(found(&paper), *wanted, "{name}");
+    }
+}
+
 /// Papers whose `mpdf.typ` comes from an earlier release stay as they are.
 #[test]
 #[ignore = "needs typst and gnuplot"]

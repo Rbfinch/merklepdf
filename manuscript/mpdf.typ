@@ -29,7 +29,7 @@
 //
 // Prose lint: inside the template, every number in the text records a
 // <prov-bare> marker unless it comes from #metric(), #literal[], generated
-// numbering (headings, equations, figures, lists), a reference, or raw/code.
+// numbering (headings, footnotes, equations, figures, lists), a reference, or raw/code.
 // In equations, integers (exponents, constants) pass and decimals are
 // flagged. Number words ("three", "twice") record <prov-bare-word>: write
 // them with #metric(key, words: true). Comparisons and statistical words
@@ -315,6 +315,24 @@
   }
 }
 
+// Numbering patterns that do not trip the lint.
+#let _numbering(pattern) = (..n) => _quiet(numbering(pattern, ..n))
+
+// Content that begins with its own number, such as a heading. That number passes
+// the lint, and what follows does not: `_to-come` counts the numbers of the lint
+// that the generated text holds.
+#let _to-come = state("prov-to-come", 0)
+#let _numbered(it, pattern, count, of) = {
+  if pattern == none { return it }
+  context {
+    let shown = numbering(pattern, ..count.at(of.location()))
+    let text = if type(shown) == str { shown } else { _plain(shown) }
+    _to-come.update(text.matches(_NUM).len())
+  }
+  it
+  _to-come.update(0)
+}
+
 #let lint-numbers(body) = {
   show raw: it => {
     context if not it.block and _exempt.get() == 0 and it.text.match(_PATH) != none {
@@ -335,8 +353,22 @@
     it
     _in-math.update(n => n - 1)
   }
+  // Numbers that Typst makes, also when the paper sets a pattern of its own.
+  show heading: it => _numbered(it, it.numbering, counter(heading), it)
+  show figure.caption: it => _numbered(it, it.numbering, it.counter, it)
+  show outline: it => _quiet(it)
+  show enum: it => if type(it.numbering) != str { it } else {
+    let (children, numbering, ..rest) = it.fields()
+    let _ = rest.remove("label", default: none)
+    enum(..rest, numbering: _numbering(numbering), ..children)
+  }
+  show footnote: it => _quiet(it)
+  show footnote.entry: it => _numbered(it, it.note.numbering, counter(footnote), it.note)
   show _NUM: it => context {
-    if _exempt.get() > 0 or (_in-math.get() > 0 and not it.text.contains(".")) {
+    if _to-come.get() > 0 {
+      _to-come.update(n => n - 1)
+      it
+    } else if _exempt.get() > 0 or (_in-math.get() > 0 and not it.text.contains(".")) {
       it
     } else {
       [#metadata((text: it.text, page: here().page()))<prov-bare>]
@@ -358,9 +390,6 @@
   [#metadata(true)<prov-lint-active>]
   body
 }
-
-// Numbering patterns that do not trip the lint.
-#let _numbering(pattern) = (..n) => _quiet(numbering(pattern, ..n))
 
 // The marker the gate collects. `ref` names the manifest artifact
 // whose hash is cited (for metrics: the TSV the value came from).
@@ -780,6 +809,8 @@
   assert(type(strict) == array and strict.all(name => type(name) == str and name.trim() != ""),
     message: "mpdf: paper strict: expects a list of section names, e.g. (\"Methods\", \"Results\")")
   set document(title: if title == none { none } else { _plain(title) }, author: authors, date: none)
+  // Typst lays footnotes out with the page, where the rules of the text do not reach.
+  show footnote.entry: it => lint-numbers(it)
   set heading(numbering: _numbering("1."))
   set math.equation(numbering: _numbering("(1)"))
   set figure(numbering: _numbering("1"))

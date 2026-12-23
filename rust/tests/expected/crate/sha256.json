@@ -6,7 +6,6 @@
       "100644 Makefile a copy",
       "100644 cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8 a copy",
       "100644 cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863 a copy",
-      "100644 cas/9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1 a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
       "100644 cas/<action of build/fig2.svg> a copy",
@@ -28,6 +27,7 @@
       "100644 cas/cb5652e808d2ec8a461f5c419871f1c2e0db2e536383be4b99398b1e8106c459 a copy",
       "100644 cas/cb7b17df3768cb5367e2c1006f921b7a8c4d881db7d8719e148264caa2c8cecf a copy",
       "100644 cas/e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c a copy",
+      "100644 cas/f622f3fc78718adf4b6dfbc088b3ba13a65f25123af89788369f887678896346 a copy",
       "100644 cas/f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d a copy",
       "100644 cas/faf486ca7422a16d07abb945f37989da3b8c24b5765e01276a59bd938c8dc486 a copy",
       "100644 data/sample_readings.csv a copy",
@@ -122,9 +122,6 @@
               "@id": "cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863"
             },
             {
-              "@id": "cas/9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1"
-            },
-            {
               "@id": "cas/<action of build/fig1.svg>"
             },
             {
@@ -186,6 +183,9 @@
             },
             {
               "@id": "cas/e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c"
+            },
+            {
+              "@id": "cas/f622f3fc78718adf4b6dfbc088b3ba13a65f25123af89788369f887678896346"
             },
             {
               "@id": "cas/f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d"
@@ -321,15 +321,6 @@
           "encodingFormat": "text/csv",
           "identifier": "sha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863",
           "name": "build/data.csv"
-        },
-        {
-          "@id": "cas/9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "39639",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1",
-          "name": "manuscript/mpdf.typ"
         },
         {
           "@id": "cas/<action of build/fig1.svg>",
@@ -519,6 +510,15 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "sha256:e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c",
           "name": "queries/summary_stats.sql"
+        },
+        {
+          "@id": "cas/f622f3fc78718adf4b6dfbc088b3ba13a65f25123af89788369f887678896346",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "41010",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:f622f3fc78718adf4b6dfbc088b3ba13a65f25123af89788369f887678896346",
+          "name": "manuscript/mpdf.typ"
         },
         {
           "@id": "cas/f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d",
@@ -824,7 +824,7 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1"
+              "@id": "cas/f622f3fc78718adf4b6dfbc088b3ba13a65f25123af89788369f887678896346"
             },
             {
               "@id": "cas/faf486ca7422a16d07abb945f37989da3b8c24b5765e01276a59bd938c8dc486"
@@ -892,7 +892,7 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1"
+              "@id": "cas/f622f3fc78718adf4b6dfbc088b3ba13a65f25123af89788369f887678896346"
             },
             {
               "@id": "cas/faf486ca7422a16d07abb945f37989da3b8c24b5765e01276a59bd938c8dc486"

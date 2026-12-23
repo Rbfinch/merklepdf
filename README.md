@@ -396,7 +396,7 @@ which matters most when a draft is written or edited by an AI model.
 
 * **Number lint.** The paper template marks every number in the text. A
   number is fine if it comes from `#metric()`, from generated numbering
-  (headings, equations, figures, lists, references) or from raw/code. A
+  (headings, footnotes, equations, figures, lists, outlines, references) or from raw/code. A
   deliberate constant is also fine with the reason why nothing computes it:
   `#literal(reason: "whisker length of a box plot")[1.5]`. Without a reason
   there is a finding, `literal-reason`. Literals are counted in the verify

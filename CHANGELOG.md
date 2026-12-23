@@ -11,6 +11,9 @@
 - `#literal(reason: "...")[1.5]`: a literal needs a reason, which goes in the lock.
 - The number and comparison lint covers the title and the description of each figure.
   Both can hold metrics.
+- The number lint no longer rejects the numbers of footnotes and outlines, or of
+  headings, lists and figures whose numbering the paper sets itself.
+- **The lint covers the text of footnotes.** Before, it did not look there.
 
 Existing papers stay as they are: no new findings, and the same lock. To use the new
 checks, copy `manuscript/mpdf.typ`, `manuscript/style.css` and `AGENTS.md` from a folder
