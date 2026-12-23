@@ -15,6 +15,7 @@ mpdf accept     # record the results the paper now shows, once you have reviewed
 | `manuscript/mpdf.typ`, `style.css` | The helpers and the layout |
 | `kat/` | A small dataset with answers worked out by hand |
 | `bin/toolchain`, `toolchain.lock` | Install the pinned tools, and check them |
+| `AGENTS.md` | The rules for an AI agent that helps to write the paper |
 | `bin/audit` | Checks the record without mpdf |
 
 To start your own paper, replace the data, its schema, the scripts and the text.

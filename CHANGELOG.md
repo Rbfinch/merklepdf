@@ -1,5 +1,18 @@
 # Changes
 
+## Not released yet
+
+- `AGENTS.md` is a guide for AI agents that help to write a paper: the rules, the
+  loop with `mpdf verify`, and what only the author may do. `mpdf init` writes it.
+- The checks read the paper with the same fonts and options as the compile. Before,
+  a font that only your computer has could hide a warning.
+- A step that made something else when it ran again is reused from then on. Before,
+  it ran in every build.
+- A step whose input changes while it runs is stopped, and nothing is published.
+
+To use the guide in an older paper, copy `AGENTS.md` from a folder made by
+`mpdf init`.
+
 ## 0.2.0
 
 - `build/provenance.json` has a new value, `lineage_root`: one hash of the results

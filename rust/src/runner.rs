@@ -23,7 +23,7 @@ use crate::gate::{self, Facts, Settings};
 use crate::json;
 use crate::known;
 use crate::manifest::{self, save};
-use crate::project::{CAS, DB, FINDINGS, Surroundings, report};
+use crate::project::{CAS, DB, FINDINGS, Surroundings, report, typst_options};
 use crate::put::{self, Context, Failure, Outcome, Request};
 use crate::references::snapshot_of;
 use crate::store::Store;
@@ -335,7 +335,7 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
         return Ok(u8::from(!built));
     }
     let environment = surroundings.map(|s| s.environment).unwrap_or_default();
-    match gate(built, &document, environment, goal) {
+    match gate(built, &document, environment, options.claim_marks, goal) {
         Ok(passed) => Ok(u8::from(!(built && passed))),
         Err(message) => failed(message),
     }
@@ -377,10 +377,12 @@ fn gate(
     built: bool,
     document: &str,
     environment: Vec<(&'static str, PathBuf)>,
+    claim_marks: bool,
     goal: Goal,
 ) -> Result<bool, String> {
     let mut settings = settings(document, environment)?;
     settings.findings = Some(FINDINGS.into());
+    settings.claim_marks = claim_marks;
     if goal == Goal::Accept {
         settings.lock = "update".into();
     }
@@ -641,7 +643,8 @@ impl<'a> Build<'a> {
             Work::KnownAnswers => self.known_answers(store, out),
             Work::Facts => {
                 let source = &self.config.paper.source;
-                let facts = Evaluation::run(".", source, &self.environment());
+                let facts =
+                    Evaluation::run(".", source, &self.typst_options(), &self.environment());
                 let saved = facts.save(FACTS.as_ref());
                 saved.map_err(|e| Failure::Error(format!("could not write {FACTS}: {e}")))?;
                 Ok(Outcome::Ran)
@@ -669,6 +672,10 @@ impl<'a> Build<'a> {
             .iter()
             .map(|(k, v)| (*k, v.as_path()))
             .collect()
+    }
+
+    fn typst_options(&self) -> Vec<String> {
+        typst_options(self.surroundings.font_dir.as_deref(), self.claim_marks)
     }
 
     fn dataset(&self, i: usize, store: &mut Store, out: &mut Vec<u8>) -> Done {
@@ -785,21 +792,9 @@ impl<'a> Build<'a> {
 
     fn paper(&self, format: &str, store: &mut Store, out: &mut Vec<u8>) -> Done {
         let paper = &self.config.paper;
-        let mut args = vec!["typst", "compile", "--root", ".", "--ignore-system-fonts"];
-        let fonts = self
-            .surroundings
-            .font_dir
-            .as_ref()
-            .map(|dir| dir.to_string_lossy());
-        if let Some(fonts) = &fonts {
-            args.extend(["--font-path", fonts]);
-        }
-        let marks = if self.claim_marks {
-            "claim-marks=on"
-        } else {
-            "claim-marks=off"
-        };
-        args.extend(["--creation-timestamp", "0", "--input", marks]);
+        let options = self.typst_options();
+        let mut args = vec!["typst", "compile", "--root", "."];
+        args.extend(options.iter().map(String::as_str));
         let media_type = if format == "html" {
             args.extend(["--features", "html"]);
             "text/html"

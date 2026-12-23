@@ -7,6 +7,7 @@
 
 use std::fs::File;
 use std::io::{Read, Write};
+use std::os::unix::fs::MetadataExt;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
@@ -267,6 +268,7 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
         ..
     } = request;
     let uses_placeholders = action::uses_placeholders(args, outputs.len())?;
+    let before = states(request);
     let inputs = read_inputs(store, request)?;
     let text = action::text(step, args, outputs, &inputs, &request.params);
     let action = store.keep_text(&text).map_err(doing("store the step"))?;
@@ -338,6 +340,15 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
             i + 1
         );
     }
+    let mut hint = "";
+    if code == 0
+        && let Some(name) = changed_input(store, &before, &inputs)
+    {
+        // Nobody can say which content the result comes from.
+        code = 1;
+        why = format!("its input {name} changed while it ran");
+        hint = "run mpdf build again; if this keeps happening, the step writes to its own input";
+    }
 
     // Store the outputs first: the record must never name a missing object.
     let mut stored = Vec::new();
@@ -374,7 +385,7 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
             expected: "exit code 0",
             actual: &why,
             detail: &last_lines(&errors, 20),
-            hint: "",
+            hint,
         };
         findings::report(context.findings.as_deref(), "put", &finding);
         return Err(Failure::Step(code));
@@ -393,15 +404,52 @@ fn run(store: &mut Store, request: &Request, context: &mut Context) -> Result<Ou
     Ok(Outcome::Ran)
 }
 
+/// The declared inputs as they are written.
+fn input_names(request: &Request) -> impl Iterator<Item = &String> {
+    let names = request.inputs.iter().chain(&request.stdin);
+    names.filter(|name| !name.is_empty())
+}
+
+/// What changes when a file is written or replaced. `None` when it is missing.
+type State = Option<[i64; 7]>;
+
+fn state(path: &str) -> State {
+    let file = std::fs::metadata(path).ok()?;
+    Some([
+        file.dev() as i64,
+        file.ino() as i64,
+        file.size() as i64,
+        file.mtime(),
+        file.mtime_nsec(),
+        file.ctime(),
+        file.ctime_nsec(),
+    ])
+}
+
+fn states(request: &Request) -> Vec<(String, State)> {
+    input_names(request)
+        .map(|name| (name.clone(), state(name)))
+        .collect()
+}
+
+/// The first input whose content is no longer what was recorded. Only files
+/// that seem to have changed are read again.
+fn changed_input<'a>(
+    store: &Store,
+    before: &'a [(String, State)],
+    inputs: &[Input],
+) -> Option<&'a str> {
+    let mut suspects = before.iter().filter(|(name, was)| state(name) != *was);
+    suspects.find_map(|(name, _)| {
+        let now = store.hash_file(Path::new(name)).ok();
+        let same = |input: &Input| input.path == *name && Some(&input.hash) == now.as_ref();
+        (!inputs.iter().any(same)).then_some(name.as_str())
+    })
+}
+
 /// Hash and store the declared inputs, in the order they are recorded.
 fn read_inputs(store: &Store, request: &Request) -> Result<Vec<Input>> {
-    let names = || {
-        request
-            .inputs
-            .iter()
-            .chain(&request.stdin)
-            .filter(|name| !name.is_empty())
-    };
+    let names = || input_names(request);
     for name in names() {
         // These characters separate fields in the text that is hashed.
         if name.contains(['\t', '\n']) {
@@ -577,6 +625,12 @@ fn record(
             "INSERT OR REPLACE INTO params(action_hash, name, value) VALUES (unhex(?1), ?2, ?3)",
         )?
         .execute([run.action, name, value])?;
+    }
+    if !stored.is_empty() {
+        // A step that ran again may have made something else. What it made
+        // before is no longer its result.
+        tx.prepare_cached("DELETE FROM edges WHERE src = unhex(?1) AND kind = 'out'")?
+            .execute([run.action])?;
     }
     for (i, (output, (hash, size))) in outputs.iter().zip(stored).enumerate() {
         artifact(tx, hash, *size, &output.media_type, "derived")?;

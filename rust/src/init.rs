@@ -18,9 +18,10 @@ to be replaced by your own. A file that is already there is never overwritten.
 ";
 
 /// Path, content, and whether it is a program.
-const FILES: [(&str, &str, bool); 15] = [
+const FILES: [(&str, &str, bool); 16] = [
     ("mpdf.toml", include_str!("../template/mpdf.toml"), false),
     ("README.md", include_str!("../template/README.md"), false),
+    ("AGENTS.md", include_str!("../template/AGENTS.md"), false),
     (".gitignore", include_str!("../template/gitignore"), false),
     (
         "data/doses.csv",

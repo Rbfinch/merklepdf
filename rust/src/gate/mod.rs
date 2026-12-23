@@ -51,6 +51,7 @@ use rusqlite::types::ValueRef;
 use serde_json::{Value, json};
 
 use crate::json;
+use crate::project;
 use crate::put::place;
 use crate::store::Store;
 use evaluation::Evaluation;
@@ -65,6 +66,10 @@ pub struct Settings {
     pub manifest: PathBuf,
     /// Typst's root folder.
     pub root: String,
+    /// The folder with the figures' font, and whether claims get a tick: as for
+    /// the paper itself.
+    pub font_dir: Option<PathBuf>,
+    pub claim_marks: bool,
     pub pdf: PathBuf,
     pub lock_file: PathBuf,
     pub snapshot: PathBuf,
@@ -127,6 +132,8 @@ impl Settings {
             cas: place("MPDF_CAS", ".cas"),
             manifest: place("MANIFEST", "build/provenance.json"),
             root: place("TYPST_ROOT", ".").to_string_lossy().into_owned(),
+            font_dir: project::fonts(),
+            claim_marks: false,
             pdf: place("MPDF_PDF", &format!("build/{stem}.pdf")),
             lock_file: place("MPDF_LOCK_FILE", &format!("{lock}.lock")),
             snapshot: place("MPDF_REFS_SNAP", "manuscript/references.json"),
@@ -144,7 +151,8 @@ impl Settings {
             .iter()
             .map(|(k, v)| (*k, v.as_path()))
             .collect();
-        Evaluation::run(&self.root, &self.document, &environment)
+        let options = project::typst_options(self.font_dir.as_deref(), self.claim_marks);
+        Evaluation::run(&self.root, &self.document, &options, &environment)
     }
 }
 
@@ -202,7 +210,7 @@ fn command(args: &[String]) -> Result<bool, String> {
         .unwrap_or("manuscript/paper.typ");
     let mut settings = Settings::from_environment(document)?;
     (settings.findings, settings.build_log) = (findings, build_log);
-    settings.environment = crate::project::pinned_path()
+    settings.environment = project::pinned_path()
         .map(|path| ("PATH", path))
         .into_iter()
         .collect();
