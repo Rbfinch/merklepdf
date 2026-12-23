@@ -13,7 +13,8 @@
 #             database and the stored metrics tables
 #   HTML      every marked value and figure matches the manifest
 #
-# It cannot show that a command really makes its recorded output (rebuild for
+# It ends with the lineage_root, one hash of the results and all that made them,
+# to compare with a published one. It cannot show that a command really makes its recorded output (rebuild for
 # that), what the text of the PDF says, or who made the record.
 #
 # It shares no code with the programs that write the record: it reads tables,
@@ -55,8 +56,8 @@ report() {
 
 # --- The record -------------------------------------------------------------
 # Tables of its own, with hashes as text: R refs, A artifacts, X executions,
-# E edges. S holds the current steps: those that made the papers, and those
-# that made each input still in use. UNION ends a loop.
+# E edges. S holds the steps that made the papers, the published results and each
+# input still in use; L those behind the results alone. UNION ends a loop.
 algo=$(printf '%s\n' "SELECT CASE WHEN (SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND sql LIKE 'CREATE TABLE%'
   AND name IN ('meta', 'refs', 'artifacts', 'executions', 'edges', 'params', 'metrics')) = 7
   THEN (SELECT value FROM meta WHERE key = 'hash_algo') ELSE 'none' END;" | sql) || stop 'provenance.db cannot be read'
@@ -67,16 +68,24 @@ case $algo in
 esac
 command -v "${tool%% *}" >/dev/null 2>&1 || stop "this record needs ${tool%% *}, which is not installed"
 
+# quote FILE: its lines as one SQL string.
+quote() { printf "'"; awk '{ gsub(/\047/, "\047\047"); print }' "$1"; printf "'"; }
+# The actions named by the papers' manifest. Only whole hashes go into a statement.
+published="''" file=provenance.json
+[ $crate = 1 ] || file=$(printf '%s\n' "SELECT $place FROM (SELECT lower(hex(src)) AS h FROM main.edges WHERE kind = 'in' AND label =
+  'build/provenance.json' AND dst IN (SELECT action_hash FROM main.refs WHERE name IN ('build/paper.pdf', 'build/paper.html'))) LIMIT 1;" | sql) || file=''
+[ ! -f "$file" ] || [ -L "$file" ] || published="''$({ echo "SELECT DISTINCT json_extract(value, '\$.action_hash') FROM json_each("; quote "$file"; echo ", '\$.artifacts');"; } |
+    sql 2>/dev/null | awk '/^[0-9a-f]+$/ && length($0) == 64 { printf ",\047%s\047", $0 }')"
+inputs="UNION SELECT R.a FROM s JOIN E ON E.dst = s.a AND E.kind = 'in' JOIN R ON R.name = E.label AND R.h = E.src WHERE R.a <> ''"
 record="CREATE TEMP TABLE R AS SELECT name, key, lower(hex(hash)) AS h, lower(hex(action_hash)) AS a FROM main.refs;
 CREATE TEMP TABLE A AS SELECT lower(hex(hash)) AS h, kind, media_type FROM main.artifacts;
 CREATE TEMP TABLE X AS SELECT lower(hex(action_hash)) AS a, step, tool, command, exit_code FROM main.executions;
 CREATE TEMP TABLE E AS SELECT lower(hex(src)) AS src, lower(hex(dst)) AS dst, kind, ord, label FROM main.edges;
-CREATE INDEX temp.E1 ON E(dst, kind); CREATE INDEX temp.E2 ON E(src, kind);
-CREATE INDEX temp.R1 ON R(name); CREATE INDEX temp.A1 ON A(h); CREATE INDEX temp.X1 ON X(a);
+CREATE INDEX temp.E1 ON E(dst, kind); CREATE INDEX temp.E2 ON E(src, kind); CREATE INDEX temp.R1 ON R(name); CREATE INDEX temp.A1 ON A(h); CREATE INDEX temp.X1 ON X(a);
 CREATE TEMP TABLE S AS WITH RECURSIVE s(a) AS (
-  SELECT a FROM R WHERE name IN ('build/paper.pdf', 'build/paper.html') AND a <> ''
-  UNION SELECT R.a FROM s JOIN E ON E.dst = s.a AND E.kind = 'in' JOIN R ON R.name = E.label AND R.h = E.src WHERE R.a <> '')
-  SELECT a, coalesce((SELECT step FROM X WHERE X.a = s.a), substr(a, 1, 12)) AS step FROM s;"
+  SELECT a FROM R WHERE a <> '' AND (name IN ('build/paper.pdf', 'build/paper.html') OR a IN ($published)) $inputs)
+  SELECT a, coalesce((SELECT step FROM X WHERE X.a = s.a), substr(a, 1, 12)) AS step FROM s;
+CREATE TEMP TABLE L AS WITH RECURSIVE s(a) AS (SELECT a FROM R WHERE a <> '' AND a IN ($published) $inputs) SELECT a FROM s;"
 
 # --- Files ------------------------------------------------------------------
 # One line a file: hash, whether it must exist, path, what it is.
@@ -134,14 +143,12 @@ esac
 # --- Contents ---------------------------------------------------------------
 # Only files whose hash was right are read. path_of WHAT: where one is.
 path_of() { printf '%s' "$good" | awk -F "$tab" -v w="$1" '$4 == w { print $3; exit }'; }
-# quote FILE: its lines as one SQL string.
-quote() { printf "'"; awk '{ gsub(/\047/, "\047\047"); print }' "$1"; printf "'"; }
 
 manifest=$(path_of 'the stored copy of build/provenance.json')
 html=$(path_of 'the stored copy of build/paper.html')
 contents=$(
   echo 'CREATE TEMP TABLE T(a, t); CREATE TEMP TABLE M(t); CREATE TEMP TABLE V(h, key, value, unit, description, limits);
-        CREATE TEMP TABLE H(kind, key, h, a, root, shown); CREATE TEMP TABLE D(root);'
+        CREATE TEMP TABLE H(kind, key, h, a, root, shown); CREATE TEMP TABLE D(root, lineage);'
   # The first parenthesis is for the sh of macOS, which is bash 3.2.
   printf '%s' "$good" | while IFS=$tab read -r h _ path what; do
     case $what in ('the text of step '*) printf "INSERT INTO T VALUES ('%s', " "$h"; quote "$path"; echo ');' ;; esac
@@ -151,7 +158,10 @@ contents=$(
     keys=$({ echo "SELECT 'K', key, json_extract(value, '\$.hash') FROM json_each("; quote "$manifest"; echo ", '\$.artifacts');
       SELECT DISTINCT 'V', json_extract(value, '\$.hash') FROM json_each("; quote "$manifest"; echo ", '\$.metrics');"; } | sql 2>/dev/null) || keys=''
     root=$(printf '%s\n' "$keys" | sed -n "s/^K$tab//p" | $tool)
-    printf "INSERT INTO D VALUES ('%s');\n" "${root%% *}"
+    lineage=$({ echo merklepdf-lineage-v1; printf '%s\n' "$keys" | sed -n "s/^K$tab/artifact=/p"; printf '%s\n' "$record
+      SELECT 'step=' || a AS line FROM L UNION SELECT 'out=' || L.a || char(9) || E.label || char(9) || E.dst
+      FROM L JOIN E ON E.src = L.a AND E.kind = 'out' JOIN R ON R.a = L.a AND R.name = E.label AND R.h = E.dst ORDER BY line;" | sql; } | $tool)
+    printf "INSERT INTO D VALUES ('%s', '%s');\n" "${root%% *}" "${lineage%% *}"
     # The metrics tables: key, value, unit, description, limits.
     printf '%s\n' "$keys" | sed -n "s/^V$tab//p" | while read -r h; do
       path=$(printf '%s' "$good" | awk -F "$tab" -v h="$h" '$1 == h { print $3; exit }')
@@ -172,13 +182,13 @@ contents=$(
     function plain(s) { gsub(/&lt;/, "<", s); gsub(/&gt;/, ">", s); gsub(/&quot;/, "\"", s); gsub(/&#39;/, Q, s)
       gsub(/&amp;/, "\\&", s); gsub(Q, Q Q, s); return Q s Q }
     part != "" { $0 = part "<" $0; part = "" }
-    /^(span class="prov-metric"|div class="prov-figure"|p class="prov-dag")/ {
+    /^(span class="prov-metric"|div class="prov-figure"|p class="prov-(dag|lineage)")/ {
       s = $0; if (gsub(/"/, "", s) % 2) { part = $0; next }
       split("", v); s = $0; name = "[a-z-]+=\"[^\"]*\""
       while (match(s, name)) { w = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH)
         i = index(w, "="); v[substr(w, 1, i - 1)] = substr(w, i + 2, length(w) - i - 2) }
       sub(/^[^>]*>/, "", s); kind = v["class"]; sub(/^prov-/, "", kind)
-      if (kind == "dag") { v["data-hash"] = v["data-dag-root"]; s = "" }
+      if (kind == "dag" || kind == "lineage") { v["data-hash"] = v["data-" kind "-root"]; s = "" }
       print "INSERT INTO H VALUES (" plain(kind) "," plain(v["data-key"]) "," plain(v["data-hash"]) "," \
         plain(v["data-action-hash"]) "," plain(v["data-dataset-root"]) "," plain(s) ");" }' "$html"
 )
@@ -249,8 +259,8 @@ CREATE TEMP TABLE MM AS SELECT key, json_extract(value, '$.value') AS value, jso
 INSERT INTO P(message) SELECT 'the papers were not built from one manifest (build/provenance.json)'
   WHERE (SELECT count(DISTINCT h) FROM I WHERE label = 'build/provenance.json') <> 1;
 INSERT INTO P(message) SELECT 'the manifest is not valid JSON' WHERE EXISTS (SELECT 1 FROM D) AND NOT EXISTS (SELECT 1 FROM M);
-INSERT INTO P(message) SELECT 'the manifest''s dag_root does not match its artifacts'
-  FROM M, D WHERE json_extract(M.t, '$.dag_root') IS NOT D.root;
+INSERT INTO P(message) SELECT 'the manifest''s dag_root does not match its artifacts' FROM M, D WHERE json_extract(M.t, '$.dag_root') IS NOT D.root;
+INSERT INTO P(message) SELECT 'the manifest''s lineage_root does not match the recorded steps' FROM M, D WHERE json_extract(M.t, '$.lineage_root') <> D.lineage;
 INSERT INTO P(message) SELECT 'the manifest names another hash algorithm' FROM M
   WHERE json_extract(M.t, '$.hash_algo') IS NOT (SELECT value FROM main.meta WHERE key = 'hash_algo');
 -- Every dataset an artifact can be traced back to. UNION ends a loop.
@@ -278,8 +288,8 @@ INSERT INTO P(message) SELECT 'the database gives metric ' || MM.key || ' anothe
 -- The HTML. char(8239) is the thin space between a value and its unit.
 INSERT INTO P(message) SELECT 'the HTML marks no values or figures, so it could not be compared'
   FROM H WHERE kind = 'read' AND NOT EXISTS (SELECT 1 FROM H WHERE kind IN ('metric', 'figure'));
-INSERT INTO P(message) SELECT 'the HTML names another dag_root than the manifest'
-  FROM H, M WHERE kind = 'dag' AND H.h IS NOT json_extract(M.t, '$.dag_root');
+INSERT INTO P(message) SELECT 'the HTML names another ' || kind || '_root than the manifest'
+  FROM H, M WHERE kind IN ('dag', 'lineage') AND H.h IS NOT json_extract(M.t, '$.' || kind || '_root');
 INSERT INTO P(message) SELECT DISTINCT 'the HTML and the manifest differ in the origin of ' || H.kind || ' ' || H.key
   FROM M, H LEFT JOIN (SELECT 'metric' AS kind, key, h, a, root FROM MM UNION ALL SELECT 'figure', key, h, a, root FROM MA) AS N
     ON N.kind = H.kind AND N.key = H.key
@@ -292,6 +302,7 @@ CREATE TEMP TABLE Y AS SELECT H.key, shown, value, CASE
 INSERT INTO P(message) SELECT DISTINCT 'metric ' || key || ' is ' || value || ' in the manifest, but the HTML shows ' || shown FROM Y WHERE differs = 1;
 
 SELECT 'P', replace(replace(coalesce(message, 'a check met an empty field'), char(10), ' '), char(9), ' ') FROM P ORDER BY n;
+SELECT 'L', CASE WHEN json_extract(t, '$.lineage_root') IS NULL THEN 'is missing: the record is from before version 0.2' ELSE lineage END FROM D, M;
 SELECT 'S', (SELECT count(*) FROM S) || ' steps, ' || (SELECT count(*) FROM MA) || ' artifacts, ' || (SELECT count(*) FROM MM) ||
   ' metrics, ' || (SELECT count(*) FROM Y WHERE differs = 0) || ' values and ' || (SELECT count(*) FROM H WHERE kind = 'figure') ||
   ' figures in the HTML' || (SELECT CASE count(*) WHEN 0 THEN '' ELSE ' (' || count(*) || ' more written as words, not compared)' END FROM Y WHERE differs = 2);
@@ -305,4 +316,5 @@ if [ "$problems" -gt 0 ]; then
   exit 1
 fi
 echo "audit: OK: $summary agree"
+echo "audit: lineage_root $(printf '%s\n' "$result" | sed -n "s/^L$tab//p")"
 echo 'audit: not checked: that each command makes its recorded output, the text of the PDF, and who made the record'

@@ -1,5 +1,20 @@
 # Changes
 
+## 0.2.0
+
+- `build/provenance.json` has a new value, `lineage_root`: one hash of the results
+  and of every step behind them, with its command, settings, tool versions and
+  data. `dag_root` covers the results only, and is as before.
+- The HTML shows it, `#lineage-root()` prints it in the paper, `mpdf crate` adds it
+  to the crate's description, and `bin/audit` works it out on its own.
+- A crate now also holds the files of steps behind published results that the paper
+  does not use.
+
+Existing projects keep working. The first build writes the manifest again and
+compiles the papers again. A paper started with an older version shows and checks
+the new value once it has the new `manuscript/mpdf.typ`, `manuscript/style.css` and
+`bin/audit`: copy them from a folder made by `mpdf init`.
+
 ## 0.1.1
 
 - `cargo install --locked merklepdf` installs `mpdf` from crates.io. The program does

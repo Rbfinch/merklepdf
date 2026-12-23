@@ -56,7 +56,15 @@ fn run(copy: &Copy, args: &[&str]) -> Outcome {
 #[track_caller]
 fn same(copy: &Copy, answers: &Answers, args: &[&str]) -> Outcome {
     let made = run(copy, args);
-    let mask = copy.masked();
+    let names = copy.masked();
+    // It depends on the versions of the tools, also when little is published.
+    let lineage = made.manifest.as_ref().map(|text| roots(text).1);
+    let mask = |text: &str| match &lineage {
+        Some(hash) => names(text)
+            .replace(hash, "<lineage>")
+            .replace(&hash[..12], "<lineage>"),
+        None => names(text),
+    };
     let manifest = made.manifest.as_ref().map(|text| mask(text));
     answers.next(json!({
         "code": made.code,
@@ -66,6 +74,13 @@ fn same(copy: &Copy, answers: &Answers, args: &[&str]) -> Outcome {
         "findings": made.findings.as_ref().map(|text| mask(text)),
     }));
     made
+}
+
+/// The `dag_root` and `lineage_root` of a manifest.
+fn roots(manifest: &str) -> (String, String) {
+    let manifest: Value = serde_json::from_str(manifest).unwrap();
+    let root = |name: &str| manifest[name].as_str().unwrap().to_string();
+    (root("dag_root"), root("lineage_root"))
 }
 
 /// Store a metrics table under a key.
@@ -204,4 +219,130 @@ fn mistakes() {
     let object = copy.sql_text("SELECT lower(hex(hash)) FROM refs WHERE name = 'build/table.tsv'");
     copy.remove(&format!(".cas/objects/{}/{object}", &object[..2]));
     fails(&["-M", TABLE], "CAS object missing for 'build/table.tsv'");
+}
+
+/// `lineage_root` covers how the results were made, `dag_root` only what they are.
+#[test]
+#[ignore = "needs a built project"]
+fn lineage() {
+    let copy = Copy::new("lineage");
+    let put = |args: &[&str]| copy.run(PROGRAM, &[&["put"], args].concat());
+    let first = |setting: &str, command: &[&str]| {
+        let args = [
+            "-o",
+            "build/mid",
+            "-s",
+            "mid",
+            "-i",
+            "in.txt",
+            "-p",
+            setting,
+        ];
+        put(&[&args[..], &["--"], command, &["in.txt"]].concat());
+    };
+    let published = || {
+        put(&[
+            "-o",
+            "build/end",
+            "-k",
+            "end",
+            "-s",
+            "end",
+            "-i",
+            "build/mid",
+            "--",
+            "cat",
+            "build/mid",
+        ]);
+        roots(&run(&copy, &["build/end"]).manifest.unwrap())
+    };
+    copy.write("in.txt", "one\n");
+    first("n=1", &["cat"]);
+    let start = published();
+
+    // As documented, worked out here from the hashes alone.
+    let refs = |column: &str, name: &str| {
+        copy.sql_text(&format!(
+            "SELECT lower(hex({column})) FROM refs WHERE name = '{name}'"
+        ))
+    };
+    let (mid, end) = (
+        refs("action_hash", "build/mid"),
+        refs("action_hash", "build/end"),
+    );
+    let one = blake3::hash(b"one\n").to_hex();
+    let mut lines = [
+        format!("artifact=end\t{one}\n"),
+        format!("step={mid}\n"),
+        format!("step={end}\n"),
+        format!("out={mid}\tbuild/mid\t{one}\n"),
+        format!("out={end}\tbuild/end\t{one}\n"),
+    ];
+    lines.sort();
+    let text = format!("merklepdf-lineage-v1\n{}", lines.concat());
+    assert_eq!(start.1, blake3::hash(text.as_bytes()).to_hex().as_str());
+
+    // Another command, or setting, that gives the same result, in a step whose
+    // own output is not published.
+    for (setting, command) in [("n=1", &["cat", "-u"][..]), ("n=2", &["cat"])] {
+        first(setting, command);
+        let other = published();
+        assert_eq!(other.0, start.0);
+        assert_ne!(other.1, start.1);
+    }
+    // Other data changes both.
+    copy.write("in.txt", "two\n");
+    first("n=1", &["cat"]);
+    let other = published();
+    assert!(other.0 != start.0 && other.1 != start.1);
+    // Back to the start: what ran in between does not count.
+    copy.write("in.txt", "one\n");
+    first("n=1", &["cat"]);
+    assert_eq!(published(), start);
+    // Nor does it matter whether the store is new.
+    std::fs::remove_dir_all(copy.path(".cas")).unwrap();
+    copy.remove("provenance.db");
+    first("n=1", &["cat"]);
+    assert_eq!(published(), start);
+
+    // Two steps that make each other's input.
+    copy.write("build/a", "one\n");
+    put(&[
+        "-o", "build/b", "-s", "b", "-i", "build/a", "--", "cat", "build/a",
+    ]);
+    put(&[
+        "-o", "build/a", "-k", "a", "-s", "a", "-i", "build/b", "--", "cat", "build/b",
+    ]);
+    let made = run(&copy, &["build/a"]);
+    assert_eq!(made.code, Some(0), "{}", made.messages);
+}
+
+/// `#lineage-root()` prints all of it, and says what to do when there is none.
+#[test]
+#[ignore = "needs a built project"]
+fn lineage_helper() {
+    let copy = Copy::new("lineage-helper");
+    copy.write(
+        "manuscript/small.typ",
+        "#import \"mpdf.typ\": lineage-root\n#lineage-root()\n",
+    );
+    let compile = || {
+        let mut typst = copy.command("typst");
+        typst.args(["compile", "--root", ".", "--features", "html", "-f", "html"]);
+        typst.args(["manuscript/small.typ", "small.html"]);
+        let output = typst.output().unwrap();
+        (
+            output.status.success(),
+            String::from_utf8(output.stderr).unwrap(),
+        )
+    };
+    let (worked, said) = compile();
+    assert!(worked, "{said}");
+    let (_, lineage) = roots(&copy.read(common::MANIFEST));
+    assert!(copy.read("small.html").contains(&lineage));
+    copy.change(common::MANIFEST, |manifest| {
+        manifest.as_object_mut().unwrap().remove("lineage_root");
+    });
+    let (worked, said) = compile();
+    assert!(!worked && said.contains("has no lineage_root"), "{said}");
 }

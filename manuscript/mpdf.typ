@@ -19,6 +19,9 @@
 //                                        the metric (or artifact) used that file
 //   #source("plots/fig1.gp")             a file named in the text, checked to lie
 //                                        upstream of something the paper cites
+//   #lineage-root()                      the hash of the results' whole history. It
+//                                        covers tool versions, so a PDF that shows it
+//                                        can differ between computers
 //   #show: paper.with(title: ..., ...)   document template (applies the lint)
 //
 // Prose lint: inside the template, every number in the text records a
@@ -81,6 +84,14 @@
 }
 
 #let short(h, n: 12) = if h == none or h == "" { "—" } else { h.slice(0, n) }
+
+// The hash of the whole history behind the results: data, commands, settings and
+// tool versions. All of it, because a shortened hash is easier to imitate.
+#let lineage-root() = {
+  let root = manifest.at("lineage_root", default: none)
+  assert(root != none, message: "mpdf: build/provenance.json has no lineage_root; it was made by mpdf 0.1, so build again with 0.2 or newer")
+  raw(root)
+}
 
 // --- Number lint ------------------------------------------------------------
 #let _exempt = state("prov-lint-exempt", 0)
@@ -548,6 +559,7 @@
   let abstract = if abstract != none { lint-numbers(abstract) }
   let body = lint-numbers(body)
   let dag = manifest.dag_root
+  let lineage = manifest.at("lineage_root", default: none)
   let byline = authors.join(", ")
 
   context if target() == "html" {
@@ -558,6 +570,10 @@
       html.elem("p", attrs: ("class": "byline"), byline)
       html.elem("p", attrs: ("class": "prov-dag", "data-dag-root": dag, "data-hash-algo": manifest.hash_algo),
         [Provenance DAG root #html.elem("code", short(dag, n: 16)) (#manifest.hash_algo)])
+      if lineage != none {
+        html.elem("p", attrs: ("class": "prov-lineage", "data-lineage-root": lineage),
+          [Lineage root #html.elem("code", lineage)])
+      }
     })
     if abstract != none {
       html.elem("section", attrs: ("class": "abstract"), [*Abstract.* #abstract])

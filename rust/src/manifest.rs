@@ -3,7 +3,20 @@
 //!
 //! It holds the published artifacts and the metrics read from the published
 //! tables. Each artifact names the step that made it and that step's inputs.
-//! `dag_root` is the hash of the sorted `key<TAB>hash` lines of all artifacts.
+//! `dag_root` is the hash of the sorted `key<TAB>hash` lines of all artifacts: it
+//! says what the results are. `lineage_root` also covers how they were made. It is
+//! the hash of these lines, sorted by byte after the first, for the artifacts and
+//! every step behind them:
+//!
+//! ```text
+//! merklepdf-lineage-v1
+//! artifact=KEY<TAB>HASH
+//! out=ACTION HASH<TAB>PATH<TAB>HASH
+//! step=ACTION HASH
+//! ```
+//!
+//! An action hash covers the step's name, command, settings and output paths, and
+//! the path and content of each input. `bin/audit` works both roots out on its own.
 //!
 //! A metrics table has one metric a line. Blank lines and those that start with
 //! '#' are skipped, and an empty unit or '-' means none:
@@ -13,7 +26,7 @@
 //! ```
 //!
 //! It has no timestamps and its keys are sorted, so it is identical
-//! whenever the pipeline's results are.
+//! whenever the pipeline's steps and results are.
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -43,6 +56,7 @@ pub struct Request {
 pub struct Manifest {
     pub text: String,
     pub dag_root: String,
+    pub lineage_root: String,
     pub artifacts: usize,
     pub metrics: usize,
 }
@@ -145,9 +159,10 @@ pub fn publish(
         Ok((changed, made)) => {
             let _ = writeln!(
                 out,
-                "manifest: wrote {} (dag_root {}, {} artifacts, {} metrics)",
+                "manifest: wrote {} (dag_root {}, lineage_root {}, {} artifacts, {} metrics)",
                 request.out.display(),
                 &made.dag_root[..12],
+                &made.lineage_root[..12],
                 made.artifacts,
                 made.metrics
             );
@@ -250,6 +265,7 @@ fn make(store: &mut Store, request: &Request) -> Result<Manifest> {
         .map(|(key, a)| format!("{key}\t{}\n", a["hash"].as_str().unwrap_or_default()))
         .collect();
     let dag_root = store.hash_text(&lines);
+    let lineage_root = lineage_root(store, &artifacts)?;
     let counts = (artifacts.len(), values.len());
     let manifest = json!({
         "schema": "merklepdf/manifest-v1",
@@ -257,13 +273,46 @@ fn make(store: &mut Store, request: &Request) -> Result<Manifest> {
         "artifacts": artifacts.into_iter().collect::<Map<_, _>>(),
         "metrics": values,
         "dag_root": dag_root,
+        "lineage_root": lineage_root,
     });
     Ok(Manifest {
         text: json::pretty(&manifest),
         dag_root,
+        lineage_root,
         artifacts: counts.0,
         metrics: counts.1,
     })
+}
+
+/// The hash of the whole history behind the artifacts. Only the current steps and
+/// results count: older ones stay in the store, and must not change it. UNION
+/// ends a loop.
+fn lineage_root(store: &Store, artifacts: &BTreeMap<String, Value>) -> Result<String> {
+    let query = "
+      WITH RECURSIVE cur(a) AS (
+        SELECT unhex(value ->> 'action_hash') FROM json_each(?1) WHERE value ->> 'action_hash' <> ''
+        UNION
+        SELECT r.action_hash FROM cur
+        JOIN edges e ON e.dst = cur.a AND e.kind = 'in'
+        JOIN refs r ON r.name = e.label AND r.hash = e.src
+        WHERE r.action_hash IS NOT NULL)
+      SELECT 'artifact=' || key || char(9) || (value ->> 'hash') AS line FROM json_each(?1)
+      UNION
+      SELECT 'step=' || lower(hex(a)) FROM cur
+      UNION
+      SELECT 'out=' || lower(hex(a)) || char(9) || e.label || char(9) || lower(hex(e.dst))
+      FROM cur JOIN edges e ON e.src = cur.a AND e.kind = 'out'
+      JOIN refs r ON r.action_hash = cur.a AND r.name = e.label AND r.hash = e.dst
+      ORDER BY line";
+    let artifacts = json!(artifacts).to_string();
+    let mut text = String::from("merklepdf-lineage-v1\n");
+    for line in rows(store.connection(), query, [artifacts], |r| {
+        r.get::<_, String>(0)
+    })? {
+        text.push_str(&line);
+        text.push('\n');
+    }
+    Ok(store.hash_text(&text))
 }
 
 /// Read a table's stored copy, so that the values are exactly the bytes whose

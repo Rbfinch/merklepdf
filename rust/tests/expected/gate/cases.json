@@ -883,9 +883,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:385:2",
+      "      ┌─ manuscript/mpdf.typ:396:2",
       "      │",
-      "  385 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))",
+      "  396 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `claim` at manuscript/paper.typ:34:1",
@@ -899,7 +899,7 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:385:2\n    │\n385 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `claim` at manuscript/paper.typ:34:1\n    claim(\"1 > 0\")[Fine]",
+          "detail": "error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:396:2\n    │\n396 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `claim` at manuscript/paper.typ:34:1\n    claim(\"1 > 0\")[Fine]",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "name at least one of the metrics in expected in the test at manuscript/paper.typ:34:1",
           "key": "manuscript/paper.typ:34:1",
@@ -1159,9 +1159,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:243:2",
+      "      ┌─ manuscript/mpdf.typ:254:2",
       "      │",
-      "  243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
+      "  254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `metric` at manuscript/paper.typ:68:1",
@@ -1176,7 +1176,7 @@
         {
           "actual": "slope_bata",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
+          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:254:2\n    │\n254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "replace 'slope_bata' with 'slope_beta' (the closest known key) at manuscript/paper.typ:68:1, or use another key from expected",
           "key": "manuscript/paper.typ:68:1",
@@ -4416,9 +4416,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step",
-      "      ┌─ manuscript/mpdf.typ:523:4",
+      "      ┌─ manuscript/mpdf.typ:534:4",
       "      │",
-      "  523 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")",
+      "  534 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")",
       "      │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `computed-by` at manuscript/paper.typ:34:5",
@@ -4432,7 +4432,7 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step\n    ┌─ manuscript/mpdf.typ:523:4\n    │\n523 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `computed-by` at manuscript/paper.typ:34:5\n    computed-by(\"dataset\", \"Makefile\")",
+          "detail": "error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step\n    ┌─ manuscript/mpdf.typ:534:4\n    │\n534 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `computed-by` at manuscript/paper.typ:34:5\n    computed-by(\"dataset\", \"Makefile\")",
           "hint": "fix the error at key (file:line:col) in the manuscript; detail holds Typst's full message",
           "key": "manuscript/paper.typ:34:5",
           "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step",
@@ -5430,9 +5430,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
-      "      ┌─ manuscript/mpdf.typ:454:2",
+      "      ┌─ manuscript/mpdf.typ:465:2",
       "      │",
-      "  454 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))",
+      "  465 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `verified-fig` at manuscript/paper.typ:84:1",
@@ -5447,7 +5447,7 @@
         {
           "actual": "fig3",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats\n    ┌─ manuscript/mpdf.typ:454:2\n    │\n454 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `verified-fig` at manuscript/paper.typ:84:1\n    verified-fig(…)",
+          "detail": "error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats\n    ┌─ manuscript/mpdf.typ:465:2\n    │\n465 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `verified-fig` at manuscript/paper.typ:84:1\n    verified-fig(…)",
           "expected": "one of: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
           "hint": "replace 'fig3' with 'fig1' (the closest known key) at manuscript/paper.typ:84:1, or use another key from expected",
           "key": "manuscript/paper.typ:84:1",
@@ -5526,9 +5526,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:243:2",
+      "      ┌─ manuscript/mpdf.typ:254:2",
       "      │",
-      "  243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
+      "  254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `metric` at manuscript/paper.typ:68:1",
@@ -5543,7 +5543,7 @@
         {
           "actual": "slope_bata",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
+          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:254:2\n    │\n254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "replace 'slope_bata' with 'slope_beta' (the closest known key) at manuscript/paper.typ:68:1, or use another key from expected",
           "key": "manuscript/paper.typ:68:1",
@@ -5560,9 +5560,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:243:2",
+      "      ┌─ manuscript/mpdf.typ:254:2",
       "      │",
-      "  243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
+      "  254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `metric` at manuscript/paper.typ:68:1",
@@ -5577,7 +5577,7 @@
         {
           "actual": "temperature_of_the_room",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"temperature_of_the_room\")",
+          "detail": "error: assertion failed: mpdf: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:254:2\n    │\n254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"temperature_of_the_room\")",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "use one of the keys in expected at manuscript/paper.typ:68:1 (no known key is close to 'temperature_of_the_room')",
           "key": "manuscript/paper.typ:68:1",
@@ -5770,9 +5770,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:243:2",
+      "      ┌─ manuscript/mpdf.typ:254:2",
       "      │",
-      "  243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
+      "  254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `metric` at manuscript/paper.typ:74:1",
@@ -5793,7 +5793,7 @@
         {
           "actual": "slope_bata",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:243:2\n    │\n243 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:74:1\n    metric(\"slope_bata\")\n\nwarning: unknown font family: no such font\n   ┌─ manuscript/paper.typ:38:12\n   │\n38 │ #text(font: \"No Such Font\")[Words.]\n   │             ^^^^^^^^^^^^^^",
+          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:254:2\n    │\n254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:74:1\n    metric(\"slope_bata\")\n\nwarning: unknown font family: no such font\n   ┌─ manuscript/paper.typ:38:12\n   │\n38 │ #text(font: \"No Such Font\")[Words.]\n   │             ^^^^^^^^^^^^^^",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "replace 'slope_bata' with 'slope_beta' (the closest known key) at manuscript/paper.typ:74:1, or use another key from expected",
           "key": "manuscript/paper.typ:74:1",
@@ -5886,12 +5886,12 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)",
-      "      ┌─ manuscript/mpdf.typ:213:4",
+      "      ┌─ manuscript/mpdf.typ:224:4",
       "      │",
-      "  213 │     assert(u == unit, message: \"mpdf: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")",
+      "  224 │     assert(u == unit, message: \"mpdf: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")",
       "      │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
-      "    while calling `_unit-of` at manuscript/mpdf.typ:247:10",
+      "    while calling `_unit-of` at manuscript/mpdf.typ:258:10",
       "      _unit-of(key, m, unit)",
       "    while calling `metric` at manuscript/paper.typ:16:5",
       "      metric(\"mean\", unit: \"kg\")",
@@ -5904,7 +5904,7 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)\n    ┌─ manuscript/mpdf.typ:213:4\n    │\n213 │     assert(u == unit, message: \"mpdf: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `_unit-of` at manuscript/mpdf.typ:247:10\n    _unit-of(key, m, unit)\n  while calling `metric` at manuscript/paper.typ:16:5\n    metric(\"mean\", unit: \"kg\")",
+          "detail": "error: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)\n    ┌─ manuscript/mpdf.typ:224:4\n    │\n224 │     assert(u == unit, message: \"mpdf: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `_unit-of` at manuscript/mpdf.typ:258:10\n    _unit-of(key, m, unit)\n  while calling `metric` at manuscript/paper.typ:16:5\n    metric(\"mean\", unit: \"kg\")",
           "hint": "fix the error at key (file:line:col) in the manuscript; detail holds Typst's full message",
           "key": "manuscript/paper.typ:16:5",
           "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)",

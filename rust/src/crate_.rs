@@ -26,12 +26,14 @@ const PDF: &str = "build/paper.pdf";
 const HTML: &str = "build/paper.html";
 const MANIFEST: &str = "build/provenance.json";
 
-/// The actions behind the two papers: those that made them, then for each
-/// input the action that made what is now at its path. Older runs, and other
-/// steps that happen to make the same bytes, are left out.
+/// The actions behind the two papers and the published artifacts, whose action
+/// hashes are ?1, a JSON list: those that made them, then for each input the
+/// action that made what is now at its path. Older runs, and other steps that
+/// happen to make the same bytes, are left out.
 const ACTIONS: &str = "WITH RECURSIVE cur(a) AS (
     SELECT action_hash FROM refs
-    WHERE name IN ('build/paper.pdf', 'build/paper.html') AND action_hash IS NOT NULL
+    WHERE action_hash IS NOT NULL AND (name IN ('build/paper.pdf', 'build/paper.html')
+      OR lower(hex(action_hash)) IN (SELECT value FROM json_each(?1)))
     UNION
     SELECT r.action_hash FROM cur
     JOIN edges e ON e.dst = cur.a AND e.kind = 'in'
@@ -171,8 +173,13 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
     back_up(store, &database).map_err(|e| format!("could not copy the store: {e}"))?;
 
     let read = |e: rusqlite::Error| format!("could not read the store: {e}");
-    let files = files(store).map_err(read)?;
-    let actions = actions(store).map_err(read)?;
+    let manifest = fs::read_to_string(MANIFEST).map_err(failed(MANIFEST))?;
+    let manifest: Value =
+        serde_json::from_str(&manifest).map_err(|e| format!("{MANIFEST} is not JSON: {e}"))?;
+    let published = manifest["artifacts"].as_object().into_iter().flatten();
+    let published = Value::from_iter(published.map(|(_, a)| a["action_hash"].clone())).to_string();
+    let files = files(store, &published).map_err(read)?;
+    let actions = actions(store, &published).map_err(read)?;
     let hash = |file: &str| store.hash_file(file.as_ref()).map_err(failed(file));
     let (pdf, html) = (hash(PDF)?, hash(HTML)?);
     let blobs: Vec<&File> = files
@@ -205,13 +212,18 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
         let size = fs::metadata(file).map(|data| data.len().to_string());
         size.map_err(failed(&file.display().to_string()))
     };
-    let manifest = fs::read_to_string(MANIFEST).map_err(failed(MANIFEST))?;
-    let manifest: Value =
-        serde_json::from_str(&manifest).map_err(|e| format!("{MANIFEST} is not JSON: {e}"))?;
     let root = manifest["dag_root"].as_str().unwrap_or("null");
     let date = date(store)?;
 
     let identity = |hash: &str| format!("{}:{hash}", store.algorithm);
+    // A manifest from before version 0.2 has no lineage_root.
+    let (roots, identifier) = match manifest["lineage_root"].as_str() {
+        Some(lineage) => (
+            format!("root {root}, lineage root {lineage}"),
+            json!([identity(root), {"@type": "PropertyValue", "propertyID": "lineage_root", "value": identity(lineage)}]),
+        ),
+        None => (format!("root {root}"), json!(identity(root))),
+    };
     let place = |hash: &String| match hash {
         hash if *hash == pdf => json!({"@id": "paper.pdf"}),
         hash if *hash == html => json!({"@id": "paper.html"}),
@@ -295,9 +307,9 @@ fn fill(store: &Store, to: &Path, folders: &[String]) -> Result<(usize, usize), 
             "name": "merklepdf manuscript crate",
             "description": format!(
                 "Reproducible manuscript with its content-addressed provenance DAG \
-                 (root {root}, {}).", store.algorithm),
+                 ({roots}, {}).", store.algorithm),
             "datePublished": date,
-            "identifier": identity(root),
+            "identifier": identifier,
             "hasPart": parts.iter().map(id).collect::<Vec<_>>(),
             "mentions": acts.iter().map(id).collect::<Vec<_>>(),
         }),
@@ -344,7 +356,7 @@ fn date(store: &Store) -> Result<String, String> {
 }
 
 /// Every artifact the actions read or made.
-fn files(store: &Store) -> rusqlite::Result<Vec<File>> {
+fn files(store: &Store, published: &str) -> rusqlite::Result<Vec<File>> {
     let mut query = store.connection().prepare(&format!(
         "SELECT lower(hex(a.hash)), a.size, a.media_type, a.kind,
            (SELECT group_concat(label, ' ') FROM (SELECT DISTINCT label FROM edges
@@ -354,7 +366,7 @@ fn files(store: &Store) -> rusqlite::Result<Vec<File>> {
                           UNION SELECT dst FROM edges WHERE kind = 'out' AND src IN ({ACTIONS}))
          ORDER BY a.hash"
     ))?;
-    let files = query.query_map([], |row| {
+    let files = query.query_map([published], |row| {
         Ok(File {
             hash: row.get(0)?,
             size: row.get(1)?,
@@ -366,7 +378,7 @@ fn files(store: &Store) -> rusqlite::Result<Vec<File>> {
     files.collect()
 }
 
-fn actions(store: &Store) -> rusqlite::Result<Vec<Action>> {
+fn actions(store: &Store, published: &str) -> rusqlite::Result<Vec<Action>> {
     let db = store.connection();
     let hashes = |query: &str, action: &str| -> rusqlite::Result<Vec<String>> {
         let mut query = db.prepare_cached(query)?;
@@ -376,7 +388,7 @@ fn actions(store: &Store) -> rusqlite::Result<Vec<Action>> {
         "SELECT lower(hex(action_hash)), step, tool, command FROM executions
          WHERE action_hash IN ({ACTIONS}) ORDER BY step, action_hash"
     ))?;
-    let actions = query.query_map([], |row| {
+    let actions = query.query_map([published], |row| {
         let hash: String = row.get(0)?;
         let inputs = "SELECT lower(hex(src)) FROM edges
                       WHERE dst = unhex(?) AND kind = 'in' ORDER BY ord";

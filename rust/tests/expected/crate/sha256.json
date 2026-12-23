@@ -4,10 +4,10 @@
       "100444 paper.html a copy",
       "100444 paper.pdf a copy",
       "100644 Makefile a copy",
-      "100644 cas/3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034 a copy",
+      "100644 cas/1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848 a copy",
       "100644 cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8 a copy",
       "100644 cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863 a copy",
-      "100644 cas/8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3 a copy",
+      "100644 cas/8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
       "100644 cas/<action of build/fig2.svg> a copy",
@@ -74,7 +74,7 @@
           "@id": "./",
           "@type": "Dataset",
           "datePublished": "1970-01-01T00:00:00Z",
-          "description": "Reproducible manuscript with its content-addressed provenance DAG (root <root>, sha256).",
+          "description": "Reproducible manuscript with its content-addressed provenance DAG (root <root>, lineage root <lineage>, sha256).",
           "hasPart": [
             {
               "@id": "paper.pdf"
@@ -116,7 +116,7 @@
               "@id": "queries/"
             },
             {
-              "@id": "cas/3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034"
+              "@id": "cas/1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848"
             },
             {
               "@id": "cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8"
@@ -125,7 +125,7 @@
               "@id": "cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863"
             },
             {
-              "@id": "cas/8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3"
+              "@id": "cas/8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c"
             },
             {
               "@id": "cas/<action of build/fig1.svg>"
@@ -194,7 +194,14 @@
               "@id": "cas/f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d"
             }
           ],
-          "identifier": "sha256:<root>",
+          "identifier": [
+            "sha256:<root>",
+            {
+              "@type": "PropertyValue",
+              "propertyID": "lineage_root",
+              "value": "sha256:<lineage>"
+            }
+          ],
           "mentions": [
             {
               "@id": "#action-<action of build/references.yml>"
@@ -234,7 +241,7 @@
         {
           "@id": "paper.html",
           "@type": "File",
-          "contentSize": "71902",
+          "contentSize": "72185",
           "encodingFormat": "text/html",
           "identifier": "sha256:<build/paper.html>",
           "name": "Manuscript (HTML5)"
@@ -298,12 +305,12 @@
           "name": "SQL extraction queries"
         },
         {
-          "@id": "cas/3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034",
+          "@id": "cas/1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "2342",
+          "contentSize": "2422",
           "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034",
+          "identifier": "sha256:1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848",
           "name": "manuscript/style.css"
         },
         {
@@ -325,12 +332,12 @@
           "name": "build/data.csv"
         },
         {
-          "@id": "cas/8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3",
+          "@id": "cas/8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "27288",
+          "contentSize": "28161",
           "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3",
+          "identifier": "sha256:8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c",
           "name": "manuscript/mpdf.typ"
         },
         {
@@ -436,7 +443,7 @@
           "@id": "cas/<build/provenance.json>",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "11085",
+          "contentSize": "11171",
           "encodingFormat": "application/octet-stream",
           "identifier": "sha256:<build/provenance.json>",
           "name": "build/provenance.json"
@@ -817,13 +824,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3"
+              "@id": "cas/8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c"
             },
             {
               "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81"
             },
             {
-              "@id": "cas/3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034"
+              "@id": "cas/1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848"
             }
           ],
           "result": [
@@ -885,13 +892,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/8b2238bb1f7a8beb18c573e895a523f27bc365316254aa79280fd3ed483479f3"
+              "@id": "cas/8f5e98ddc192c45f277863acae6a338f33cf25029be770e776189fcda14fdf5c"
             },
             {
               "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81"
             },
             {
-              "@id": "cas/3ee505255588f847f76b0d4c7093865c43770224f90c777e097a2b8ba3132034"
+              "@id": "cas/1d808725bb10027497f50e0abdc75f29a1e7255d53d288456fc9162daca6f848"
             }
           ],
           "result": [
