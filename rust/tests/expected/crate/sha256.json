@@ -27,10 +27,10 @@
       "100644 cas/a5eb1c4123ab97de2d7dd82311b6f646a14d976d9b36b4c86845a9d46e8efbc7 a copy",
       "100644 cas/a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016 a copy",
       "100644 cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5 a copy",
+      "100644 cas/b2a435351c70b521685e5ce74b9ab2e03da0e4e1ad813a21afa6d2bc44a3f089 a copy",
       "100644 cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f a copy",
       "100644 cas/cb5652e808d2ec8a461f5c419871f1c2e0db2e536383be4b99398b1e8106c459 a copy",
       "100644 cas/cb7b17df3768cb5367e2c1006f921b7a8c4d881db7d8719e148264caa2c8cecf a copy",
-      "100644 cas/de9bc06556efbd428c6b31bf99144079af94d687c0ba8bf8aa06b50f88870a0a a copy",
       "100644 cas/e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c a copy",
       "100644 cas/eac6b6d42fa5efb17252aa6a7debb4cc8420a6e2109b3e739a9f890c46348789 a copy",
       "100644 cas/f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d a copy",
@@ -189,6 +189,9 @@
               "@id": "cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5"
             },
             {
+              "@id": "cas/b2a435351c70b521685e5ce74b9ab2e03da0e4e1ad813a21afa6d2bc44a3f089"
+            },
+            {
               "@id": "cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f"
             },
             {
@@ -196,9 +199,6 @@
             },
             {
               "@id": "cas/cb7b17df3768cb5367e2c1006f921b7a8c4d881db7d8719e148264caa2c8cecf"
-            },
-            {
-              "@id": "cas/de9bc06556efbd428c6b31bf99144079af94d687c0ba8bf8aa06b50f88870a0a"
             },
             {
               "@id": "cas/e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c"
@@ -527,6 +527,15 @@
           "name": "manuscript/style.css"
         },
         {
+          "@id": "cas/b2a435351c70b521685e5ce74b9ab2e03da0e4e1ad813a21afa6d2bc44a3f089",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "2839",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:b2a435351c70b521685e5ce74b9ab2e03da0e4e1ad813a21afa6d2bc44a3f089",
+          "name": "analysis/slope_interval.awk"
+        },
+        {
           "@id": "cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f",
           "@type": "File",
           "additionalType": "source",
@@ -552,15 +561,6 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "sha256:cb7b17df3768cb5367e2c1006f921b7a8c4d881db7d8719e148264caa2c8cecf",
           "name": "queries/fig1_summary.sql"
-        },
-        {
-          "@id": "cas/de9bc06556efbd428c6b31bf99144079af94d687c0ba8bf8aa06b50f88870a0a",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "2654",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:de9bc06556efbd428c6b31bf99144079af94d687c0ba8bf8aa06b50f88870a0a",
-          "name": "analysis/slope_interval.awk"
         },
         {
           "@id": "cas/e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c",
@@ -845,7 +845,7 @@
           "name": "stats:slope_interval",
           "object": [
             {
-              "@id": "cas/de9bc06556efbd428c6b31bf99144079af94d687c0ba8bf8aa06b50f88870a0a"
+              "@id": "cas/b2a435351c70b521685e5ce74b9ab2e03da0e4e1ad813a21afa6d2bc44a3f089"
             },
             {
               "@id": "cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863"

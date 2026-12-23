@@ -31,7 +31,7 @@ phrase	direction slope	rose
 reference	sandve2013	doi:10.1371/journal.pcbi.1003285
 reference	soilandreyes2022	doi:10.3233/ds-210053
 reference	wilkinson2016	doi:10.1038/sdata.2016.18
-source	analysis/slope_interval.awk	sha256:de9bc06556efbd428c6b31bf99144079af94d687c0ba8bf8aa06b50f88870a0a
+source	analysis/slope_interval.awk	sha256:b2a435351c70b521685e5ce74b9ab2e03da0e4e1ad813a21afa6d2bc44a3f089
 source	data/sample_readings.csv	sha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863
 source	plots/fig1.gp	sha256:f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d
 source	plots/fig2.gp	sha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f

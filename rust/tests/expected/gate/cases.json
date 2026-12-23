@@ -35,7 +35,7 @@
       "reference\tsandve2013\tdoi:10.1371/journal.pcbi.1003285",
       "reference\tsoilandreyes2022\tdoi:10.3233/ds-210053",
       "reference\twilkinson2016\tdoi:10.1038/sdata.2016.18",
-      "source\tanalysis/slope_interval.awk\tsha256:de9bc06556efbd428c6b31bf99144079af94d687c0ba8bf8aa06b50f88870a0a",
+      "source\tanalysis/slope_interval.awk\tsha256:b2a435351c70b521685e5ce74b9ab2e03da0e4e1ad813a21afa6d2bc44a3f089",
       "source\tdata/sample_readings.csv\tsha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863",
       "source\tplots/fig1.gp\tsha256:f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d",
       "source\tplots/fig2.gp\tsha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f",

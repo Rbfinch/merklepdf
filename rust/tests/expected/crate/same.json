@@ -29,8 +29,8 @@
       "100644 cas/<build/slope_interval.tsv> a copy",
       "100644 cas/<build/summary_stats.tsv> a copy",
       "100644 cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a a copy",
+      "100644 cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37 a copy",
       "100644 cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0 a copy",
-      "100644 cas/e40198c03345125a2561e2c54bafc8735a4f7e894e5d84a0ce2f3979202333ca a copy",
       "100644 cas/e868f2b45a8beb986637d7f0c4980bd1c4db45592067d49d0f80c6926ef778e7 a copy",
       "100644 cas/ef68cbcab58b824586654871a1f75e88c29ddcf6cc53a4259ade6a4df5546cdb a copy",
       "100644 cas/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66 a copy",
@@ -195,10 +195,10 @@
               "@id": "cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a"
             },
             {
-              "@id": "cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0"
+              "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37"
             },
             {
-              "@id": "cas/e40198c03345125a2561e2c54bafc8735a4f7e894e5d84a0ce2f3979202333ca"
+              "@id": "cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0"
             },
             {
               "@id": "cas/e868f2b45a8beb986637d7f0c4980bd1c4db45592067d49d0f80c6926ef778e7"
@@ -545,6 +545,15 @@
           "name": "queries/summary_stats.sql"
         },
         {
+          "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "2839",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "blake3:b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37",
+          "name": "analysis/slope_interval.awk"
+        },
+        {
           "@id": "cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0",
           "@type": "File",
           "additionalType": "source",
@@ -552,15 +561,6 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "blake3:cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0",
           "name": "plots/fig2.gp"
-        },
-        {
-          "@id": "cas/e40198c03345125a2561e2c54bafc8735a4f7e894e5d84a0ce2f3979202333ca",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "2654",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:e40198c03345125a2561e2c54bafc8735a4f7e894e5d84a0ce2f3979202333ca",
-          "name": "analysis/slope_interval.awk"
         },
         {
           "@id": "cas/e868f2b45a8beb986637d7f0c4980bd1c4db45592067d49d0f80c6926ef778e7",
@@ -845,7 +845,7 @@
           "name": "stats:slope_interval",
           "object": [
             {
-              "@id": "cas/e40198c03345125a2561e2c54bafc8735a4f7e894e5d84a0ce2f3979202333ca"
+              "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37"
             },
             {
               "@id": "cas/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66"
@@ -1035,8 +1035,8 @@
       "100644 cas/<build/slope_interval.tsv> a copy",
       "100644 cas/<build/summary_stats.tsv> a copy",
       "100644 cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a a copy",
+      "100644 cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37 a copy",
       "100644 cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0 a copy",
-      "100644 cas/e40198c03345125a2561e2c54bafc8735a4f7e894e5d84a0ce2f3979202333ca a copy",
       "100644 cas/e868f2b45a8beb986637d7f0c4980bd1c4db45592067d49d0f80c6926ef778e7 a copy",
       "100644 cas/ef68cbcab58b824586654871a1f75e88c29ddcf6cc53a4259ade6a4df5546cdb a copy",
       "100644 cas/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66 a copy",
@@ -1193,10 +1193,10 @@
               "@id": "cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a"
             },
             {
-              "@id": "cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0"
+              "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37"
             },
             {
-              "@id": "cas/e40198c03345125a2561e2c54bafc8735a4f7e894e5d84a0ce2f3979202333ca"
+              "@id": "cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0"
             },
             {
               "@id": "cas/e868f2b45a8beb986637d7f0c4980bd1c4db45592067d49d0f80c6926ef778e7"
@@ -1533,6 +1533,15 @@
           "name": "queries/summary_stats.sql"
         },
         {
+          "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "2839",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "blake3:b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37",
+          "name": "analysis/slope_interval.awk"
+        },
+        {
           "@id": "cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0",
           "@type": "File",
           "additionalType": "source",
@@ -1540,15 +1549,6 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "blake3:cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0",
           "name": "plots/fig2.gp"
-        },
-        {
-          "@id": "cas/e40198c03345125a2561e2c54bafc8735a4f7e894e5d84a0ce2f3979202333ca",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "2654",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:e40198c03345125a2561e2c54bafc8735a4f7e894e5d84a0ce2f3979202333ca",
-          "name": "analysis/slope_interval.awk"
         },
         {
           "@id": "cas/e868f2b45a8beb986637d7f0c4980bd1c4db45592067d49d0f80c6926ef778e7",
@@ -1833,7 +1833,7 @@
           "name": "stats:slope_interval",
           "object": [
             {
-              "@id": "cas/e40198c03345125a2561e2c54bafc8735a4f7e894e5d84a0ce2f3979202333ca"
+              "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37"
             },
             {
               "@id": "cas/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66"

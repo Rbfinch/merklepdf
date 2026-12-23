@@ -9,18 +9,23 @@
 # Output: key, value, unit, description, limits, with tabs between them.
 # It avoids ^, sqrt() and the other functions of libm, which some awks lack.
 
-function root(v,   g, i) {
+# Newton's method. From above, each step is smaller until it is exact.
+function root(v,   g, before) {
   if (v <= 0) return 0
   g = v > 1 ? v : 1
-  for (i = 0; i < 100; i++) g = (g + v / g) / 2
-  return g
+  do { before = g; g = (g + v / g) / 2 } while (g < before)
+  return before
 }
 
-# (1 + x^2 / v) to the power -(v + 1) / 2
-function curve(x, v,   base, p, k) {
+# (1 + x^2 / v) to the power -(v + 1) / 2, by squaring
+function curve(x, v,   base, square, p, k) {
   base = 1 / (1 + x * x / v)
+  square = base
   p = 1
-  for (k = int((v + 1) / 2); k > 0; k--) p *= base
+  for (k = int((v + 1) / 2); k > 0; k = int(k / 2)) {
+    if (k % 2) p *= square
+    square *= square
+  }
   return (v + 1) % 2 ? p * root(base) : p
 }
 
@@ -45,7 +50,7 @@ function area(t, v,   m, h, sum, i) {
 function quantile(wanted, v,   low, high, middle, i) {
   low = 0
   high = 13
-  for (i = 0; i < 50; i++) {
+  for (i = 0; i < 40; i++) {
     middle = (low + high) / 2
     if (area(middle, v) < wanted) low = middle
     else high = middle
