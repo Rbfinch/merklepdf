@@ -698,6 +698,15 @@ a different gnuplot or font also shows up as a change (see
 
 ## Feedback loop for AI agents: `verify --json`
 
+[AGENTS.md](rust/template/AGENTS.md) is the guide for the agent: the rules, this loop, how to
+add a value, a figure or a reference, and what to leave to the author, such as
+`mpdf accept`. `mpdf init` puts it in every new paper. Tools that read another file
+name need a pointer to it. For Claude Code, that is a file `CLAUDE.md` with the
+line `@AGENTS.md`.
+
+The guide asks; it does not enforce. An agent that ignores it can still run
+`mpdf accept`, so look at what changed in `manuscript/paper.lock`.
+
 Every check above reports through one structured channel, so an agent
 drafting the paper can read the problems and fix each one directly, instead
 of parsing text output. The loop is:

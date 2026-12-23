@@ -25,10 +25,18 @@ pub struct Evaluation {
 }
 
 impl Evaluation {
-    /// Evaluate the document with the `typst` program.
-    pub fn run(root: &str, document: &str, environment: &[(&str, &Path)]) -> Self {
+    /// Evaluate the document with the `typst` program. `options` are those the
+    /// paper is compiled with (see [`crate::project::typst_options`]).
+    pub fn run(
+        root: &str,
+        document: &str,
+        options: &[String],
+        environment: &[(&str, &Path)],
+    ) -> Self {
         let output = Command::new("typst")
-            .args(["eval", "--root", root, "--in", document, QUERY.trim_end()])
+            .args(["eval", "--root", root])
+            .args(options)
+            .args(["--in", document, QUERY.trim_end()])
             .envs(environment.iter().copied())
             .stdin(Stdio::null())
             .output();

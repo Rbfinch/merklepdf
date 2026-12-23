@@ -36,6 +36,28 @@ pub fn pinned_path() -> Option<PathBuf> {
     Some(path.into())
 }
 
+/// The fonts for the project in the current directory.
+pub fn fonts() -> Option<PathBuf> {
+    match std::env::var_os("FONT_DIR").filter(|value| !value.is_empty()) {
+        Some(dir) => Some(PathBuf::from(dir)),
+        None => font_dir_in(&toolchain()),
+    }
+}
+
+/// What Typst's program is told besides the root, so that the paper and what
+/// the checks read come from the same layout. These words are part of the
+/// paper's action hash.
+pub fn typst_options(font_dir: Option<&Path>, claim_marks: bool) -> Vec<String> {
+    let mut options = vec!["--ignore-system-fonts".to_string()];
+    if let Some(dir) = font_dir {
+        options.extend(["--font-path".into(), dir.to_string_lossy().into_owned()]);
+    }
+    let marks = if claim_marks { "on" } else { "off" };
+    options.extend(["--creation-timestamp", "0", "--input"].map(String::from));
+    options.push(format!("claim-marks={marks}"));
+    options
+}
+
 fn font_dir_in(toolchain: &Path) -> Option<PathBuf> {
     let mut pinned: Vec<PathBuf> = std::fs::read_dir(toolchain.join("fonts"))
         .into_iter()
@@ -77,8 +99,6 @@ pub struct Surroundings {
 impl Surroundings {
     /// Ask each tool for its version. The tools that cannot answer are problems.
     pub fn look(tools: &[Tool]) -> Result<Self, Vec<Problem>> {
-        let set = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
-        let toolchain = toolchain();
         let mut environment: Vec<(&str, PathBuf)> = vec![
             ("LC_ALL", "C".into()),
             ("TZ", "UTC".into()),
@@ -88,10 +108,7 @@ impl Surroundings {
             ("MPDF_FINDINGS", FINDINGS.into()),
         ];
         environment.extend(pinned_path().map(|path| ("PATH", path)));
-        let font_dir = match set("FONT_DIR") {
-            Some(dir) => Some(PathBuf::from(dir)),
-            None => font_dir_in(&toolchain),
-        };
+        let font_dir = fonts();
 
         let ask = |command: &[String], stdin: Stdio| -> Option<String> {
             let mut program = Command::new(&command[0]);

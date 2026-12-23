@@ -741,6 +741,63 @@ fn a_lost_object_is_made_again() {
     );
 }
 
+/// A step whose result varies, here because it reads a file it does not declare,
+/// is still reused once it ran again.
+#[test]
+fn another_result_replaces_the_first() {
+    let dir = Dir::new("again");
+    data(&dir);
+    let step = [
+        "-o", "a", "-s", "t:a", "-i", "data.csv", "--", "cat", "hidden",
+    ];
+    dir.write("hidden", "one");
+    assert!(dir.put(&step).status.success());
+    std::fs::remove_file(dir.0.join("a").canonicalize().unwrap()).unwrap();
+    dir.write("hidden", "two");
+    assert!(dir.put(&step).status.success());
+    let again = dir.put(&step);
+    assert!(stderr(&again).contains("cached"), "{}", stderr(&again));
+    assert_eq!(std::fs::read_to_string(dir.0.join("a")).unwrap(), "two");
+    let made: i64 = dir
+        .db()
+        .query_row("SELECT count(*) FROM edges WHERE kind = 'out'", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(made, 1);
+}
+
+#[test]
+fn an_input_that_changes_during_the_step_is_noticed() {
+    let dir = Dir::new("changes");
+    data(&dir);
+    let step = |script| {
+        dir.put(&[
+            "-o", "a", "-s", "t:a", "-i", "data.csv", "--", "sh", "-c", script,
+        ])
+    };
+    for script in [
+        "cat data.csv; echo 3,4 >> data.csv",
+        "cat data.csv; rm data.csv",
+    ] {
+        data(&dir);
+        let done = step(script);
+        assert_eq!(done.status.code(), Some(1));
+        let said = stderr(&done);
+        assert!(
+            said.contains("its input data.csv changed while it ran"),
+            "{said}"
+        );
+        assert!(dir.0.join("a").symlink_metadata().is_err());
+        let findings = std::fs::read_to_string(dir.0.join("findings/put.tsv")).unwrap();
+        assert!(findings.contains("writes to its own input"), "{findings}");
+    }
+    // Written again with the same content.
+    data(&dir);
+    let done = step("cat data.csv > copy; cat copy > data.csv; cat data.csv");
+    assert!(done.status.success(), "{}", stderr(&done));
+}
+
 #[test]
 fn many_writers() {
     const PROCESSES: usize = 16;

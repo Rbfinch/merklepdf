@@ -585,6 +585,44 @@ fn evaluation_and_output_options() {
     );
 }
 
+/// The gate must lay the paper out as the build does, or a font that only this
+/// computer has would hide a warning or move a page.
+#[test]
+#[ignore = "needs a built project"]
+fn the_gate_uses_the_paper_s_fonts_and_options() {
+    let copy = Copy::new("fonts");
+    let db = rusqlite::Connection::open(copy.0.join("provenance.db")).unwrap();
+    let compiled: String = db
+        .query_row(
+            "SELECT command FROM executions WHERE step = 'typst:pdf'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let options = compiled.split_once("--root . ").unwrap().1;
+    let options = options.split_once(" --format").unwrap().0;
+    assert!(options.contains("--ignore-system-fonts"), "{options}");
+
+    let fake = copy.0.join("fake");
+    std::fs::create_dir(&fake).unwrap();
+    std::fs::write(fake.join("typst"), "#!/bin/sh\necho \"$@\" > asked\n").unwrap();
+    let mode = std::os::unix::fs::PermissionsExt::from_mode(0o755);
+    std::fs::set_permissions(fake.join("typst"), mode).unwrap();
+    let fonts = options.split_once("--font-path ").unwrap().1;
+    let status = copy
+        .command(PROGRAM)
+        .args(["gate", "--eval-only", "--facts=f.json", PAPER])
+        .env("PATH", format!("{}:/usr/bin:/bin", fake.display()))
+        .env("TOOLCHAIN", "nowhere")
+        .env("FONT_DIR", fonts.split_once(' ').unwrap().0)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let asked = copy.read("asked");
+    let start = format!("eval --root . {options} --in {PAPER} ");
+    assert!(asked.starts_with(&start), "{asked}");
+}
+
 /// Typst writes long formatted text over several lines. It is still one item
 /// of the lock.
 #[test]

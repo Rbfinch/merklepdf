@@ -59,7 +59,6 @@ The last column shows the roadmap phase that addresses each one.
 | Undeclared inputs are not detected | If a step reads a file it does not declare, a change to that file is ignored and the old result is reused | 1 |
 | Steps are trusted to be deterministic | A step that varies between runs is noticed only after a clean rebuild | 1 |
 | The same records in another order count as different data | Multi-threaded tools cause false changes | 1, 5 |
-| The gate evaluates the paper without the compile's font and option flags | Page numbers or warnings could differ from the published PDF | 0 |
 | Nothing in the store is signed | Someone who controls the repository can rebuild the whole history | 3, 7 |
 
 ### Data
@@ -81,7 +80,7 @@ The last column shows the roadmap phase that addresses each one.
 
 | Limitation | Consequence | Phase |
 |---|---|---|
-| There is no agent guide | Each agent must work out the rules from the README | 0 |
+| The agent guide asks and does not enforce | An agent can ignore `AGENTS.md` | 3 |
 | `mpdf.toml` describes one paper | One repository holds one paper | 7 |
 | Builds need the `typst` program next to `mpdf` | One more thing to install, although `mpdf` contains Typst for drafts | Not planned yet |
 | Windows and Intel Macs are not tested | `mpdf` may fail there, and there is no download | Not planned yet |
@@ -112,14 +111,13 @@ limited**, because they serve the objective directly. Phase 4 needs only phase
 ### Phase 0: Foundations
 
 Done in version 0.1.0: the licence, tests of every pull request on Linux and macOS,
-programs to download, and `mpdf init`.
+programs to download, and `mpdf init`. Done since 0.2.0: `AGENTS.md`, and the gate
+reads the paper with the same fonts and options as the compile.
 
 **Goal:** make it safe to change merklepdf, and easy for agents to use it.
 
-| Item | Priority | Size |
-|---|---|---|
-| `AGENTS.md`: the rules, the `verify --json` loop, and what agents must not do | P1 | S |
-| Give the gate's evaluation the same fonts and options as the compile | P1 | S |
+What is left is a setting on GitHub: a rule for `main` that a pull request can be
+merged only when its tests pass.
 
 **Done when:** a change that breaks a test is blocked before merging, and an
 agent given only `AGENTS.md` can add a metric and reach a passing gate.
@@ -129,10 +127,11 @@ agent given only `AGENTS.md` can add a metric and reach a passing gate.
 **Goal:** the deterministic base that prose is anchored to must itself be
 sound.
 
+Done since 0.2.0: a step that made something else when it ran again is reused
+from then on, and an input that changes while its step runs stops the step.
+
 | Item | Priority | Size |
 |---|---|---|
-| Cache a step again after it was rerun with a different result. Today a step that is not repeatable, once rerun because an object was lost, always runs again | P2 | S |
-| Notice an input that changes while its step is running | P2 | S |
 | Detect undeclared inputs: run each step in a directory that holds only its declared inputs | P1 | M |
 | `mpdf reproduce`: run every step twice without the cache and compare the bytes | P1 | M |
 | Canonicaliser option in `mpdf.toml`: store records in a standard order and keep the original file's hash | P1 | M |

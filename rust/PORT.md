@@ -259,11 +259,13 @@ Different:
 - A command ended by a signal is not followed by the shell's own message, such
   as "Killed". The exit code is the same.
 
-Kept as it was, and listed in the roadmap's phase 1:
+Kept as it was at first, and corrected after version 0.2.0:
 
-- A step that is not repeatable, once rerun because an object was lost, is
-  never cached again.
-- An input that changes while the step runs is not noticed.
+- A step that is not repeatable, once rerun because an object was lost, was
+  never cached again. Now its new outputs replace the old ones in the record.
+- An input that changed while the step ran was not noticed. Now the step fails
+  and nothing is published. An input is read again only when its size, its times or
+  its place on the disk changed.
 
 While the shell scripts share the store, a new store uses BLAKE3 only where
 `b3sum` is installed, although the Rust program does not need it.
