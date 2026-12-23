@@ -1,7 +1,7 @@
 {
   "000": [
     1,
-    "kat: FAIL line: file fig1.tsv@1:1: expected day, got gamma\nkat: FAIL line: file fig1.tsv@1:2: expected wrong, got day\nkat: FAIL line: file fig1.tsv@2:2: expected 1 (±0.0005), got 3.000\nkat: FAIL line: file fig1.tsv@3:1: expected 29 (±0.5), got 2\nkat: FAIL line: file fig1.tsv@3:2: expected 2.0009 (±0.0005), got 2.000\nkat: FAIL line: file fig1.tsv@3:3: expected 5.0009 (±0.0005), got 5.000\nkat: FAIL line: file summary_stats.tsv: expected 2 lines, got 9 lines\nkat: FAIL line: known  n: expected 1, got (missing)\nkat: FAIL line: known it's \"x\": expected $HOME, got (missing)\nkat: FAIL line: known mean: expected 100/3 (±0), got 3.67\nkat: FAIL line: known mean: expected 1e9 (±1e+07), got 3.67\nkat: FAIL line: known n_days: expected 4 (±0.5), got 3\nkat: FAIL line: known n_days: expected three, got 3\nkat: FAIL line: known nothing: expected 1, got (missing)\nkat: FAIL line: known odd: expected , got (missing)\nkat: FAIL line: known slope: expected 0.5 (±0.0005), got 0.667\nkat: line: 44 check(s), 16 failed\nkat: error: 16 known-answer check(s) failed (report: build/case.json)\n",
+    "kat: FAIL line: file fig1.tsv@1:1: expected day, got gamma\nkat: FAIL line: file fig1.tsv@1:2: expected wrong, got day\nkat: FAIL line: file fig1.tsv@2:2: expected 1 (±0.0005), got 3.000\nkat: FAIL line: file fig1.tsv@3:1: expected 29 (±0.5), got 2\nkat: FAIL line: file fig1.tsv@3:2: expected 2.0009 (±0.0005), got 2.000\nkat: FAIL line: file fig1.tsv@3:3: expected 5.0009 (±0.0005), got 5.000\nkat: FAIL line: file summary_stats.tsv: expected 2 lines, got 9 lines\nkat: FAIL line: known  n: expected 1, got (missing)\nkat: FAIL line: known it's \"x\": expected $HOME, got (missing)\nkat: FAIL line: known mean: expected 100/3 (±0), got 3.67\nkat: FAIL line: known mean: expected 1e9 (±1e+07), got 3.67\nkat: FAIL line: known n_days: expected 4 (±0.5), got 3\nkat: FAIL line: known n_days: expected three, got 3\nkat: FAIL line: known nothing: expected 1, got (missing)\nkat: FAIL line: known odd: expected , got (missing)\nkat: FAIL line: known slope: expected 0.5 (±0.0005), got 0.667\nkat: line: 48 check(s), 16 failed\nkat: error: 16 known-answer check(s) failed (report: build/case.json)\n",
     {
       "checks": [
         {
@@ -213,6 +213,38 @@
           "test": "line"
         },
         {
+          "actual": "1.761",
+          "expected": "1.761024646 (±0.0005)",
+          "key": "slope.high",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "95",
+          "expected": "95 (±0.5)",
+          "key": "slope.level",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "-0.428",
+          "expected": "-0.4276913122 (±0.0005)",
+          "key": "slope.low",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "18",
+          "expected": "18 (±0.5)",
+          "key": "slope.n",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
           "actual": "1.000",
           "expected": "1 (±0.0005)",
           "key": "slope_alpha",
@@ -370,6 +402,10 @@
         "range_gamma",
         "sd",
         "slope",
+        "slope.high",
+        "slope.level",
+        "slope.low",
+        "slope.n",
         "slope_alpha",
         "slope_beta",
         "slope_gamma"
@@ -381,7 +417,7 @@
   ],
   "001": [
     1,
-    "kat: FAIL line: file fig1.tsv@1:1: expected day, got gamma\nkat: FAIL line: file fig1.tsv@1:2: expected wrong, got day\nkat: FAIL line: file fig1.tsv@2:2: expected 1 (±0.0005), got 3.000\nkat: FAIL line: file fig1.tsv@3:1: expected 29 (±0.5), got 2\nkat: FAIL line: file fig1.tsv@3:2: expected 2.0009 (±0.0005), got 2.000\nkat: FAIL line: file fig1.tsv@3:3: expected 5.0009 (±0.0005), got 5.000\nkat: FAIL line: file summary_stats.tsv: expected 2 lines, got 9 lines\nkat: FAIL line: known n_days: expected 0/0, got 3\nkat: FAIL line: known n_days: expected 1/0, got 3\nkat: FAIL line: known n_days: expected 1e999, got 3\nkat: line: 33 check(s), 10 failed\nkat: error: 10 known-answer check(s) failed (report: build/case.json)\n",
+    "kat: FAIL line: file fig1.tsv@1:1: expected day, got gamma\nkat: FAIL line: file fig1.tsv@1:2: expected wrong, got day\nkat: FAIL line: file fig1.tsv@2:2: expected 1 (±0.0005), got 3.000\nkat: FAIL line: file fig1.tsv@3:1: expected 29 (±0.5), got 2\nkat: FAIL line: file fig1.tsv@3:2: expected 2.0009 (±0.0005), got 2.000\nkat: FAIL line: file fig1.tsv@3:3: expected 5.0009 (±0.0005), got 5.000\nkat: FAIL line: file summary_stats.tsv: expected 2 lines, got 9 lines\nkat: FAIL line: known n_days: expected 0/0, got 3\nkat: FAIL line: known n_days: expected 1/0, got 3\nkat: FAIL line: known n_days: expected 1e999, got 3\nkat: line: 37 check(s), 10 failed\nkat: error: 10 known-answer check(s) failed (report: build/case.json)\n",
     {
       "checks": [
         {
@@ -505,6 +541,38 @@
           "test": "line"
         },
         {
+          "actual": "1.761",
+          "expected": "1.761024646 (±0.0005)",
+          "key": "slope.high",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "95",
+          "expected": "95 (±0.5)",
+          "key": "slope.level",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "-0.428",
+          "expected": "-0.4276913122 (±0.0005)",
+          "key": "slope.low",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
+          "actual": "18",
+          "expected": "18 (±0.5)",
+          "key": "slope.n",
+          "kind": "oracle",
+          "ok": true,
+          "test": "line"
+        },
+        {
           "actual": "1.000",
           "expected": "1 (±0.0005)",
           "key": "slope_alpha",
@@ -662,6 +730,10 @@
         "range_gamma",
         "sd",
         "slope",
+        "slope.high",
+        "slope.level",
+        "slope.low",
+        "slope.n",
         "slope_alpha",
         "slope_beta",
         "slope_gamma"
@@ -844,7 +916,7 @@
   ],
   "005": [
     1,
-    "kat: FAIL sample-data: oracle n_days: expected 114 (±0.5), got 14\nkat: sample-data: 19 check(s), 1 failed\nkat: error: 1 known-answer check(s) failed (report: build/case.json)\n",
+    "kat: FAIL sample-data: oracle n_days: expected 114 (±0.5), got 14\nkat: sample-data: 23 check(s), 1 failed\nkat: error: 1 known-answer check(s) failed (report: build/case.json)\n",
     {
       "checks": [
         {
@@ -976,6 +1048,38 @@
           "test": "sample-data"
         },
         {
+          "actual": "0.396",
+          "expected": "0.3960301615 (±0.0005)",
+          "key": "slope.high",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "95",
+          "expected": "95 (±0.5)",
+          "key": "slope.level",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.297",
+          "expected": "0.2969466395 (±0.0005)",
+          "key": "slope.low",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "126",
+          "expected": "126 (±0.5)",
+          "key": "slope.n",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
           "actual": "0.347",
           "expected": "0.3474505495 (±0.0005)",
           "key": "slope_alpha",
@@ -1013,6 +1117,10 @@
         "range_gamma",
         "sd",
         "slope",
+        "slope.high",
+        "slope.level",
+        "slope.low",
+        "slope.n",
         "slope_alpha",
         "slope_beta",
         "slope_gamma"

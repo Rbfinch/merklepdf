@@ -14,6 +14,11 @@
 //                                        (SVG, PNG, JPEG, GIF, WebP or PDF)
 //   #allow-datasets("a", "b")            permit citations from several datasets
 //   #claim("slope > 0")[it rises]        a sentence backed by a test on metrics
+//   #estimate("slope", unit: auto)       a value with its interval and sample size
+//   #direction("slope")                  "rose", "fell" or "did not change", from the
+//                                        value; also #comparison("a", "b") for "higher
+//                                        than" and #change("a", "b") for "rose by 12%"
+//   #cited(<key>, passage: "...")        a citation with the text it relies on
 //   #interpretation[...]                 a judgement, which the author vouches for
 //   #statement[...]                      a definition, a method or another plain fact
 //                                        that the author vouches for
@@ -29,7 +34,7 @@
 //
 // Prose lint: inside the template, every number in the text records a
 // <prov-bare> marker unless it comes from #metric(), #literal[], generated
-// numbering (headings, equations, figures, lists), a reference, or raw/code.
+// numbering (headings, footnotes, equations, figures, lists), a reference, or raw/code.
 // In equations, integers (exponents, constants) pass and decimals are
 // flagged. Number words ("three", "twice") record <prov-bare-word>: write
 // them with #metric(key, words: true). Comparisons and statistical words
@@ -210,6 +215,7 @@
     if label != "prov-said" { return () }
     let (kind, value, body) = it.value
     if kind == "text" { return (("s", value),) }
+    if kind == "cite" { return (("r", value),) }
     if kind == "figure" { return _BREAK + (("f", value),) + _BREAK }
     return ((kind, value),) + _tokens(body) + (("end", kind),)
   }
@@ -315,6 +321,24 @@
   }
 }
 
+// Numbering patterns that do not trip the lint.
+#let _numbering(pattern) = (..n) => _quiet(numbering(pattern, ..n))
+
+// Content that begins with its own number, such as a heading. That number passes
+// the lint, and what follows does not: `_to-come` counts the numbers of the lint
+// that the generated text holds.
+#let _to-come = state("prov-to-come", 0)
+#let _numbered(it, pattern, count, of) = {
+  if pattern == none { return it }
+  context {
+    let shown = numbering(pattern, ..count.at(of.location()))
+    let text = if type(shown) == str { shown } else { _plain(shown) }
+    _to-come.update(text.matches(_NUM).len())
+  }
+  it
+  _to-come.update(0)
+}
+
 #let lint-numbers(body) = {
   show raw: it => {
     context if not it.block and _exempt.get() == 0 and it.text.match(_PATH) != none {
@@ -335,8 +359,22 @@
     it
     _in-math.update(n => n - 1)
   }
+  // Numbers that Typst makes, also when the paper sets a pattern of its own.
+  show heading: it => _numbered(it, it.numbering, counter(heading), it)
+  show figure.caption: it => _numbered(it, it.numbering, it.counter, it)
+  show outline: it => _quiet(it)
+  show enum: it => if type(it.numbering) != str { it } else {
+    let (children, numbering, ..rest) = it.fields()
+    let _ = rest.remove("label", default: none)
+    enum(..rest, numbering: _numbering(numbering), ..children)
+  }
+  show footnote: it => _quiet(it)
+  show footnote.entry: it => _numbered(it, it.note.numbering, counter(footnote), it.note)
   show _NUM: it => context {
-    if _exempt.get() > 0 or (_in-math.get() > 0 and not it.text.contains(".")) {
+    if _to-come.get() > 0 {
+      _to-come.update(n => n - 1)
+      it
+    } else if _exempt.get() > 0 or (_in-math.get() > 0 and not it.text.contains(".")) {
       it
     } else {
       [#metadata((text: it.text, page: here().page()))<prov-bare>]
@@ -358,9 +396,6 @@
   [#metadata(true)<prov-lint-active>]
   body
 }
-
-// Numbering patterns that do not trip the lint.
-#let _numbering(pattern) = (..n) => _quiet(numbering(pattern, ..n))
 
 // The marker the gate collects. `ref` names the manifest artifact
 // whose hash is cited (for metrics: the TSV the value came from).
@@ -469,6 +504,147 @@
   }
 }
 
+#let _numeric = regex("^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$")
+
+// --- Estimates and phrases ---------------------------------------------------
+// What belongs to a value has the value's key, a dot and one of these names, in
+// any metrics table: slope.low, slope.high, slope.level (in percent), slope.n,
+// slope.p and slope.test.
+#let _metric-of(key) = {
+  let m = manifest.metrics.at(key, default: none)
+  assert(m != none, message: _unknown("metric", key, manifest.metrics.keys()))
+  m
+}
+#let _number-of(helper, key) = {
+  let m = _metric-of(key)
+  assert(m.value.match(_numeric) != none, message: "mpdf: " + helper + ": metric '" + key + "' = '" + m.value + "' is not a number")
+  float(m.value)
+}
+#let _with-unit(m) = m.value + if m.at("unit", default: "") != "" { " " + m.unit } else { "" }
+
+// `#estimate("slope", unit: auto)`: "0.346 a.u./day (95% CI 0.29 to 0.40, n = 126)".
+// It shows what the tables have and cites all of it. `interval` names the kind of
+// interval, e.g. "credible interval". `unit` is that of #metric().
+#let estimate(key, unit: none, interval: "CI") = {
+  let m = _metric-of(key)
+  let has(part) = key + "." + part in manifest.metrics
+  let parts = ("low", "high", "level", "n", "test", "p").filter(has)
+  assert(parts.len() > 0, message: "mpdf: estimate: nothing belongs to metric '" + key
+    + "'; add rows such as '" + key + ".low' and '" + key + ".high' to a metrics table, or use #metric()")
+  assert(has("low") == has("high"), message: "mpdf: estimate: metric '" + key + "' needs both '" + key + ".low' and '" + key + ".high'")
+  let part(name) = metric(key + "." + name)
+  let shown = ()
+  if has("low") {
+    shown.push([#if has("level") [#part("level")% ]#interval #part("low") to #part("high")])
+  }
+  if has("n") { shown.push([#emph[n] = #part("n")]) }
+  if has("test") { shown.push(part("test")) }
+  // A table can say "<0.001".
+  if has("p") { shown.push([#emph[p] #if not manifest.metrics.at(key + ".p").value.starts-with("<") { "= " }#part("p")]) }
+  [#metric(key, unit: unit) (#shown.join[, ])]
+}
+
+// Words that follow from values, so they cannot contradict them. The values are
+// the printed ones: what looks equal to the reader is called equal.
+#let _phrase(kind, keys, shown) = {
+  for key in keys {
+    let m = _metric-of(key)
+    _marker("metric", key, m.source, m)
+  }
+  [#metadata((kind: kind, keys: keys, shown: shown))<prov-phrase>]
+  _said("text", shown)
+  let tip = "from the values: " + keys.map(key => key + " = " + _with-unit(_metric-of(key))).join(", ")
+  context if target() == "html" {
+    html.elem("span", attrs: ("class": "prov-phrase", "title": tip), _quiet(shown))
+  } else { _quiet(shown) }
+}
+#let _wording(helper, words, from, to) = assert(
+  type(words) == array and words.len() >= from and words.len() <= to and words.all(w => type(w) == str and w.trim() != ""),
+  message: "mpdf: " + helper + " words: expects " + str(from) + (if to > from { " or " + str(to) }) + " texts",
+)
+
+// `#direction("slope")`: the sign of a slope or a difference. With an interval
+// (slope.low and slope.high) that includes zero it says "did not clearly change".
+// `words:` gives other wording in the same order; without a fourth text the third
+// also stands for "not clearly".
+#let direction(key, words: ("rose", "fell", "did not change", "did not clearly change")) = {
+  _wording("direction", words, 3, 4)
+  let v = _number-of("direction", key)
+  let ends = (key + ".low", key + ".high").filter(k => k in manifest.metrics)
+  let unclear = if ends.len() == 2 {
+    let (low, high) = ends.map(k => _number-of("direction", k))
+    low <= 0 and high >= 0
+  } else { false }
+  _phrase("direction", (key,) + if ends.len() == 2 { ends },
+    if v == 0 { words.at(2) } else if unclear { words.last() } else if v > 0 { words.at(0) } else { words.at(1) })
+}
+
+#let _same-unit(helper, a, b) = {
+  let (one, other) = (a, b).map(key => _metric-of(key).at("unit", default: ""))
+  assert(one == other, message: "mpdf: " + helper + ": metric '" + a + "' is in '" + one + "' and '" + b + "' in '" + other + "'")
+  one
+}
+
+// `#comparison("a", "b")`: whether a is "higher than", "lower than" or "the same as" b.
+#let comparison(a, b, words: ("higher than", "lower than", "the same as")) = {
+  _wording("comparison", words, 3, 3)
+  let (x, y) = (a, b).map(key => _number-of("comparison", key))
+  let _ = _same-unit("comparison", a, b)
+  _phrase("comparison", (a, b), if x > y { words.at(0) } else if x < y { words.at(1) } else { words.at(2) })
+}
+
+// A number with a fixed count of decimals.
+#let _fixed(value, digits) = {
+  let text = str(calc.round(value, digits: digits))
+  if digits == 0 { return text.split(".").first() }
+  let (whole, ..rest) = text.split(".")
+  let decimals = rest.at(0, default: "")
+  whole + "." + decimals + "0" * (digits - decimals.len())
+}
+
+// `#change("before", "after")`: "rose by 12%", from the first value to the second.
+// `percent: false` gives the difference in the values' unit. It is worked out from the
+// printed values; `digits` are its decimals.
+#let change(a, b, percent: true, digits: auto, words: ("rose by", "fell by", "did not change")) = {
+  _wording("change", words, 3, 3)
+  assert(type(percent) == bool, message: "mpdf: change percent: expects true or false")
+  assert(digits == auto or (type(digits) == int and digits >= 0), message: "mpdf: change digits: expects a count of decimals")
+  let (x, y) = (a, b).map(key => _number-of("change", key))
+  let unit = _same-unit("change", a, b)
+  assert(not percent or (x > 0 and y >= 0), message: "mpdf: change: a percentage needs a first value above zero and no negative value ('"
+    + a + "' = " + _metric-of(a).value + ", '" + b + "' = " + _metric-of(b).value + "); use percent: false")
+  let decimals(key) = {
+    let v = _metric-of(key).value
+    if v.contains(regex("[eE]")) { 2 } else { v.split(".").at(1, default: "").len() }
+  }
+  let digits = if digits != auto { digits } else if percent { 0 } else { calc.max(decimals(a), decimals(b)) }
+  let size = calc.abs(y - x) * if percent { 100 / x } else { 1 }
+  // A small change must not read as "by 0%".
+  let least = calc.pow(10.0, -digits)
+  let shown = if calc.round(size, digits: digits) == 0 { "less than " + _fixed(least, digits) } else { _fixed(size, digits) }
+  let unit = if percent { "%" } else if unit == "%" { " percentage points" } else if unit != "" { "\u{202F}" + unit }
+  _phrase("change", (a, b), if x == y { words.at(2) } else { words.at(if y > x { 0 } else { 1 }) + " " + shown + unit })
+}
+
+// A citation with the passage it relies on, word for word, and where it stands:
+//   #cited(<doe2020>, passage: "The sensors drifted.", where: "p. 3")
+// The passage is not printed. The author sees it in the HTML, in build/verify.json
+// and in the results lock. Nothing compares it with the source.
+#let cited(key, passage: none, where: none) = {
+  assert(type(key) in (label, str), message: "mpdf: cited expects a reference key, e.g. #cited(<doe2020>, passage: \"...\")")
+  let name = str(key)
+  assert(type(passage) == str and passage.trim() != "", message: "mpdf: cited: '" + name
+    + "' needs passage: \"...\", the text of the source it relies on; without one, write @" + name)
+  assert(where == none or type(where) == str, message: "mpdf: cited where: expects a text, e.g. \"p. 3\"")
+  [#metadata((key: name, passage: passage, where: where))<prov-passage>]
+  _said("cite", name)
+  let citation = cite(label(name), supplement: where)
+  context if target() == "html" {
+    html.elem("span", attrs: ("class": "prov-passage", "title": "relies on: \u{201C}" + passage + "\u{201D}"
+      + if where != none { " (" + where + ")" } else { "" }), citation)
+  } else { citation }
+}
+
 // A table of every metric the document cites (directly or through a claim),
 // with value, unit, description and source, for reviewers. Place it in an
 // appendix: #cited-values().
@@ -565,8 +741,6 @@
     super(text(font: "DejaVu Sans", fill: fill, weight: "bold", glyph))
   }
 }
-
-#let _numeric = regex("^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$")
 
 #let claim(expr, body) = {
   assert(type(expr) == str, message: "mpdf: claim expects its test as a string, e.g. \"slope > 0\"")
@@ -780,6 +954,8 @@
   assert(type(strict) == array and strict.all(name => type(name) == str and name.trim() != ""),
     message: "mpdf: paper strict: expects a list of section names, e.g. (\"Methods\", \"Results\")")
   set document(title: if title == none { none } else { _plain(title) }, author: authors, date: none)
+  // Typst lays footnotes out with the page, where the rules of the text do not reach.
+  show footnote.entry: it => lint-numbers(it)
   set heading(numbering: _numbering("1."))
   set math.equation(numbering: _numbering("(1)"))
   set figure(numbering: _numbering("1"))

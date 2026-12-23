@@ -227,9 +227,9 @@ const CASES: &[Case] = cases! {
     "expression of concern" ["reference-concern"] "" |c| notice(c, "expression-of-concern", json!([2021]));
     "correction" ["reference-updated"] "" |c| notice(c, "correction", json!([2021, 2]));
     "no snapshot" [""] "MPDF_REFS_SNAP=nowhere.json" same;
-    "never cited" ["reference-unused lock"] "" |c| c.edit(PAPER, "reproducible computational work @sandve2013,", "reproducible computational work,");
+    "never cited" ["reference-unused lock"] "" |c| c.edit(PAPER, "reproducible computational work #cited(<sandve2013>,\n  passage: \"For Every Result, Keep Track of How It Was Produced\", where: \"Rule 1\"), aims", "reproducible computational work, aims");
     "never cited, full list" ["lock"] "" |c| {
-        c.edit(PAPER, "reproducible computational work @sandve2013,", "reproducible computational work,");
+        c.edit(PAPER, "reproducible computational work #cited(<sandve2013>,\n  passage: \"For Every Result, Keep Track of How It Was Produced\", where: \"Rule 1\"), aims", "reproducible computational work, aims");
         c.edit(PAPER, "#verified-bibliography()", "#verified-bibliography(full: true)");
     };
     "nothing cited" ["lock"] "" |c| c.change("build/facts.json", |f| { f["cited"] = json!([]); f["citepages"] = json!([]); });
@@ -283,6 +283,17 @@ const CASES: &[Case] = cases! {
     "font not embedded, warn" ["font-embedding relaxed lock"] "MPDF_PDF=unembedded.pdf MPDF_HYGIENE=warn" |c| { std::fs::copy(project().join("tests/fixtures/unembedded.pdf"), c.path("unembedded.pdf")).unwrap(); };
     "no PDF" [""] "MPDF_PDF=nowhere.pdf" same;
     "damaged PDF" [""] "MPDF_PDF=Makefile" same;
+
+    // Phrases and passages: what they say is in the lock.
+    "other phrases" ["lock"] "" |c| insert(c, "#import \"mpdf.typ\": comparison, change\nA #comparison(\"slope_beta\", \"slope_alpha\") B. It #change(\"slope_beta\", \"slope_alpha\"), or #change(\"slope_beta\", \"slope_alpha\", percent: false). It #direction(\"slope\", words: (\"went up\", \"went down\", \"stayed\")).");
+    "other passages" ["lock"] "" |c| insert(c, "So say #cited(<sandve2013>, passage: \"Another \\\"é\\\" one.\") and #cited(<wilkinson2016>, passage: \"A  text\", where: \"p. 3\").");
+    "a passage of an unknown reference" ["compile"] "" |c| insert(c, "So says #cited(<sandve2031>, passage: \"x\").");
+
+    // 16: values and their intervals
+    "outside its interval" ["estimate lock"] "" |c| metric(c, "slope.high", "value", "0.3");
+    "an interval that is no number" ["estimate lock"] "" |c| { metric(c, "slope.low", "value", "none"); KEEP(c) };
+    "an interval in another unit" ["estimate lock"] "" |c| metric(c, "slope.low", "unit", "a.u.");
+    "cited without its interval" ["estimate-alone lock"] "" |c| c.edit(PAPER, "#estimate(\"slope\", unit: \"a.u./day\")", "#metric(\"slope\", unit: \"a.u./day\")");
 
     // 15: every sentence of a strict section
     "sentences without an anchor" ["coverage"] "" UNANCHORED;

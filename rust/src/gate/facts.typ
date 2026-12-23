@@ -8,6 +8,8 @@
   unbacked: query(<prov-unbacked>).map(it => it.value),
   literals: query(<prov-literal>).map(it => it.value.text),
   reasons: query(<prov-literal>).filter(it => "reason" in it.value).map(it => it.value + (page: it.location().page())),
+  phrases: query(<prov-phrase>).map(it => it.value + (page: it.location().page())),
+  passages: query(<prov-passage>).map(it => it.value + (page: it.location().page())),
   strict: query(<prov-strict>).map(it => it.value),
   blocks: query(<prov-block>).map(it => (tokens: it.value, page: it.location().page())),
   paths: query(<prov-path>).map(it => it.value),

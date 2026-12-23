@@ -4,10 +4,12 @@
       "100444 paper.html a copy",
       "100444 paper.pdf a copy",
       "100644 Makefile a copy",
+      "100644 analysis/slope_interval.awk a copy",
       "100644 cas/1ad5285faa18160479bd286e65291a9e402002d313c46a32d67129a451e1a8aa a copy",
       "100644 cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722 a copy",
-      "100644 cas/65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384 a copy",
+      "100644 cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855 a copy",
       "100644 cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4 a copy",
+      "100644 cas/7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a a copy",
       "100644 cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027 a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
@@ -16,6 +18,7 @@
       "100644 cas/<action of build/paper.pdf> a copy",
       "100644 cas/<action of build/references.yml> a copy",
       "100644 cas/<action of build/sensor_stats.tsv> a copy",
+      "100644 cas/<action of build/slope_interval.tsv> a copy",
       "100644 cas/<action of build/summary_stats.tsv> a copy",
       "100644 cas/<build/fig1.svg> a copy",
       "100644 cas/<build/fig1.tsv> a copy",
@@ -23,9 +26,10 @@
       "100644 cas/<build/provenance.json> a copy",
       "100644 cas/<build/references.yml> a copy",
       "100644 cas/<build/sensor_stats.tsv> a copy",
+      "100644 cas/<build/slope_interval.tsv> a copy",
       "100644 cas/<build/summary_stats.tsv> a copy",
       "100644 cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a a copy",
-      "100644 cas/c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53 a copy",
+      "100644 cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37 a copy",
       "100644 cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0 a copy",
       "100644 cas/e868f2b45a8beb986637d7f0c4980bd1c4db45592067d49d0f80c6926ef778e7 a copy",
       "100644 cas/ef68cbcab58b824586654871a1f75e88c29ddcf6cc53a4259ade6a4df5546cdb a copy",
@@ -56,7 +60,7 @@
       "100755 bin/audit a copy",
       "100755 bin/toolchain a copy"
     ],
-    "messages": "crate: wrote TO (8 actions, 20 artifacts)\n",
+    "messages": "crate: wrote TO (9 actions, 22 artifacts)\n",
     "metadata": {
       "@context": "https://w3id.org/ro/crate/1.1/context",
       "@graph": [
@@ -98,6 +102,9 @@
               "@id": "mpdf.toml"
             },
             {
+              "@id": "analysis/"
+            },
+            {
               "@id": "bin/"
             },
             {
@@ -122,10 +129,13 @@
               "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
             },
             {
-              "@id": "cas/65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384"
+              "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
             },
             {
               "@id": "cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4"
+            },
+            {
+              "@id": "cas/7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a"
             },
             {
               "@id": "cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027"
@@ -152,6 +162,9 @@
               "@id": "cas/<action of build/sensor_stats.tsv>"
             },
             {
+              "@id": "cas/<action of build/slope_interval.tsv>"
+            },
+            {
               "@id": "cas/<action of build/summary_stats.tsv>"
             },
             {
@@ -173,13 +186,16 @@
               "@id": "cas/<build/sensor_stats.tsv>"
             },
             {
+              "@id": "cas/<build/slope_interval.tsv>"
+            },
+            {
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
               "@id": "cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a"
             },
             {
-              "@id": "cas/c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53"
+              "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37"
             },
             {
               "@id": "cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0"
@@ -222,6 +238,9 @@
               "@id": "#action-<action of build/summary_stats.tsv>"
             },
             {
+              "@id": "#action-<action of build/slope_interval.tsv>"
+            },
+            {
               "@id": "#action-<action of build/paper.html>"
             },
             {
@@ -233,7 +252,7 @@
         {
           "@id": "paper.pdf",
           "@type": "File",
-          "contentSize": "110736",
+          "contentSize": "117172",
           "encodingFormat": "application/pdf",
           "identifier": "blake3:<build/paper.pdf>",
           "name": "Manuscript (PDF)"
@@ -241,7 +260,7 @@
         {
           "@id": "paper.html",
           "@type": "File",
-          "contentSize": "72997",
+          "contentSize": "76112",
           "encodingFormat": "text/html",
           "identifier": "blake3:<build/paper.html>",
           "name": "Manuscript (HTML5)"
@@ -273,6 +292,11 @@
           "@id": "mpdf.toml",
           "@type": "File",
           "name": "Pipeline description (datasets, steps and paper)"
+        },
+        {
+          "@id": "analysis/",
+          "@type": "Dataset",
+          "name": "Analysis scripts"
         },
         {
           "@id": "bin/",
@@ -323,12 +347,12 @@
           "name": "manuscript/style.css"
         },
         {
-          "@id": "cas/65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384",
+          "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "5390",
+          "contentSize": "5753",
           "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384",
+          "identifier": "blake3:3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855",
           "name": "manuscript/paper.typ"
         },
         {
@@ -339,6 +363,15 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "blake3:6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4",
           "name": "manuscript/references.tsv"
+        },
+        {
+          "@id": "cas/7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "49101",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "blake3:7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a",
+          "name": "manuscript/mpdf.typ"
         },
         {
           "@id": "cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027",
@@ -380,7 +413,7 @@
           "@id": "cas/<action of build/paper.html>",
           "@type": "File",
           "additionalType": "action",
-          "contentSize": "1333",
+          "contentSize": "1426",
           "encodingFormat": "text/plain",
           "identifier": "blake3:<action of build/paper.html>",
           "name": "Action text of step typst:html"
@@ -389,7 +422,7 @@
           "@id": "cas/<action of build/paper.pdf>",
           "@type": "File",
           "additionalType": "action",
-          "contentSize": "1306",
+          "contentSize": "1399",
           "encodingFormat": "text/plain",
           "identifier": "blake3:<action of build/paper.pdf>",
           "name": "Action text of step typst:pdf"
@@ -411,6 +444,15 @@
           "encodingFormat": "text/plain",
           "identifier": "blake3:<action of build/sensor_stats.tsv>",
           "name": "Action text of step query:sensor_stats"
+        },
+        {
+          "@id": "cas/<action of build/slope_interval.tsv>",
+          "@type": "File",
+          "additionalType": "action",
+          "contentSize": "324",
+          "encodingFormat": "text/plain",
+          "identifier": "blake3:<action of build/slope_interval.tsv>",
+          "name": "Action text of step stats:slope_interval"
         },
         {
           "@id": "cas/<action of build/summary_stats.tsv>",
@@ -452,7 +494,7 @@
           "@id": "cas/<build/provenance.json>",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "11171",
+          "contentSize": "13678",
           "encodingFormat": "application/octet-stream",
           "identifier": "blake3:<build/provenance.json>",
           "name": "build/provenance.json"
@@ -476,6 +518,15 @@
           "name": "build/sensor_stats.tsv"
         },
         {
+          "@id": "cas/<build/slope_interval.tsv>",
+          "@type": "File",
+          "additionalType": "derived",
+          "contentSize": "320",
+          "encodingFormat": "text/tab-separated-values",
+          "identifier": "blake3:<build/slope_interval.tsv>",
+          "name": "build/slope_interval.tsv"
+        },
+        {
           "@id": "cas/<build/summary_stats.tsv>",
           "@type": "File",
           "additionalType": "derived",
@@ -494,13 +545,13 @@
           "name": "queries/summary_stats.sql"
         },
         {
-          "@id": "cas/c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53",
+          "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "39639",
+          "contentSize": "2839",
           "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53",
-          "name": "manuscript/mpdf.typ"
+          "identifier": "blake3:b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37",
+          "name": "analysis/slope_interval.awk"
         },
         {
           "@id": "cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0",
@@ -537,6 +588,11 @@
           "encodingFormat": "text/csv",
           "identifier": "blake3:f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
           "name": "build/data.csv"
+        },
+        {
+          "@id": "#tool-awk",
+          "@type": "SoftwareApplication",
+          "name": "awk"
         },
         {
           "@id": "#tool-gnuplot",
@@ -775,6 +831,36 @@
           }
         },
         {
+          "@id": "#action-<action of build/slope_interval.tsv>",
+          "@type": "CreateAction",
+          "actionStatus": {
+            "@id": "http://schema.org/CompletedActionStatus"
+          },
+          "additionalProperty": [],
+          "description": "awk -F, -f analysis/slope_interval.awk build/data.csv",
+          "identifier": "blake3:<action of build/slope_interval.tsv>",
+          "instrument": {
+            "@id": "#tool-awk"
+          },
+          "name": "stats:slope_interval",
+          "object": [
+            {
+              "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37"
+            },
+            {
+              "@id": "cas/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66"
+            }
+          ],
+          "result": [
+            {
+              "@id": "cas/<build/slope_interval.tsv>"
+            }
+          ],
+          "subjectOf": {
+            "@id": "cas/<action of build/slope_interval.tsv>"
+          }
+        },
+        {
           "@id": "#action-<action of build/paper.html>",
           "@type": "CreateAction",
           "actionStatus": {
@@ -821,13 +907,16 @@
               "@id": "cas/<build/sensor_stats.tsv>"
             },
             {
+              "@id": "cas/<build/slope_interval.tsv>"
+            },
+            {
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53"
+              "@id": "cas/7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a"
             },
             {
-              "@id": "cas/65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384"
+              "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
             },
             {
               "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
@@ -889,13 +978,16 @@
               "@id": "cas/<build/sensor_stats.tsv>"
             },
             {
+              "@id": "cas/<build/slope_interval.tsv>"
+            },
+            {
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53"
+              "@id": "cas/7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a"
             },
             {
-              "@id": "cas/65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384"
+              "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
             },
             {
               "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
@@ -918,10 +1010,12 @@
       "100444 paper.html a copy",
       "100444 paper.pdf a copy",
       "100644 Makefile a copy",
+      "100644 analysis/slope_interval.awk a copy",
       "100644 cas/1ad5285faa18160479bd286e65291a9e402002d313c46a32d67129a451e1a8aa a copy",
       "100644 cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722 a copy",
-      "100644 cas/65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384 a copy",
+      "100644 cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855 a copy",
       "100644 cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4 a copy",
+      "100644 cas/7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a a copy",
       "100644 cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027 a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
@@ -930,6 +1024,7 @@
       "100644 cas/<action of build/paper.pdf> a copy",
       "100644 cas/<action of build/references.yml> a copy",
       "100644 cas/<action of build/sensor_stats.tsv> a copy",
+      "100644 cas/<action of build/slope_interval.tsv> a copy",
       "100644 cas/<action of build/summary_stats.tsv> a copy",
       "100644 cas/<build/fig1.svg> a copy",
       "100644 cas/<build/fig1.tsv> a copy",
@@ -937,9 +1032,10 @@
       "100644 cas/<build/provenance.json> a copy",
       "100644 cas/<build/references.yml> a copy",
       "100644 cas/<build/sensor_stats.tsv> a copy",
+      "100644 cas/<build/slope_interval.tsv> a copy",
       "100644 cas/<build/summary_stats.tsv> a copy",
       "100644 cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a a copy",
-      "100644 cas/c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53 a copy",
+      "100644 cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37 a copy",
       "100644 cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0 a copy",
       "100644 cas/e868f2b45a8beb986637d7f0c4980bd1c4db45592067d49d0f80c6926ef778e7 a copy",
       "100644 cas/ef68cbcab58b824586654871a1f75e88c29ddcf6cc53a4259ade6a4df5546cdb a copy",
@@ -968,7 +1064,7 @@
       "100755 bin/audit a copy",
       "100755 bin/toolchain a copy"
     ],
-    "messages": "crate: wrote TO (8 actions, 20 artifacts)\n",
+    "messages": "crate: wrote TO (9 actions, 22 artifacts)\n",
     "metadata": {
       "@context": "https://w3id.org/ro/crate/1.1/context",
       "@graph": [
@@ -1004,6 +1100,9 @@
               "@id": "Makefile"
             },
             {
+              "@id": "analysis/"
+            },
+            {
               "@id": "bin/"
             },
             {
@@ -1028,10 +1127,13 @@
               "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
             },
             {
-              "@id": "cas/65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384"
+              "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
             },
             {
               "@id": "cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4"
+            },
+            {
+              "@id": "cas/7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a"
             },
             {
               "@id": "cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027"
@@ -1058,6 +1160,9 @@
               "@id": "cas/<action of build/sensor_stats.tsv>"
             },
             {
+              "@id": "cas/<action of build/slope_interval.tsv>"
+            },
+            {
               "@id": "cas/<action of build/summary_stats.tsv>"
             },
             {
@@ -1079,13 +1184,16 @@
               "@id": "cas/<build/sensor_stats.tsv>"
             },
             {
+              "@id": "cas/<build/slope_interval.tsv>"
+            },
+            {
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
               "@id": "cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a"
             },
             {
-              "@id": "cas/c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53"
+              "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37"
             },
             {
               "@id": "cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0"
@@ -1128,6 +1236,9 @@
               "@id": "#action-<action of build/summary_stats.tsv>"
             },
             {
+              "@id": "#action-<action of build/slope_interval.tsv>"
+            },
+            {
               "@id": "#action-<action of build/paper.html>"
             },
             {
@@ -1139,7 +1250,7 @@
         {
           "@id": "paper.pdf",
           "@type": "File",
-          "contentSize": "110736",
+          "contentSize": "117172",
           "encodingFormat": "application/pdf",
           "identifier": "blake3:<build/paper.pdf>",
           "name": "Manuscript (PDF)"
@@ -1147,7 +1258,7 @@
         {
           "@id": "paper.html",
           "@type": "File",
-          "contentSize": "72997",
+          "contentSize": "76112",
           "encodingFormat": "text/html",
           "identifier": "blake3:<build/paper.html>",
           "name": "Manuscript (HTML5)"
@@ -1169,6 +1280,11 @@
           "@id": "Makefile",
           "@type": "File",
           "name": "Short names for the commands of mpdf"
+        },
+        {
+          "@id": "analysis/",
+          "@type": "Dataset",
+          "name": "Analysis scripts"
         },
         {
           "@id": "bin/",
@@ -1219,12 +1335,12 @@
           "name": "manuscript/style.css"
         },
         {
-          "@id": "cas/65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384",
+          "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "5390",
+          "contentSize": "5753",
           "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384",
+          "identifier": "blake3:3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855",
           "name": "manuscript/paper.typ"
         },
         {
@@ -1235,6 +1351,15 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "blake3:6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4",
           "name": "manuscript/references.tsv"
+        },
+        {
+          "@id": "cas/7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "49101",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "blake3:7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a",
+          "name": "manuscript/mpdf.typ"
         },
         {
           "@id": "cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027",
@@ -1276,7 +1401,7 @@
           "@id": "cas/<action of build/paper.html>",
           "@type": "File",
           "additionalType": "action",
-          "contentSize": "1333",
+          "contentSize": "1426",
           "encodingFormat": "text/plain",
           "identifier": "blake3:<action of build/paper.html>",
           "name": "Action text of step typst:html"
@@ -1285,7 +1410,7 @@
           "@id": "cas/<action of build/paper.pdf>",
           "@type": "File",
           "additionalType": "action",
-          "contentSize": "1306",
+          "contentSize": "1399",
           "encodingFormat": "text/plain",
           "identifier": "blake3:<action of build/paper.pdf>",
           "name": "Action text of step typst:pdf"
@@ -1307,6 +1432,15 @@
           "encodingFormat": "text/plain",
           "identifier": "blake3:<action of build/sensor_stats.tsv>",
           "name": "Action text of step query:sensor_stats"
+        },
+        {
+          "@id": "cas/<action of build/slope_interval.tsv>",
+          "@type": "File",
+          "additionalType": "action",
+          "contentSize": "324",
+          "encodingFormat": "text/plain",
+          "identifier": "blake3:<action of build/slope_interval.tsv>",
+          "name": "Action text of step stats:slope_interval"
         },
         {
           "@id": "cas/<action of build/summary_stats.tsv>",
@@ -1348,7 +1482,7 @@
           "@id": "cas/<build/provenance.json>",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "11171",
+          "contentSize": "13678",
           "encodingFormat": "application/octet-stream",
           "identifier": "blake3:<build/provenance.json>",
           "name": "build/provenance.json"
@@ -1372,6 +1506,15 @@
           "name": "build/sensor_stats.tsv"
         },
         {
+          "@id": "cas/<build/slope_interval.tsv>",
+          "@type": "File",
+          "additionalType": "derived",
+          "contentSize": "320",
+          "encodingFormat": "text/tab-separated-values",
+          "identifier": "blake3:<build/slope_interval.tsv>",
+          "name": "build/slope_interval.tsv"
+        },
+        {
           "@id": "cas/<build/summary_stats.tsv>",
           "@type": "File",
           "additionalType": "derived",
@@ -1390,13 +1533,13 @@
           "name": "queries/summary_stats.sql"
         },
         {
-          "@id": "cas/c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53",
+          "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "39639",
+          "contentSize": "2839",
           "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53",
-          "name": "manuscript/mpdf.typ"
+          "identifier": "blake3:b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37",
+          "name": "analysis/slope_interval.awk"
         },
         {
           "@id": "cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0",
@@ -1433,6 +1576,11 @@
           "encodingFormat": "text/csv",
           "identifier": "blake3:f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
           "name": "build/data.csv"
+        },
+        {
+          "@id": "#tool-awk",
+          "@type": "SoftwareApplication",
+          "name": "awk"
         },
         {
           "@id": "#tool-gnuplot",
@@ -1671,6 +1819,36 @@
           }
         },
         {
+          "@id": "#action-<action of build/slope_interval.tsv>",
+          "@type": "CreateAction",
+          "actionStatus": {
+            "@id": "http://schema.org/CompletedActionStatus"
+          },
+          "additionalProperty": [],
+          "description": "awk -F, -f analysis/slope_interval.awk build/data.csv",
+          "identifier": "blake3:<action of build/slope_interval.tsv>",
+          "instrument": {
+            "@id": "#tool-awk"
+          },
+          "name": "stats:slope_interval",
+          "object": [
+            {
+              "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37"
+            },
+            {
+              "@id": "cas/f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66"
+            }
+          ],
+          "result": [
+            {
+              "@id": "cas/<build/slope_interval.tsv>"
+            }
+          ],
+          "subjectOf": {
+            "@id": "cas/<action of build/slope_interval.tsv>"
+          }
+        },
+        {
           "@id": "#action-<action of build/paper.html>",
           "@type": "CreateAction",
           "actionStatus": {
@@ -1717,13 +1895,16 @@
               "@id": "cas/<build/sensor_stats.tsv>"
             },
             {
+              "@id": "cas/<build/slope_interval.tsv>"
+            },
+            {
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53"
+              "@id": "cas/7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a"
             },
             {
-              "@id": "cas/65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384"
+              "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
             },
             {
               "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
@@ -1785,13 +1966,16 @@
               "@id": "cas/<build/sensor_stats.tsv>"
             },
             {
+              "@id": "cas/<build/slope_interval.tsv>"
+            },
+            {
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/c659d455da5a4c738ec14816f5b65c5f75545dc49b0ccd318c08c879a60b0c53"
+              "@id": "cas/7a8fd211628a9865010d18a573b057a9798e6fc331aa4083384da3363b46970a"
             },
             {
-              "@id": "cas/65ed2113d51c69ac765aef9effc55a191162396c63393119dac903c4bf494384"
+              "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
             },
             {
               "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"

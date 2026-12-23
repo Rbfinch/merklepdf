@@ -64,6 +64,18 @@
       "in=queries/summary_stats.sql",
       "param=sqlite3=..."
     ],
+    "stats:slope_interval": [
+      "prov-action-v2",
+      "step=stats:slope_interval",
+      "arg=awk",
+      "arg=-F,",
+      "arg=-f",
+      "arg=analysis/slope_interval.awk",
+      "arg=build/data.csv",
+      "out1=build/slope_interval.tsv",
+      "in=analysis/slope_interval.awk",
+      "in=build/data.csv"
+    ],
     "typst:html": [
       "prov-action-v2",
       "step=typst:html",
@@ -92,6 +104,7 @@
       "in=build/provenance.json",
       "in=build/references.yml",
       "in=build/sensor_stats.tsv",
+      "in=build/slope_interval.tsv",
       "in=build/summary_stats.tsv",
       "in=manuscript/mpdf.typ",
       "in=manuscript/paper.typ",
@@ -125,6 +138,7 @@
       "in=build/provenance.json",
       "in=build/references.yml",
       "in=build/sensor_stats.tsv",
+      "in=build/slope_interval.tsv",
       "in=build/summary_stats.tsv",
       "in=manuscript/mpdf.typ",
       "in=manuscript/paper.typ",

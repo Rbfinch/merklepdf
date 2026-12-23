@@ -4,7 +4,7 @@
 // mpdf generates from provenance.db. Nothing is typed in by
 // hand, so the text cannot drift from the data. `make verify` checks this.
 
-#import "mpdf.typ": metric, cited-values, verified-bibliography, verified-fig, allow-datasets, claim, literal, computed-by, source, statement, paper, manifest, short
+#import "mpdf.typ": metric, estimate, direction, cited, cited-values, verified-bibliography, verified-fig, allow-datasets, claim, literal, computed-by, source, statement, paper, manifest, short
 
 #show: paper.with(
   title: [Linear drift in a #metric("n_sensors", words: true)-sensor array: a reproducible worked example],
@@ -13,8 +13,9 @@
     We characterise slow drift in a small array of #metric("n_sensors")
     co-located sensors sampled for #metric("n_days") days
     (#metric("n_readings") readings in total). Pooled readings average
-    #metric("mean", unit: "a.u.") (SD #metric("sd", unit: "a.u.")) and rise by
-    #metric("slope", unit: "a.u./day") ($R^2 = #metric("r_squared", math: true)$).
+    #metric("mean", unit: "a.u.") (SD #metric("sd", unit: "a.u.")). Over time the
+    pooled reading #direction("slope") by #estimate("slope", unit: "a.u./day"),
+    with $R^2 = #metric("r_squared", math: true)$.
     #statement[Every value and figure in this document is bound to a content hash
     in a provenance DAG and checked by a compile-time consistency gate.]
   ],
@@ -27,7 +28,8 @@ transparent and repeatable estimate of how large it is. This note is a
 template for that kind of report. It is deliberately small, but every
 quantity it cites is produced by a pipeline step whose inputs, command and
 output are recorded by content hash. It follows common rules for
-reproducible computational work @sandve2013, aims at data that are findable,
+reproducible computational work #cited(<sandve2013>,
+  passage: "For Every Result, Keep Track of How It Was Produced", where: "Rule 1"), aims at data that are findable,
 accessible, interoperable and reusable @wilkinson2016, and packages its
 results as an RO-Crate @soilandreyes2022.
 
@@ -51,6 +53,9 @@ $ hat(beta) = (sum_i (t_i - macron(t)) (y_i - macron(y))) / (sum_i (t_i - macron
 Both estimates in @eq:ols, and the coefficient of determination, are
 computed by #computed-by(("intercept", "slope", "r_squared"), "queries/summary_stats.sql"). #statement[The query is a pure function of
 the dataset blob, and every float is printed with a fixed precision.]
+The confidence interval of the slope is computed by
+#computed-by(("slope.low", "slope.high"), "analysis/slope_interval.awk"). #statement[It
+takes the deviations from the line as independent.]
 Per-sensor slopes and ranges are computed by
 #computed-by(("slope_alpha", "slope_beta", "slope_gamma", "range_gamma"), "queries/sensor_stats.sql"),
 and the distribution of readings is drawn by #computed-by("fig2", "plots/fig2.gp").

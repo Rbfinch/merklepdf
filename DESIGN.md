@@ -154,6 +154,9 @@ Authors use helpers instead of typing results:
 |---|---|
 | `#metric("key")` | A value to the table it was read from |
 | `#verified-fig("key", ...)` | A figure to its stored object |
+| `#estimate("key")` | A value to its interval, sample size and test |
+| `#direction()`, `#comparison()`, `#change()` | Words to the values they follow from |
+| `#cited(<key>, passage: "...")` | A citation to the text it relies on, for the author to compare |
 | `#claim("test")[...]` | A sentence to a test on metrics |
 | `#computed-by(...)`, `#source(...)` | A file named in the Methods to the graph |
 | `#verified-bibliography()` | References to DOI registry metadata |
@@ -170,7 +173,8 @@ document once, collects the markers and checks them in these groups:
   helpers. In the strict sections every sentence has an anchor or a mark. The
   template records each paragraph as a list of text and markers before the layout,
   and the gate splits and classifies the sentences.
-- **Correctness:** known answers match and metrics are within their limits.
+- **Correctness:** known answers match, and metrics are within their limits and
+  their intervals.
 - **References:** entries come from DOI metadata, and none is retracted.
 - **Output:** no Typst warnings, missing alt text, unreferenced figures or
   unembedded fonts.
@@ -235,7 +239,8 @@ plan for addressing them.
 - **An anchor covers its sentence, not each word of it,** and a marked sentence
   rests on the author's word.
 - **References are checked for existence and status,** not for whether they
-  support the sentence that cites them.
+  support the sentence that cites them. A recorded passage is not compared with
+  its source.
 - **The store is not tamper-proof.** Hashes reveal corruption and accidental
   edits, but someone who controls the repository can rebuild the whole store.
   Nothing is signed.

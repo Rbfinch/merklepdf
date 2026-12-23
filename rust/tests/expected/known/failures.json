@@ -1,7 +1,7 @@
 {
   "000": [
     1,
-    "kat: FAIL line: pipeline -: expected succeeds, got failed\nkat: line: 1 check(s), 1 failed\nkat: sample-data: 19 check(s), 0 failed\nkat: error: 1 known-answer check(s) failed (report: build/case.json)\n",
+    "kat: FAIL line: pipeline -: expected succeeds, got failed\nkat: line: 1 check(s), 1 failed\nkat: sample-data: 23 check(s), 0 failed\nkat: error: 1 known-answer check(s) failed (report: build/case.json)\n",
     {
       "checks": [
         {
@@ -141,6 +141,38 @@
           "test": "sample-data"
         },
         {
+          "actual": "0.396",
+          "expected": "0.3960301615 (±0.0005)",
+          "key": "slope.high",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "95",
+          "expected": "95 (±0.5)",
+          "key": "slope.level",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "0.297",
+          "expected": "0.2969466395 (±0.0005)",
+          "key": "slope.low",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
+          "actual": "126",
+          "expected": "126 (±0.5)",
+          "key": "slope.n",
+          "kind": "oracle",
+          "ok": true,
+          "test": "sample-data"
+        },
+        {
           "actual": "0.347",
           "expected": "0.3474505495 (±0.0005)",
           "key": "slope_alpha",
@@ -178,6 +210,10 @@
         "range_gamma",
         "sd",
         "slope",
+        "slope.high",
+        "slope.level",
+        "slope.low",
+        "slope.n",
         "slope_alpha",
         "slope_beta",
         "slope_gamma"

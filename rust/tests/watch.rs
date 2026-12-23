@@ -22,7 +22,8 @@ const STATE: &str = "build/preview/draft.json";
 const QUERY: &str = "queries/summary_stats.sql";
 const DATA: &str = "data/sample_readings.csv";
 /// Every source file that a case below changes.
-const SOURCES: [&str; 11] = [
+const SOURCES: [&str; 12] = [
+    "analysis/slope_interval.awk",
     PAPER,
     LOCK,
     SNAPSHOT,
@@ -196,12 +197,15 @@ const EDITS: &[Case] = &[
     ("all lint", "lint-path", |c| insert(c, "A typed 14.79 and 14.79 again. It took twelve weeks. Beta was higher than alpha. See data/sample_readings.csv for more.")),
     ("sentence without an anchor", "coverage", |c| c.edit(PAPER, "= Results\n", "It is safe. It is #context [safe].\n\n= Results\n")),
     ("literal without a reason", "literal-reason", |c| insert(c, "At #literal[7].")),
+    ("cited without its interval", "estimate-alone", |c| c.edit(PAPER, "#estimate(\"slope\", unit: \"a.u./day\")", "#metric(\"slope\", unit: \"a.u./day\")")),
+    ("an interval in another unit", "estimate", |c| c.edit("analysis/slope_interval.awk", "slope - half), \"a.u./day\"", "slope - half), \"a.u.\"")),
+    ("new passage", "lock", |c| insert(c, "So say #cited(<wilkinson2016>, passage: \"A text\").")),
     ("new mark", "lock", |c| insert(c, "#statement[We say so.]")),
     ("strict section not found", "strict-section", |c| c.edit(PAPER, "  abstract: [", "  strict: (\"Nowhere\",),\n  abstract: [")),
     ("hygiene", "typst-warning", |c| insert(c, "#figure([words], caption: [Unused.], kind: table) <tab:unused>\n\n#text(font: \"No Such Font\")[Words.]")),
     ("no alt text", "figure-alt", |c| c.edit(PAPER, "alt: \"Box plots of all readings for sensors alpha, beta and gamma.\",", "")),
     ("unverified reference", "reference-unverified", extra),
-    ("never cited", "reference-unused", |c| c.edit(PAPER, "reproducible computational work @sandve2013,", "reproducible computational work,")),
+    ("never cited", "reference-unused", |c| c.edit(PAPER, "reproducible computational work #cited(<sandve2013>,\n  passage: \"For Every Result, Keep Track of How It Was Produced\", where: \"Rule 1\"), aims", "reproducible computational work, aims")),
     ("source not upstream", "method", |c| insert(c, "See #source(\"toolchain.lock\").")),
     ("source not found", "compile", |c| insert(c, "See #source(\"nowhere.txt\").")),
     ("no lock", "lock", |c| c.remove(LOCK)),

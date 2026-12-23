@@ -50,6 +50,13 @@ inputs = ["build/data.csv"]
 tools = ["sqlite3"]
 out = { path = "build/summary_stats.tsv", key = "summary_stats", type = "text/tab-separated-values", metrics = true }
 
+# The confidence interval of the pooled slope: slope.low, slope.high and so on, for
+# #estimate("slope"). awk, because SQL has no Student's t distribution.
+[step."stats:slope_interval"]
+run = ["awk", "-F,", "-f", "analysis/slope_interval.awk", "build/data.csv"]
+inputs = ["build/data.csv", "analysis/slope_interval.awk"]
+out = { path = "build/slope_interval.tsv", key = "slope_interval", type = "text/tab-separated-values", metrics = true }
+
 # Fig. 1: daily means per sensor (TSV on stdin, SVG on stdout).
 [step."plot:fig1"]
 run = ["gnuplot", "plots/fig1.gp"]

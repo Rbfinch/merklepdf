@@ -27,7 +27,7 @@ Silicon are on the
 [releases page](https://github.com/Rbfinch/merklepdf/releases). For example:
 
 ```sh
-v=0.3.0 target=x86_64-unknown-linux-musl   # or aarch64-unknown-linux-musl, aarch64-apple-darwin
+v=0.4.0 target=x86_64-unknown-linux-musl   # or aarch64-unknown-linux-musl, aarch64-apple-darwin
 url=https://github.com/Rbfinch/merklepdf/releases/download/v$v
 curl -fLO "$url/merklepdf-$v-$target.tar.gz" -fLO "$url/SHA256SUMS"
 sha256sum -c --ignore-missing SHA256SUMS   # on macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
@@ -396,7 +396,7 @@ which matters most when a draft is written or edited by an AI model.
 
 * **Number lint.** The paper template marks every number in the text. A
   number is fine if it comes from `#metric()`, from generated numbering
-  (headings, equations, figures, lists, references) or from raw/code. A
+  (headings, footnotes, equations, figures, lists, outlines, references) or from raw/code. A
   deliberate constant is also fine with the reason why nothing computes it:
   `#literal(reason: "whisker length of a box plot")[1.5]`. Without a reason
   there is a finding, `literal-reason`. Literals are counted in the verify
@@ -529,7 +529,7 @@ be one of these:
 
 | Class | The sentence has |
 |---|---|
-| Anchored | a `#metric()`, a `#claim()`, a reference to a verified figure or table, `#computed-by()`, `#source()`, or a citation |
+| Anchored | a `#metric()` or `#estimate()`, a [phrase](#words-that-follow-from-the-values), a `#claim()`, a reference to a verified figure or table, `#computed-by()`, `#source()`, or a citation |
 | Statement | `#statement[...]` around all of it: a definition, a method or another plain fact that the author vouches for |
 | Interpretation | `#interpretation[...]` around all of it: the author's judgement |
 
@@ -568,6 +568,30 @@ A paper keeps its present behaviour until you copy the new `manuscript/mpdf.typ`
 `style.css` from a folder made by `mpdf init`. Then give each literal a reason, anchor
 or mark the sentences that `mpdf verify` lists, and run `mpdf accept` once.
 
+### Words that follow from the values
+
+A `#claim` tests a sentence that you wrote. These helpers write the words themselves, from
+the values, so the words cannot contradict them:
+
+| Helper | Gives |
+|---|---|
+| `#direction("slope")` | "rose", "fell" or "did not change", from the sign. "did not clearly change" when the value's [interval](#values-with-their-interval) includes zero |
+| `#comparison("a", "b")` | "higher than", "lower than" or "the same as". Both need the same unit |
+| `#change("before", "after")` | "rose by 12%", "fell by less than 1%" or "did not change". `digits:` sets the decimals, and `percent: false` gives the difference in the values' unit. A percentage needs a first value above zero and no negative value |
+
+```typst
+The pooled reading #direction("slope") by #metric("slope", unit: auto).
+Sensor gamma was #comparison("range_gamma", "range_alpha", words: ("more variable than", "less variable than", "as variable as")) alpha.
+```
+
+`words:` gives other wording in the same order. Each phrase cites its metrics and is an
+anchor, and its words are in the results lock, so data that turn "rose" into "fell" show
+as a change to accept.
+
+The words use the values as printed, so what looks equal is called equal. `#comparison`
+and `#change` do not look at uncertainty. A percentage is worked out from printed values
+and has no known-answer test. If it matters, let a step compute it.
+
 ## Units and descriptions on metrics
 
 A metrics table may give each value a unit, a description and limits:
@@ -581,6 +605,32 @@ n_days	14	-	Number of distinct sampling days	int >=1
 columns go into `build/provenance.json` and the `metrics` table of
 `provenance.db`. Limits are described in
 [Data and value contracts](#data-and-value-contracts).
+
+### Values with their interval
+
+What belongs to a value is a row of its own in any metrics table. Its key is the value's
+key, a dot and one of these names:
+
+```
+slope	0.346	a.u./day	OLS slope of reading on day	-
+slope.low	0.297	a.u./day	Lower end of the 95% confidence interval	-
+slope.high	0.396	a.u./day	Upper end of the 95% confidence interval	-
+slope.level	95	%	Level of the interval	[0,100]
+slope.n	126	-	Number of readings	int >=3
+```
+
+`slope.p` and `slope.test` are possible too. `#estimate("slope", unit: auto)` prints what
+is there and cites all of it: "0.346 a.u./day (95% CI 0.297 to 0.396, *n* = 126)".
+`interval: "credible interval"` replaces "CI".
+
+- `mpdf verify` fails when a value lies outside its interval, or when their units differ
+  (`estimate`).
+- A note (`estimate-alone`) names a value that has an interval, when the paper never
+  shows it.
+- A `#claim` test cannot use these keys, because Typst reads the dot as something else.
+
+The example's interval comes from `analysis/slope_interval.awk`. `kat/oracle.awk` works it
+out in another way, and `kat/line/metrics.tsv` by hand.
 
 * `#metric("mean", unit: auto)` prints the value with its recorded unit
   (`14.79 a.u.`), so the unit is never typed by hand.
@@ -660,6 +710,19 @@ publication, and the snapshot is offline, so re-check from time to time
 with `mpdf references --refresh`, which re-fetches every DOI. An entry saved
 before notices were recorded is re-fetched by `mpdf references`. A
 retraction also shows in the results lock (`doi:… (retracted)`).
+
+**Supporting passages.** `#cited` is a citation that also records the text it relies on:
+
+```typst
+common rules for reproducible work #cited(<sandve2013>,
+  passage: "For Every Result, Keep Track of How It Was Produced", where: "Rule 1")
+```
+
+`where:` is printed in the citation, and the passage is not. The author sees it as a
+tooltip in the HTML, in `summary.passages` of `build/verify.json`, and in the results
+lock. **Nothing compares the passage with the source**: an agent can still invent one.
+It gives the author something exact to look up. The summary counts the references
+without a passage; that is not a finding.
 
 **Unused entries.** A reference listed in `references.tsv` but never cited
 is a warning (`reference-unused`), unless the paper prints the whole list
@@ -788,8 +851,8 @@ derivations, but a mistake now has to be made twice, independently.
 
 `manuscript/paper.lock` records what the paper shows: each cited value with
 its unit, the SHA-256 of each figure, each claim and whether it holds, each
-reference's DOI, each literal with its reason, the words of each `#interpretation[]` and
-`#statement[]`, the strict sections, and the SHA-256 of each file a Methods
+reference's DOI, each literal with its reason, the words of each phrase,
+`#interpretation[]` and `#statement[]`, each cited passage, the strict sections, and the SHA-256 of each file a Methods
 statement names. It is committed with the paper.
 `mpdf verify` fails when the paper no longer matches it, and says exactly
 what changed:

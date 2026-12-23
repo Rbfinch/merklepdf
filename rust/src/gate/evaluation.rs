@@ -146,11 +146,36 @@ pub fn compile_finding(messages: &str, document: &str, manifest: &Path) -> Findi
 
     let (mut expected, mut actual, mut near) = (String::new(), String::new(), None);
     let missing = message.split_once("label `<").map(|(_, rest)| rest);
-    if missing.is_some_and(|rest| rest.contains("does not exist in the document")) {
-        actual = between(&message, "label `<", ">`")
+    let missing = missing.is_some_and(|rest| rest.contains("does not exist in the document"));
+    let uncited = between(
+        &message,
+        "citation key `",
+        "` is not present in the bibliography",
+    );
+    let in_text: String;
+    let mut at = at;
+    if missing || uncited.is_some() {
+        actual = uncited
+            .or_else(|| between(&message, "label `<", ">`"))
             .unwrap_or_default()
             .to_string();
-        let known = known_labels(document, manifest);
+        let mut known = known_labels(document, manifest);
+        if uncited.is_some() {
+            // `<key>` in the call of #cited() looks like a label. It is also what to
+            // fix, not the line of the helper that Typst names.
+            known.retain(|key| *key != actual);
+            let text = std::fs::read_to_string(document).unwrap_or_default();
+            let mut lines = text.lines().enumerate();
+            let place = [format!("<{actual}>"), format!("\"{actual}\"")];
+            let place = lines.find_map(|(i, line)| {
+                let byte = place.iter().find_map(|key| line.find(key))?;
+                Some((i + 1, line[..byte].chars().count()))
+            });
+            if let Some((line, column)) = place {
+                in_text = format!("{document}:{line}:{column}");
+                at = &in_text;
+            }
+        }
         near = nearest(&actual, &known).map(String::from);
         let guess = near
             .as_ref()

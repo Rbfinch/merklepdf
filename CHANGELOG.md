@@ -1,6 +1,6 @@
 # Changes
 
-## Not released yet
+## 0.4.0
 
 - **Every sentence of the abstract, Methods and Results needs something checked behind
   it**: a metric, a claim, a verified figure, a named file or a reference. If nothing
@@ -11,6 +11,16 @@
 - `#literal(reason: "...")[1.5]`: a literal needs a reason, which goes in the lock.
 - The number and comparison lint covers the title and the description of each figure.
   Both can hold metrics.
+- Words that follow from the values: `#direction("slope")` ("rose"), `#comparison("a",
+  "b")` ("higher than") and `#change("a", "b")` ("rose by 12%").
+- `#estimate("slope")` prints a value with its interval, sample size and test, from rows
+  such as `slope.low` and `slope.high` in a metrics table. A value outside its interval
+  fails.
+- `#cited(<key>, passage: "...", where: "p. 3")` records the text that a citation relies
+  on, for the author to compare with the source.
+- The number lint no longer rejects the numbers of footnotes and outlines, or of
+  headings, lists and figures whose numbering the paper sets itself.
+- **The lint covers the text of footnotes.** Before, it did not look there.
 
 Existing papers stay as they are: no new findings, and the same lock. To use the new
 checks, copy `manuscript/mpdf.typ`, `manuscript/style.css` and `AGENTS.md` from a folder

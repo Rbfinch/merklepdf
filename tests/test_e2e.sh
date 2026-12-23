@@ -245,7 +245,6 @@ expect_fail "several outputs without placeholders fail" "must write them through
 
 # 12. New steps: multi-output PNG + PDF figures and a metrics table.
 cp mpdf.toml .mpdf.orig
-mkdir analysis
 cat > analysis/swatch.sh <<'SH'
 typst compile --ignore-system-fonts --ppi 72 "$1" "$2" &&
 typst compile --ignore-system-fonts --creation-timestamp 0 "$1" "$3"
@@ -285,7 +284,6 @@ if run make all verify && grep -q "4 figure(s)" "$log" &&
 then ok "steps added to mpdf.toml give PNG + PDF figures and a metric"
 else bad "steps added to mpdf.toml"; fi
 rm analysis/swatch.sh
-rmdir analysis
 cp .mpdf.orig mpdf.toml
 cp .paper.orig manuscript/paper.typ
 cp .lock.orig manuscript/paper.lock
@@ -410,7 +408,7 @@ then ok "Crossref journal articles keep their journal"; else bad "Crossref journ
 variant bib 'See @ada2021 and @fixdata.
 #import "mpdf.typ": verified-bibliography
 #verified-bibliography()'
-if run $GATE manuscript/v_bib.typ && grep -q "\([0-9]*\) reference(s) (\1 DOI-verified, 0 retracted)" "$log"
+if run $GATE manuscript/v_bib.typ && grep -q "\([0-9]*\) reference(s) (\1 DOI-verified, 0 retracted, [0-9]* without a passage)" "$log"
 then ok "verified references pass and are counted"; else bad "verified references pass and are counted"; fi
 variant plainbib 'See @ada2021.
 #bibliography("/build/references.yml")'
@@ -638,7 +636,7 @@ printf 'extra_r\t0.4\t-\tA ratio\t[0,x]\n' > lim_metrics.tsv
 run $PUT -r -o build/lim.tsv -k lim -m text/tab-separated-values lim_metrics.tsv
 expect_fail "malformed limits are rejected when the manifest is built" "metric 'extra_r' has malformed limits: \[0,x\]" \
   manifest -M build/lim.tsv build/lim.tsv
-if run make verify && jq -e '.summary.metric_limits == 9' build/verify.json >/dev/null
+if run make verify && jq -e '.summary.metric_limits == 11' build/verify.json >/dev/null
 then ok "the paper's metrics meet their limits"; else bad "the paper's metrics meet their limits"; fi
 
 # 24. Output hygiene

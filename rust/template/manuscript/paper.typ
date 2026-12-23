@@ -1,13 +1,13 @@
 // Every number and figure here comes from build/provenance.json, so the text
 // cannot drift from the data. `mpdf verify` checks it.
-#import "mpdf.typ": claim, computed-by, metric, paper, source, statement, verified-fig
+#import "mpdf.typ": claim, computed-by, direction, metric, paper, source, statement, verified-fig
 
 #show: paper.with(
   title: [Response to dose: an example to replace],
   authors: ("Your Name",),
   abstract: [
     We took #metric("n_readings") readings at #metric("n_doses", words: true)
-    doses. The mean response rose by #metric("rise", unit: "mm").
+    doses. The mean response #direction("rise") by #metric("rise", unit: "mm").
   ],
 )
 

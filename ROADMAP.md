@@ -145,7 +145,7 @@ Stronger isolation differs between Linux and macOS and is not planned yet.
 
 **Goal:** no unclassified statement in a checked section.
 
-Done, for version 0.4.0:
+Done in version 0.4.0:
 
 - Sentence coverage: in strict sections (Abstract, Methods and Results, unless the
   paper says otherwise) every sentence needs an anchor or a mark, and the rest are
@@ -153,15 +153,15 @@ Done, for version 0.4.0:
 - Two marks for the author to approve: `#interpretation[...]` for judgement and
   `#statement[...]` for definitions, methods and other plain facts.
 - A required reason on `#literal[...]`.
-- The lint covers the title and the descriptions of figures.
+- The lint covers the title, footnotes and the descriptions of figures.
+- Generated phrases: `#direction`, `#comparison` and `#change`.
+- Linked metrics: `#estimate` shows a value with its interval, sample size and test.
+- Supporting passages: `#cited` records the text that a citation relies on.
 
 Still to do:
 
 | Item | Priority | Size |
 |---|---|---|
-| Generated phrases for direction, comparison and size of change, so the wording comes from the values | P1 | M |
-| Linked metrics: an estimate carries its interval, sample size and test, and is cited with them | P2 | M |
-| Supporting passage: each citation may quote the text it relies on, which the author sees at review | P2 | M |
 | Word lists for other languages | P3 | M |
 
 An anchor inside a sentence shows that the sentence has a checked element. It

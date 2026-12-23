@@ -31,7 +31,8 @@
 //!     referred to, and the PDF (`MPDF_PDF`) has its fonts embedded
 //!     (`MPDF_HYGIENE`);
 //! 15. every sentence of a strict section has an anchor, or a mark that the author
-//!     vouches for it (`MPDF_COVERAGE`).
+//!     vouches for it (`MPDF_COVERAGE`);
+//! 16. a value with an interval lies in it.
 //!
 //! A setting is `error`, `warn` or `off`. Findings of the steps that ran before
 //! the gate (`--findings`, `--build-log`) join the report. When the build
@@ -42,6 +43,7 @@ pub mod report;
 
 mod citations;
 mod document;
+mod estimates;
 mod prose;
 mod references;
 mod results;
@@ -500,6 +502,7 @@ impl Gate<'_, '_> {
                 self.report.add(Severity::Note, finding);
             }
         }
+        estimates::check(self, &metrics);
         self.shows_relaxed_checks();
         let uncovered = results::known_answers(self, &metrics)?;
         let lock = results::lock(self, &metrics, &references.lock, &files, coverage.as_ref());
@@ -536,6 +539,8 @@ impl Gate<'_, '_> {
         });
         let answered = uncovered
             .map(|n| json!({"cited_metrics": metrics.len(), "covered": metrics.len() - n}));
+        let quoted = estimates::passages(facts).len();
+        let without_passage = references.cited - quoted.min(references.cited);
         self.report.summary = json!({
             "citations": datasets.citations, "figures": number(facts, "figures"),
             "claims": count("claims"),
@@ -543,7 +548,7 @@ impl Gate<'_, '_> {
                 "cited": references.cited,
                 "doi_verified": references.cited - references.unverified,
                 "retracted": references.retracted, "notices": references.notices,
-                "unused": references.unused,
+                "unused": references.unused, "without_passage": without_passage,
             },
             "lint": lint, "coverage": covered.map(prose::Coverage::json), "methods": {"computed_by": computed, "sources": sources},
             "metric_limits": limits, "hygiene": clean, "known_answer": answered,
@@ -560,6 +565,11 @@ impl Gate<'_, '_> {
                 .into();
         }
 
+        let passages = estimates::passage_list(facts);
+        if !passages.is_empty() {
+            self.report.summary["passages"] = passages.into();
+        }
+
         let mut line = format!(
             "verify: OK: {} citation(s), {} figure(s), {} claim(s), {} Methods statement(s), \
              {limits} metric(s) within declared limits",
@@ -570,10 +580,14 @@ impl Gate<'_, '_> {
         );
         if references.cited > 0 {
             line += &format!(
-                ", {} reference(s) ({} DOI-verified, {} retracted)",
+                ", {} reference(s) ({} DOI-verified, {} retracted{})",
                 references.cited,
                 references.cited - references.unverified,
-                references.retracted
+                references.retracted,
+                match quoted {
+                    0 => String::new(),
+                    _ => format!(", {without_passage} without a passage"),
+                }
             );
         }
         line += &match settings.lint.as_str() {
