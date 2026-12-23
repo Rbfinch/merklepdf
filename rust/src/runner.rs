@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, TryLockError};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::{Condvar, Mutex, MutexGuard};
+use std::sync::{Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::Instant;
 
 use crate::action::Output;
@@ -27,6 +27,7 @@ use crate::project::{CAS, DB, FINDINGS, Surroundings, report, typst_options};
 use crate::put::{self, Context, Failure, Isolation, Outcome, Request};
 use crate::references::snapshot_of;
 use crate::review::{self, REVIEW, Record};
+use crate::signatures::Signatures;
 use crate::store::Store;
 
 pub(crate) const LOG: &str = "build/build.log";
@@ -46,6 +47,8 @@ usage: mpdf init FOLDER                   start a new paper in FOLDER
        mpdf accept [OPTION]...            verify, then record what the paper now shows as its lock
        mpdf review [--all]                verify, then list what only the author can judge:
                                           what is new since the paper was signed, or --all
+       mpdf sign --key FILE               review the paper, then sign it with your SSH key
+                                          (see mpdf sign -h)
        mpdf list steps|published|metrics  show what mpdf.toml describes
        mpdf reproduce [STEP]...           build, then run every step twice more and compare
                                           the bytes
@@ -60,6 +63,7 @@ Run from the project's root, where mpdf.toml is.
   --data [KEY=]FILE  use FILE for the dataset KEY (default: the first one)
   --claim-marks      put a tick after each claim in the paper
   --all              review: list everything, not only what is new
+  --signed           verify: fail unless every listed author has signed the paper
   --no-build         crate: package what is there
   --version          show the version
 ";
@@ -71,6 +75,9 @@ struct Options {
     claim_marks: bool,
     no_build: bool,
     all: bool,
+    signed: bool,
+    /// The ID of the author who is about to sign.
+    signer: Option<String>,
     words: Vec<String>,
 }
 
@@ -87,6 +94,7 @@ impl Options {
             match arg.as_str() {
                 "--claim-marks" => options.claim_marks = true,
                 "--all" => options.all = true,
+                "--signed" => options.signed = true,
                 "--no-build" => options.no_build = true,
                 a if a == "--data" || a.starts_with("--data=") => {
                     options.data.push(value("--data")?);
@@ -113,6 +121,7 @@ pub fn main(command: &str, args: &[String]) -> u8 {
         "list" => list(&options),
         _ if options.no_build && command != "crate" => Err("--no-build is for crate".into()),
         _ if options.all && command != "review" => Err("--all is for review".into()),
+        _ if options.signed && command != "verify" => Err("--signed is for verify".into()),
         "crate" => package(&options),
         "verify" | "accept" | "review" if !options.words.is_empty() => {
             Err(format!("{command} takes no PATH"))
@@ -135,6 +144,33 @@ pub(crate) fn build_all(jobs: Option<usize>) -> Result<u8, String> {
         ..Options::default()
     };
     start(Goal::Build, &options, None)
+}
+
+/// Verify the paper and show its author what to judge. Returns whether it is ready
+/// to be signed; then `build/review.txt` holds what was shown.
+pub(crate) fn review_to_sign(jobs: Option<usize>, signer: &str) -> Result<bool, String> {
+    let options = Options {
+        jobs,
+        signer: Some(signer.into()),
+        ..Options::default()
+    };
+    let code = start(Goal::Review, &options, None)?;
+    Ok(code == 0 && Path::new(REVIEW).is_file())
+}
+
+/// Verify the paper after it was signed.
+pub(crate) fn verify_again(jobs: Option<usize>) -> Result<bool, String> {
+    let options = Options {
+        jobs,
+        ..Options::default()
+    };
+    start(Goal::Verify, &options, None).map(|code| code == 0)
+}
+
+/// The paper's results lock and the root of its present results.
+pub(crate) fn lock_and_root(document: &str) -> Result<(PathBuf, String), String> {
+    let settings = settings(document, Vec::new())?;
+    Ok((settings.lock_file, gate::dag_root(MANIFEST.as_ref())))
 }
 
 fn show(problems: &[Problem]) {
@@ -217,6 +253,7 @@ fn named(config: &Config) -> BTreeSet<String> {
         .chain([&paper.source])
         .chain(&paper.inputs)
         .chain(&paper.references)
+        .chain(&paper.authors)
         .filter_map(|path| path.split('/').next())
         .map(String::from)
         .collect()
@@ -367,6 +404,8 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
     let made = Made {
         paper,
         all: options.all,
+        signed: options.signed,
+        signer: options.signer.clone(),
         claim_marks: options.claim_marks,
         not_isolated,
     };
@@ -413,6 +452,8 @@ struct Made {
     paper: Paper,
     /// Review everything, not only what is new.
     all: bool,
+    signed: bool,
+    signer: Option<String>,
     claim_marks: bool,
     not_isolated: Vec<String>,
 }
@@ -429,6 +470,10 @@ fn gate(
     settings.claim_marks = made.claim_marks;
     settings.not_isolated = made.not_isolated;
     settings.review = goal == Goal::Review;
+    settings.signed = made.signed;
+    if built {
+        settings.look_at_signatures(&made.paper);
+    }
     if goal == Goal::Accept {
         settings.lock = "update".into();
     }
@@ -453,18 +498,23 @@ fn gate(
             eprintln!("review: fix the problems above first; there is nothing to review yet");
             return Ok(false);
         };
-        let manifest = fs::read(MANIFEST).map_err(|e| format!("could not read {MANIFEST}: {e}"))?;
-        let manifest: serde_json::Value = serde_json::from_slice(&manifest)
-            .map_err(|e| format!("could not read {MANIFEST}: {e}"))?;
-        let root = manifest["dag_root"].as_str().unwrap_or_default();
-        let record = Record::make(&made.paper, &settings.lock_file, root, found)?;
+        let root = gate::dag_root(MANIFEST.as_ref());
+        let record = Record::make(&made.paper, &settings.lock_file, &root, found)?;
         let signed = review::record_file(&made.paper.source);
         let signed = fs::read_to_string(signed).ok();
+        // Anyone can write a record. Only a signature shows that an author read it.
+        let signatures = settings.signatures.as_ref().ok().and_then(Option::as_ref);
+        let signed = signed.filter(|_| signatures.is_none_or(|s| !s.good.is_empty()));
         let signed = signed.and_then(|text| Record::parse(&text));
+        // What a co-author has read is new to an author who signs for the first time.
+        let has_signed = |id: &String| {
+            signatures.is_some_and(|s| s.good.iter().any(|good| good.author.id == *id))
+        };
+        let all = made.all || made.signer.as_ref().is_some_and(|id| !has_signed(id));
         let document = &made.paper.source;
         print!(
             "\n{}",
-            review::show(document, found, &record, signed.as_ref(), made.all)
+            review::show(document, found, &record, signed.as_ref(), all)
         );
         if !verdict.ok {
             let _ = fs::remove_file(REVIEW);
@@ -531,6 +581,8 @@ pub(crate) struct Build<'a> {
     claim_marks: bool,
     /// The checks that are relaxed, as the paper shows them.
     relaxed: String,
+    /// The state of the signatures, once the results are there.
+    signed: OnceLock<Result<String, String>>,
     workers: usize,
     log: Mutex<File>,
     stamps: Mutex<BTreeMap<String, String>>,
@@ -560,6 +612,7 @@ impl<'a> Build<'a> {
             // The gate says what is wrong with a setting that is not one.
             relaxed: settings(&config.paper.source, Vec::new())
                 .map_or(String::new(), |settings| settings.relaxed_text()),
+            signed: OnceLock::new(),
             workers,
             log: Mutex::new(log),
             stamps: Mutex::new(stamps),
@@ -719,12 +772,12 @@ impl<'a> Build<'a> {
             Work::Step(step) => self.put(&self.step(step), store, out),
             Work::Bibliography(list) => self.put(&self.bibliography(list)?, store, out),
             Work::Manifest => self.manifest(store, out),
-            Work::Paper(format) => self.put(&self.paper(format), store, out),
+            Work::Paper(format) => self.put(&self.paper(format)?, store, out),
             Work::KnownAnswers => self.known_answers(store, out),
             Work::Facts => {
                 let source = &self.config.paper.source;
                 let facts =
-                    Evaluation::run(".", source, &self.typst_options(), &self.environment());
+                    Evaluation::run(".", source, &self.typst_options()?, &self.environment());
                 let saved = facts.save(FACTS.as_ref());
                 saved.map_err(|e| Failure::Error(format!("could not write {FACTS}: {e}")))?;
                 Ok(Outcome::Ran)
@@ -754,12 +807,21 @@ impl<'a> Build<'a> {
             .collect()
     }
 
-    fn typst_options(&self) -> Vec<String> {
-        typst_options(
+    /// Only for jobs that come after the manifest: the signatures cover the results.
+    fn typst_options(&self) -> Result<Vec<String>, Failure> {
+        let signed = self.signed.get_or_init(|| {
+            let paper = &self.config.paper;
+            let (lock, root) = lock_and_root(&paper.source)?;
+            let found = Signatures::look(paper, &lock, &root)?;
+            Ok(found.map_or(String::new(), |found| found.input()))
+        });
+        let signed = signed.as_ref().map_err(|e| Failure::Error(e.clone()))?;
+        Ok(typst_options(
             self.surroundings.font_dir.as_deref(),
             self.claim_marks,
             &self.relaxed,
-        )
+            signed,
+        ))
     }
 
     fn dataset(&self, i: usize, store: &mut Store, out: &mut Vec<u8>) -> Done {
@@ -804,7 +866,9 @@ impl<'a> Build<'a> {
         if let Some(list) = &self.config.paper.references {
             all.push(self.bibliography(list)?);
         }
-        all.extend(["pdf", "html"].map(|format| self.paper(format)));
+        for format in ["pdf", "html"] {
+            all.push(self.paper(format)?);
+        }
         Ok(all)
     }
 
@@ -900,9 +964,9 @@ impl<'a> Build<'a> {
         }
     }
 
-    fn paper(&self, format: &str) -> Request {
+    fn paper(&self, format: &str) -> Result<Request, Failure> {
         let paper = &self.config.paper;
-        let options = self.typst_options();
+        let options = self.typst_options()?;
         let mut args = vec!["typst", "compile", "--root", "."];
         args.extend(options.iter().map(String::as_str));
         let media_type = if format == "html" {
@@ -917,7 +981,7 @@ impl<'a> Build<'a> {
             .chain(paper.inputs.iter().map(String::as_str))
             .chain(self.published());
         let font_dir = self.surroundings.font_dir.iter();
-        Request {
+        Ok(Request {
             outputs: vec![Output {
                 path: paper.output(format),
                 key: None,
@@ -936,7 +1000,7 @@ impl<'a> Build<'a> {
                     .collect(),
             }),
             ..Request::default()
-        }
+        })
     }
 
     fn known_answers(&self, store: &mut Store, out: &mut Vec<u8>) -> Done {

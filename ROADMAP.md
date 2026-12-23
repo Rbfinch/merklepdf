@@ -49,8 +49,8 @@ The last column shows the roadmap phase that addresses each one.
 
 | Limitation | Consequence | Phase |
 |---|---|---|
-| Anyone, including an agent, can run `mpdf accept` | Changed results can be accepted without the author knowing | 3 |
-| Nothing records who approved what | The author's responsibility is assumed, not shown | 3 |
+| Anyone, including an agent, can run `mpdf accept` | Changed results can be accepted without the author knowing. In a paper with an author list, that makes it a draft again until the author signs | Not planned yet |
+| A signature is only as good as the key, and the author list is a file like any other | Someone who can use the key, or change the list, can sign | Not planned yet |
 
 ### Pipeline integrity
 
@@ -59,7 +59,7 @@ The last column shows the roadmap phase that addresses each one.
 | Steps run in a separate folder, not in a sandbox | A step that reads a file by its absolute path, or uses the network, is not noticed | Not planned yet |
 | `mpdf reproduce` runs on one computer | A result that depends on the computer or the date is not noticed | Not planned yet |
 | Only the rows of a CSV can be put in a standard order | The same records of another format in another order count as different data | 5 |
-| Nothing in the store is signed | Someone who controls the repository can rebuild the whole history | 3, 7 |
+| Nothing in the store is signed. An author's signature covers the results, not how they were made | Someone who controls the repository can rebuild the whole history | 7 |
 
 ### Data
 
@@ -176,20 +176,18 @@ finding that lists the ways to fix it, and the report gives coverage by class.
 **Goal:** the author's responsibility is explicit, and an agent cannot stand
 in for it.
 
-Done, not released yet:
+Done in version 0.5.0:
 
 - `mpdf review` lists what needs judgement: each claim beside its test, and each
-  literal, interpretation, statement and citation. It can show only what is new since
-  the last signature, once there are signatures.
+  literal, interpretation, statement and citation. After a signature it shows only what
+  is new.
+- `mpdf sign` signs that record, the lock and the paper's hashes with the author's SSH
+  key.
+- The gate checks the signatures against a list of authors.
+- The paper shows its state: draft, or signed by whom.
+- Several authors can sign, each the whole paper.
 
-Still to do:
-
-| Item | Priority | Size |
-|---|---|---|
-| `mpdf sign`: sign that record, the lock and the paper's hashes with the author's SSH or GPG key | P1 | M |
-| Check signatures in the gate, against a list of authors | P1 | M |
-| Show the state in the paper: draft, or signed by whom | P1 | S |
-| Several authors, each signing the whole paper or a section | P2 | M |
+Not planned: GPG keys, and signing by section.
 
 `mpdf accept` keeps its role for results. A signature is a separate and
 stronger statement, and any later change to what was signed makes it stale.
@@ -341,5 +339,4 @@ These need a decision from the project's owner:
 
 1. Which sections should be strict by default? Abstract, Methods and Results
    are the likely choice, with Introduction and Discussion optional.
-2. Must every co-author sign, or only the corresponding author?
-3. Above what size should a dataset be stored by reference?
+2. Above what size should a dataset be stored by reference?

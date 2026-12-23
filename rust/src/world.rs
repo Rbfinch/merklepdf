@@ -33,6 +33,8 @@ pub struct Options {
     pub claim_marks: bool,
     /// The checks that are relaxed, as the paper shows them. Empty for none.
     pub relaxed: String,
+    /// The state of its signatures, as the paper is told. Empty without a list.
+    pub signed: String,
     /// Mark every page as an unverified preview (`mpdf watch`).
     pub preview: bool,
 }
@@ -85,6 +87,9 @@ impl ProjectWorld {
         inputs.insert("claim-marks".into(), marks.into_value());
         if !options.relaxed.is_empty() {
             inputs.insert("relaxed".into(), options.relaxed.clone().into_value());
+        }
+        if !options.signed.is_empty() {
+            inputs.insert("signed".into(), options.signed.clone().into_value());
         }
         if options.preview {
             inputs.insert("preview".into(), "on".into_value());

@@ -113,11 +113,11 @@ EOF
       debian) cat <<'EOF'
 $SUDO apt-get update
 $SUDO apt-get install -y --no-install-recommends \
-  make sqlite3 curl ca-certificates xz-utils bzip2 tar gcc libc6-dev b3sum poppler-utils
+  make sqlite3 curl ca-certificates xz-utils bzip2 tar gcc libc6-dev b3sum poppler-utils openssh-client
 EOF
         ;;
       alpine) cat <<'EOF'
-$SUDO apk add --no-cache make sqlite curl ca-certificates xz bzip2 tar build-base b3sum poppler-utils
+$SUDO apk add --no-cache make sqlite curl ca-certificates xz bzip2 tar build-base b3sum poppler-utils openssh-keygen
 EOF
         ;;
       macos) cat <<'EOF'

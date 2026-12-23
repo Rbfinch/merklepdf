@@ -10,6 +10,9 @@ use serde_json::{Map, Value, json};
 /// which only this program reports.
 #[rustfmt::skip]
 pub const HINTS: &[(&str, &str)] = &[
+    ("signature", "an author must look at this: restore the author list, or remove the signature's file and sign again"),
+    ("unsigned", "only an author can sign, with mpdf sign; an agent must not"),
+    ("sign-state", "use the manuscript/mpdf.typ of this version of mpdf, with #show: paper.with(...)"),
     ("compile", "fix the error at key (file:line:col) in the manuscript; detail holds Typst's full message"),
     ("figure-marker", "place every image with #verified-fig(key, caption, alt: \"...\")"),
     ("allow-datasets", "list only dataset keys registered in mpdf.toml, or remove #allow-datasets"),

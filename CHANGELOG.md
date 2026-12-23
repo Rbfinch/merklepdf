@@ -1,12 +1,22 @@
 # Changes
 
-## Not released yet
+## 0.5.0
 
+- **A paper can be signed by its authors, and is a draft until it is.** List the authors
+  and their SSH keys in `manuscript/paper.authors`. Each runs `mpdf sign --key FILE`,
+  which shows what only they can judge and then signs the paper as it is. Any later
+  change makes it a draft again. The paper says which under its title and in its footer.
+- `mpdf verify` checks the signatures, and `mpdf verify --signed` fails unless every
+  listed author has signed. `build/verify.json` has the state in `summary.signatures`.
 - `mpdf review` lists what only the author can judge: each claim beside its test, each
   citation beside its passage, interpretations, statements, typed numbers, sentences
   with nothing behind them, and the title, captions and descriptions. To see the title,
   captions and descriptions of an existing paper, copy `manuscript/mpdf.typ` from a
   folder made by `mpdf init`.
+
+A new paper has an author list, still empty, so it says "Draft". An existing paper stays
+as it is until you add `authors = "manuscript/paper.authors"` under `[paper]` in
+`mpdf.toml`. It also needs the present `manuscript/mpdf.typ` and `manuscript/style.css`.
 
 ## 0.4.0
 

@@ -29,20 +29,7 @@ impl Record {
         dag_root: &str,
         review: &Review,
     ) -> Result<Self, String> {
-        let mut lines = BTreeSet::new();
-        let lock_exists = lock.is_file();
-        let lock = lock.to_string_lossy().into_owned();
-        let files = [&FILE.to_string(), &paper.source, &lock].map(String::from);
-        // Without a lock there is no result to sign yet, only text to read.
-        let files = files.into_iter().filter(|f| *f != lock || lock_exists);
-        for file in files
-            .chain(paper.inputs.clone())
-            .chain(paper.references.clone())
-        {
-            let hash = sha256(file.as_ref()).ok_or_else(|| format!("could not read {file}"))?;
-            lines.insert(["file".into(), file, format!("sha256:{hash}")]);
-        }
-        lines.insert(["results".into(), "dag_root".into(), dag_root.into()]);
+        let Self(mut lines) = Self::files(paper, lock, dag_root)?;
         // Several items can share their text.
         let mut items: BTreeMap<(&str, &str), Vec<String>> = BTreeMap::new();
         for item in &review.items {
@@ -53,6 +40,27 @@ impl Record {
             behind.sort();
             lines.insert([kind.into(), text.into(), behind.join(" | ")]);
         }
+        Ok(Self(lines))
+    }
+
+    /// The part that decides whether a paper is what was signed. The items follow
+    /// from it, and one that prints an action hash differs between computers.
+    pub fn files(paper: &Paper, lock: &Path, dag_root: &str) -> Result<Self, String> {
+        let mut lines = BTreeSet::new();
+        let lock_exists = lock.is_file();
+        let lock = lock.to_string_lossy().into_owned();
+        let files = [&FILE.to_string(), &paper.source, &lock].map(String::from);
+        // Without a lock there is no result to sign yet, only text to read.
+        let files = files.into_iter().filter(|f| *f != lock || lock_exists);
+        for file in files
+            .chain(paper.inputs.clone())
+            .chain(paper.references.clone())
+            .chain(paper.authors.clone())
+        {
+            let hash = sha256(file.as_ref()).ok_or_else(|| format!("could not read {file}"))?;
+            lines.insert(["file".into(), file, format!("sha256:{hash}")]);
+        }
+        lines.insert(["results".into(), "dag_root".into(), dag_root.into()]);
         Ok(Self(lines))
     }
 
@@ -77,13 +85,19 @@ impl Record {
         text
     }
 
+    /// The items of `other` that this record does not have like that.
+    pub fn items_not_in<'a>(&'a self, other: &'a Self) -> Vec<&'a [String; 3]> {
+        let item = |line: &&[String; 3]| line[0] != "file" && line[0] != "results";
+        other.0.difference(&self.0).filter(item).collect()
+    }
+
     fn get(&self, kind: &str, key: &str) -> Option<&str> {
         let found = self.0.iter().find(|line| line[0] == kind && line[1] == key);
         found.map(|line| line[2].as_str())
     }
 
     /// The files and results that differ from `old`, or are new or gone.
-    fn changed_files<'a>(&'a self, old: &'a Self) -> Vec<&'a str> {
+    pub fn changed_files<'a>(&'a self, old: &'a Self) -> Vec<&'a str> {
         let part = |record: &Self| -> BTreeSet<[String; 3]> {
             let of = |line: &&[String; 3]| line[0] == "file" || line[0] == "results";
             record.0.iter().filter(of).cloned().collect()

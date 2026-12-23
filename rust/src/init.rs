@@ -18,7 +18,7 @@ to be replaced by your own. A file that is already there is never overwritten.
 ";
 
 /// Path, content, and whether it is a program.
-const FILES: [(&str, &str, bool); 16] = [
+const FILES: [(&str, &str, bool); 17] = [
     ("mpdf.toml", include_str!("../template/mpdf.toml"), false),
     ("README.md", include_str!("../template/README.md"), false),
     ("AGENTS.md", include_str!("../template/AGENTS.md"), false),
@@ -46,6 +46,11 @@ const FILES: [(&str, &str, bool); 16] = [
     (
         "manuscript/paper.typ",
         include_str!("../template/manuscript/paper.typ"),
+        false,
+    ),
+    (
+        "manuscript/paper.authors",
+        include_str!("../template/manuscript/paper.authors"),
         false,
     ),
     (

@@ -5,6 +5,7 @@
 //! - [`manifest`], [`gate`]: the file the paper reads its values from, and the
 //!   checks that decide whether the paper is verified.
 //! - [`review`]: shows what only a person can judge, and what is new in it.
+//! - [`signatures`], [`sign`]: who has signed a paper, and signing it.
 //! - [`reproduce`]: runs every step again and compares the results.
 //! - [`init`]: starts a new paper.
 //! - [`config`], [`project`], [`runner`]: build and verify a project described
@@ -32,6 +33,8 @@ pub mod references;
 pub mod reproduce;
 pub mod review;
 pub mod runner;
+pub mod sign;
+pub mod signatures;
 pub mod store;
 
 #[cfg(feature = "paper")]

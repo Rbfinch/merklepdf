@@ -6,8 +6,7 @@
       "100644 Makefile a copy",
       "100644 analysis/slope_interval.awk a copy",
       "100644 cas/1ad5285faa18160479bd286e65291a9e402002d313c46a32d67129a451e1a8aa a copy",
-      "100644 cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722 a copy",
-      "100644 cas/297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd a copy",
+      "100644 cas/225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547 a copy",
       "100644 cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855 a copy",
       "100644 cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4 a copy",
       "100644 cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027 a copy",
@@ -29,6 +28,7 @@
       "100644 cas/<build/slope_interval.tsv> a copy",
       "100644 cas/<build/summary_stats.tsv> a copy",
       "100644 cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a a copy",
+      "100644 cas/ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9 a copy",
       "100644 cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37 a copy",
       "100644 cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0 a copy",
       "100644 cas/e868f2b45a8beb986637d7f0c4980bd1c4db45592067d49d0f80c6926ef778e7 a copy",
@@ -42,6 +42,7 @@
       "100644 kat/oracle.awk a copy",
       "100644 kat/sample-data/metrics.tsv a copy",
       "100644 manuscript/mpdf.typ a copy",
+      "100644 manuscript/paper.authors a copy",
       "100644 manuscript/paper.lock a copy",
       "100644 manuscript/paper.typ a copy",
       "100644 manuscript/references.json a copy",
@@ -126,10 +127,7 @@
               "@id": "cas/1ad5285faa18160479bd286e65291a9e402002d313c46a32d67129a451e1a8aa"
             },
             {
-              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
-            },
-            {
-              "@id": "cas/297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd"
+              "@id": "cas/225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547"
             },
             {
               "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
@@ -195,6 +193,9 @@
               "@id": "cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a"
             },
             {
+              "@id": "cas/ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9"
+            },
+            {
               "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37"
             },
             {
@@ -252,7 +253,7 @@
         {
           "@id": "paper.pdf",
           "@type": "File",
-          "contentSize": "117172",
+          "contentSize": "117494",
           "encodingFormat": "application/pdf",
           "identifier": "blake3:<build/paper.pdf>",
           "name": "Manuscript (PDF)"
@@ -260,7 +261,7 @@
         {
           "@id": "paper.html",
           "@type": "File",
-          "contentSize": "76112",
+          "contentSize": "76491",
           "encodingFormat": "text/html",
           "identifier": "blake3:<build/paper.html>",
           "name": "Manuscript (HTML5)"
@@ -338,21 +339,12 @@
           "name": "queries/fig1_summary.sql"
         },
         {
-          "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722",
+          "@id": "cas/225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "2603",
+          "contentSize": "51504",
           "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722",
-          "name": "manuscript/style.css"
-        },
-        {
-          "@id": "cas/297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "49673",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd",
+          "identifier": "blake3:225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547",
           "name": "manuscript/mpdf.typ"
         },
         {
@@ -413,7 +405,7 @@
           "@id": "cas/<action of build/paper.html>",
           "@type": "File",
           "additionalType": "action",
-          "contentSize": "1426",
+          "contentSize": "1487",
           "encodingFormat": "text/plain",
           "identifier": "blake3:<action of build/paper.html>",
           "name": "Action text of step typst:html"
@@ -422,7 +414,7 @@
           "@id": "cas/<action of build/paper.pdf>",
           "@type": "File",
           "additionalType": "action",
-          "contentSize": "1399",
+          "contentSize": "1460",
           "encodingFormat": "text/plain",
           "identifier": "blake3:<action of build/paper.pdf>",
           "name": "Action text of step typst:pdf"
@@ -543,6 +535,15 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "blake3:a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a",
           "name": "queries/summary_stats.sql"
+        },
+        {
+          "@id": "cas/ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "2905",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "blake3:ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9",
+          "name": "manuscript/style.css"
         },
         {
           "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37",
@@ -878,7 +879,7 @@
               "value": null
             }
           ],
-          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --features html --format html manuscript/paper.typ -",
+          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --input signed={\"authors\":0,\"by\":[],\"state\":\"draft\"} --features html --format html manuscript/paper.typ -",
           "identifier": "blake3:<action of build/paper.html>",
           "instrument": {
             "@id": "#tool-typst"
@@ -913,13 +914,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd"
+              "@id": "cas/225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547"
             },
             {
               "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
             },
             {
-              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
+              "@id": "cas/ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9"
             }
           ],
           "result": [
@@ -949,7 +950,7 @@
               "value": null
             }
           ],
-          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --format pdf manuscript/paper.typ -",
+          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --input signed={\"authors\":0,\"by\":[],\"state\":\"draft\"} --format pdf manuscript/paper.typ -",
           "identifier": "blake3:<action of build/paper.pdf>",
           "instrument": {
             "@id": "#tool-typst"
@@ -984,13 +985,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd"
+              "@id": "cas/225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547"
             },
             {
               "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
             },
             {
-              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
+              "@id": "cas/ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9"
             }
           ],
           "result": [
@@ -1012,8 +1013,7 @@
       "100644 Makefile a copy",
       "100644 analysis/slope_interval.awk a copy",
       "100644 cas/1ad5285faa18160479bd286e65291a9e402002d313c46a32d67129a451e1a8aa a copy",
-      "100644 cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722 a copy",
-      "100644 cas/297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd a copy",
+      "100644 cas/225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547 a copy",
       "100644 cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855 a copy",
       "100644 cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4 a copy",
       "100644 cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027 a copy",
@@ -1035,6 +1035,7 @@
       "100644 cas/<build/slope_interval.tsv> a copy",
       "100644 cas/<build/summary_stats.tsv> a copy",
       "100644 cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a a copy",
+      "100644 cas/ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9 a copy",
       "100644 cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37 a copy",
       "100644 cas/cc8b1ff091f32ca3a9f4fa4cae0611d9580f8b3d2b5ab848e9b6c161398a65e0 a copy",
       "100644 cas/e868f2b45a8beb986637d7f0c4980bd1c4db45592067d49d0f80c6926ef778e7 a copy",
@@ -1048,6 +1049,7 @@
       "100644 kat/oracle.awk a copy",
       "100644 kat/sample-data/metrics.tsv a copy",
       "100644 manuscript/mpdf.typ a copy",
+      "100644 manuscript/paper.authors a copy",
       "100644 manuscript/paper.lock a copy",
       "100644 manuscript/paper.typ a copy",
       "100644 manuscript/references.json a copy",
@@ -1124,10 +1126,7 @@
               "@id": "cas/1ad5285faa18160479bd286e65291a9e402002d313c46a32d67129a451e1a8aa"
             },
             {
-              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
-            },
-            {
-              "@id": "cas/297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd"
+              "@id": "cas/225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547"
             },
             {
               "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
@@ -1193,6 +1192,9 @@
               "@id": "cas/a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a"
             },
             {
+              "@id": "cas/ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9"
+            },
+            {
               "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37"
             },
             {
@@ -1250,7 +1252,7 @@
         {
           "@id": "paper.pdf",
           "@type": "File",
-          "contentSize": "117172",
+          "contentSize": "117494",
           "encodingFormat": "application/pdf",
           "identifier": "blake3:<build/paper.pdf>",
           "name": "Manuscript (PDF)"
@@ -1258,7 +1260,7 @@
         {
           "@id": "paper.html",
           "@type": "File",
-          "contentSize": "76112",
+          "contentSize": "76491",
           "encodingFormat": "text/html",
           "identifier": "blake3:<build/paper.html>",
           "name": "Manuscript (HTML5)"
@@ -1326,21 +1328,12 @@
           "name": "queries/fig1_summary.sql"
         },
         {
-          "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722",
+          "@id": "cas/225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "2603",
+          "contentSize": "51504",
           "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722",
-          "name": "manuscript/style.css"
-        },
-        {
-          "@id": "cas/297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "49673",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd",
+          "identifier": "blake3:225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547",
           "name": "manuscript/mpdf.typ"
         },
         {
@@ -1401,7 +1394,7 @@
           "@id": "cas/<action of build/paper.html>",
           "@type": "File",
           "additionalType": "action",
-          "contentSize": "1426",
+          "contentSize": "1487",
           "encodingFormat": "text/plain",
           "identifier": "blake3:<action of build/paper.html>",
           "name": "Action text of step typst:html"
@@ -1410,7 +1403,7 @@
           "@id": "cas/<action of build/paper.pdf>",
           "@type": "File",
           "additionalType": "action",
-          "contentSize": "1399",
+          "contentSize": "1460",
           "encodingFormat": "text/plain",
           "identifier": "blake3:<action of build/paper.pdf>",
           "name": "Action text of step typst:pdf"
@@ -1531,6 +1524,15 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "blake3:a07505341d9970940e0851880641561978414296326679aeff194f8ff7ff852a",
           "name": "queries/summary_stats.sql"
+        },
+        {
+          "@id": "cas/ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "2905",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "blake3:ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9",
+          "name": "manuscript/style.css"
         },
         {
           "@id": "cas/b1e857318227934b2414c7e75bde11951cc86bb034877ab6a1d5689b355b8d37",
@@ -1866,7 +1868,7 @@
               "value": null
             }
           ],
-          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --features html --format html manuscript/paper.typ -",
+          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --input signed={\"authors\":0,\"by\":[],\"state\":\"draft\"} --features html --format html manuscript/paper.typ -",
           "identifier": "blake3:<action of build/paper.html>",
           "instrument": {
             "@id": "#tool-typst"
@@ -1901,13 +1903,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd"
+              "@id": "cas/225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547"
             },
             {
               "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
             },
             {
-              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
+              "@id": "cas/ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9"
             }
           ],
           "result": [
@@ -1937,7 +1939,7 @@
               "value": null
             }
           ],
-          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --format pdf manuscript/paper.typ -",
+          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --input signed={\"authors\":0,\"by\":[],\"state\":\"draft\"} --format pdf manuscript/paper.typ -",
           "identifier": "blake3:<action of build/paper.pdf>",
           "instrument": {
             "@id": "#tool-typst"
@@ -1972,13 +1974,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/297dbc0c7a36c23a93ade47289ad3ad7081eb275f735080ca9c6f8980d36dbfd"
+              "@id": "cas/225b5248ba6dd0999f0eb616d95ed155da23e6f6b1a3bda4d4f40ef209fa6547"
             },
             {
               "@id": "cas/3caa556627bb03aaa5e475447beda261af4bba188953a9c23f95e01cbf179855"
             },
             {
-              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
+              "@id": "cas/ae220cdd81bd95028fbf5d73bdb8af737b219d3735d39832ff0a81c12ee3c0f9"
             }
           ],
           "result": [

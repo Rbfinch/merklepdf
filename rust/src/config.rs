@@ -42,6 +42,8 @@ pub struct Paper {
     pub source: String,
     pub inputs: Vec<String>,
     pub references: Option<String>,
+    /// Who must sign the paper.
+    pub authors: Option<String>,
 }
 
 #[derive(Debug)]
@@ -339,11 +341,12 @@ impl Reader<'_> {
                     name: "paper",
                     line: line_of(self.text, item.span()),
                 };
-                self.fields(at, &["source", "inputs", "references"]);
+                self.fields(at, &["source", "inputs", "references", "authors"]);
                 config.paper = Paper {
                     source: self.required(at, "source"),
                     inputs: self.list(at, "inputs"),
                     references: self.text(at, "references"),
+                    authors: self.text(at, "authors"),
                 };
             }
         }
@@ -572,6 +575,7 @@ impl Reader<'_> {
             .into_iter()
             .chain(&paper.inputs)
             .chain(&paper.references)
+            .chain(&paper.authors)
         {
             source(self, paper_line, "paper", path);
         }

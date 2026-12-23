@@ -31,6 +31,7 @@ use crate::json;
 use crate::manifest::save;
 use crate::project::Surroundings;
 use crate::runner::{self, KAT, Kept};
+use crate::signatures::{self, Signatures};
 use crate::world::{Options as WorldOptions, ProjectWorld};
 use files::{Contents, Hashes, Watcher};
 use page::{Page, View};
@@ -195,6 +196,9 @@ struct Draft {
     world: ProjectWorld,
     /// The document that `world` was made for.
     document: String,
+    /// What the paper is told about its signatures, and what is known of them.
+    signed: String,
+    signatures: Result<Option<Signatures>, String>,
     watcher: Watcher,
     contents: Contents,
     /// Files that the last layout and the checks read, besides the pipeline's.
@@ -246,7 +250,7 @@ impl Draft {
             );
         }
         let document = config.paper.source.clone();
-        let world = world(&document, &surroundings, options.claim_marks)?;
+        let world = world(&document, &surroundings, options.claim_marks, "")?;
         Settings::from_environment(&document)?;
         let page = match options.no_serve {
             true => None,
@@ -260,6 +264,8 @@ impl Draft {
             surroundings,
             world,
             document,
+            signed: String::new(),
+            signatures: Ok(None),
             watcher: Watcher::new(handler)?,
             contents: Contents::default(),
             checked: Hashes::new(),
@@ -396,6 +402,7 @@ impl Draft {
                 let more = [settings.lock_file, settings.snapshot, settings.kat_report];
                 files.extend(more.map(|path| path.to_string_lossy().into_owned()));
             }
+            files.extend(signatures::files_of(&self.config.paper));
             // A file added before its folder was watched gave no notice.
             if files == last {
                 return Ok(files);
@@ -443,7 +450,7 @@ impl Draft {
         if self.config.paper.source != self.document {
             self.document = self.config.paper.source.clone();
             self.read.clear();
-            self.world = world(&self.document, &self.surroundings, self.options.claim_marks)?;
+            self.new_world()?;
         }
         // Each file is watched and hashed before it is read, so a change in
         // the meantime is never missed. A file that was read for the first
@@ -451,6 +458,7 @@ impl Draft {
         let layout = loop {
             let files = self.watch()?;
             self.checked = self.contents.look(&files);
+            self.look_at_signatures()?;
             self.world.reset();
             let layout = Layout::new(&self.world);
             let mut read = self.world.files_read();
@@ -485,11 +493,31 @@ impl Draft {
         Ok(())
     }
 
+    fn new_world(&mut self) -> Result<(), String> {
+        let marks = self.options.claim_marks;
+        self.world = world(&self.document, &self.surroundings, marks, &self.signed)?;
+        Ok(())
+    }
+
+    /// Fonts are read again when the state changes, which is rare.
+    fn look_at_signatures(&mut self) -> Result<(), String> {
+        let mut settings = runner::settings(&self.document, Vec::new())?;
+        settings.look_at_signatures(&self.config.paper);
+        let signed = settings.signed_input();
+        self.signatures = settings.signatures;
+        if signed != self.signed {
+            self.signed = signed;
+            self.new_world()?;
+        }
+        Ok(())
+    }
+
     /// The gate's report on this layout.
     fn report(&self, layout: &Layout, stem: &str) -> Result<Value, String> {
         let mut settings = runner::settings(&self.document, self.surroundings.environment.clone())?;
         settings.pdf = format!("{stem}.pdf").into();
         settings.findings = Some(kept().findings);
+        settings.signatures = self.signatures.clone();
         let open = self.config.steps.iter().filter(|step| !step.isolate);
         settings.not_isolated = open.map(|step| step.name.clone()).collect();
         settings.build_log = self.build_failed.then(|| kept().log);
@@ -608,6 +636,7 @@ fn world(
     document: &str,
     surroundings: &Surroundings,
     claim_marks: bool,
+    signed: &str,
 ) -> Result<ProjectWorld, String> {
     ProjectWorld::new(&WorldOptions {
         // Typst's messages show it, and its own program makes it absolute.
@@ -616,6 +645,7 @@ fn world(
         font_dir: surroundings.font_dir.clone(),
         claim_marks,
         relaxed: runner::settings(document, Vec::new())?.relaxed_text(),
+        signed: signed.into(),
         preview: true,
     })
 }

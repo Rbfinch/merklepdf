@@ -735,6 +735,29 @@
 // example with MPDF_LINT=warn. The paper shows it on every page.
 #let _relaxed = sys.inputs.at("relaxed", default: "")
 #let _relaxed-note = _quiet[Relaxed checks: #_relaxed]
+// `--input signed=JSON` is the state of the paper's signatures, which mpdf has checked.
+// A paper without an author list has none, and shows nothing.
+#let _signed = {
+  let v = sys.inputs.at("signed", default: "")
+  if v == "" { none } else { json(bytes(v)) }
+}
+#let _signed-date(date) = {
+  let (year, month, day) = date.split("-").map(int)
+  datetime(year: year, month: month, day: day).display("[day padding:none] [month repr:long] [year]")
+}
+#let _signed-note = if _signed != none {
+  let authors = if _signed.authors > 1 { "authors" } else { "author" }
+  _quiet(if _signed.state == "signed" {
+    [Signed by #_signed.by.map(s => [#s.name, #_signed-date(s.date)]).join("; ")]
+  } else if _signed.state == "partly" {
+    [Draft: signed by #_signed.by.len() of #_signed.authors authors]
+  } else if _signed.state == "changed" {
+    [Draft: changed since it was signed]
+  } else {
+    [Draft: not signed by its #authors]
+  })
+}
+#let _is-signed = _signed != none and _signed.state == "signed"
 #let _claim-tick = rgb("#009E73")   // Okabe-Ito bluish green
 #let _claim-cross = rgb("#D55E00")  // Okabe-Ito vermillion
 
@@ -987,6 +1010,15 @@
     html.elem("header", attrs: ("class": "prov-header"), {
       html.elem("h1", title)
       html.elem("p", attrs: ("class": "byline"), byline)
+      if _signed != none {
+        html.elem("p", attrs: ("class": "prov-signed", "data-state": _signed.state), {
+          [#metadata(sys.inputs.signed)<prov-signed>#_signed-note]
+          // Of a changed paper they would say nothing.
+          for s in if _signed.state == "changed" { () } else { _signed.by } {
+            html.elem("span", attrs: ("class": "key"), [#s.name: key #html.elem("code", s.key)])
+          }
+        })
+      }
       html.elem("p", attrs: ("class": "prov-dag", "data-dag-root": dag, "data-hash-algo": manifest.hash_algo),
         [Provenance DAG root #html.elem("code", short(dag, n: 16)) (#manifest.hash_algo)])
       if lineage != none {
@@ -1018,6 +1050,7 @@
       // footer too. Its page numbers are not prose.
       footer: _quiet(context {
         set text(size: 7.5pt, fill: luma(90))
+        if _signed != none [#if _is-signed [Signed] else { text(fill: _preview-fill, weight: "bold")[Draft] } · ]
         [Provenance DAG root #raw(short(dag, n: 16)) · #manifest.hash_algo]
         if _claim-marks [ · #text(font: "DejaVu Sans", fill: _claim-tick, "\u{2713}") checked claim · #text(font: "DejaVu Sans", _INTERPRETATION.last()) interpretation · #text(font: "DejaVu Sans", _STATEMENT.last()) statement]
         h(1fr)
@@ -1025,12 +1058,18 @@
       }),
     )
     if _relaxed != "" [#metadata(_relaxed)<prov-relaxed>]
+    if _signed != none [#metadata(sys.inputs.signed)<prov-signed>]
     [#metadata(strict)<prov-strict>]
     if plain-title != none { _wording-of("title", "", plain-title) }
     align(center)[
       #text(size: 17pt, weight: "bold", title)
       #v(0.4em)
       #text(size: 11pt, byline)
+      #if _signed != none {
+        v(0.3em)
+        text(size: 9pt, fill: if _is-signed { luma(60) } else { _preview-fill },
+          weight: if _is-signed { "regular" } else { "bold" }, _signed-note)
+      }
     ]
     if abstract != none {
       v(0.8em)

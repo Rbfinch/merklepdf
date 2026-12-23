@@ -21,8 +21,12 @@ const SNAPSHOT: &str = "manuscript/references.json";
 const STATE: &str = "build/preview/draft.json";
 const QUERY: &str = "queries/summary_stats.sql";
 const DATA: &str = "data/sample_readings.csv";
+/// A key made for this test. Nobody has its private half.
+const AUTHOR: &str = "ada ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEa1EVB6JvAGEfiKgyJrHyQcCOsyxtM8ekHAyAsn7Zfn Ada Lovelace\n";
 /// Every source file that a case below changes.
-const SOURCES: [&str; 12] = [
+const SOURCES: [&str; 14] = [
+    "manuscript/paper.authors",
+    "manuscript/paper.signatures/ada.sig",
     "analysis/slope_interval.awk",
     PAPER,
     LOCK,
@@ -214,6 +218,11 @@ const EDITS: &[Case] = &[
     ("page break", "", |c| insert(c, "#pagebreak()\nMore words.")),
     ("retracted", "reference-retracted", |c| notice(c, "retraction")),
     ("expression of concern", "reference-concern", |c| notice(c, "expression-of-concern")),
+    ("an author who has not signed", "unsigned", |c| c.write("manuscript/paper.authors", AUTHOR)),
+    ("a signature that is none", "signature", |c| {
+        c.write("manuscript/paper.authors", AUTHOR);
+        c.write("manuscript/paper.signatures/ada.sig", "Ada was here\n");
+    }),
     ("query changed", "build", |c| c.edit(QUERY, "mx - (sdx / sdd) * md", "1 + mx - (sdx / sdd) * md")),
     ("comment in a query", "lock", |c| { let t = c.read(QUERY); c.write(QUERY, &(t + "\n-- a remark\n")) }),
     ("query broken", "step", |c| c.write(QUERY, "SELEKT 1;\n")),

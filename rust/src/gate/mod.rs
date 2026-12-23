@@ -32,7 +32,9 @@
 //!     (`MPDF_HYGIENE`);
 //! 15. every sentence of a strict section has an anchor, or a mark that the author
 //!     vouches for it (`MPDF_COVERAGE`);
-//! 16. a value with an interval lies in it.
+//! 16. a value with an interval lies in it;
+//! 17. the signatures of a paper with an author list are right, and the paper
+//!     shows whether it is signed.
 //!
 //! A setting is `error`, `warn` or `off`. Findings of the steps that ran before
 //! the gate (`--findings`, `--build-log`) join the report. When the build
@@ -48,6 +50,7 @@ mod prose;
 mod references;
 mod results;
 pub mod review;
+mod signatures;
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -56,9 +59,11 @@ use std::path::{Path, PathBuf};
 use rusqlite::types::ValueRef;
 use serde_json::{Value, json};
 
+use crate::config::{Config, Paper};
 use crate::json;
 use crate::project;
 use crate::put::place;
+use crate::signatures::Signatures;
 use crate::store::Store;
 use evaluation::Evaluation;
 use report::{Finding, Report, Severity, Stop};
@@ -84,6 +89,11 @@ pub struct Settings {
     pub not_isolated: Vec<String>,
     /// Also list what only a person can judge.
     pub review: bool,
+    /// The paper's signatures, if it has an author list. An error says why they
+    /// cannot be checked.
+    pub signatures: Result<Option<Signatures>, String>,
+    /// Fail unless every listed author has signed the paper as it is.
+    pub signed: bool,
     pub pdf: PathBuf,
     pub lock_file: PathBuf,
     pub snapshot: PathBuf,
@@ -153,6 +163,8 @@ impl Settings {
             project: false,
             not_isolated: Vec::new(),
             review: false,
+            signatures: Ok(None),
+            signed: false,
             pdf: place("MPDF_PDF", &format!("build/{stem}.pdf")),
             lock_file: place("MPDF_LOCK_FILE", &format!("{lock}.lock")),
             snapshot: place("MPDF_REFS_SNAP", "manuscript/references.json"),
@@ -210,6 +222,17 @@ impl Settings {
         shown.collect::<Vec<_>>().join(", ")
     }
 
+    /// Look at the paper's signatures, with the results in the manifest.
+    pub fn look_at_signatures(&mut self, paper: &Paper) {
+        self.signatures = Signatures::look(paper, &self.lock_file, &dag_root(&self.manifest));
+    }
+
+    /// What the paper is told about its signatures. Empty without an author list.
+    pub fn signed_input(&self) -> String {
+        let found = self.signatures.as_ref().ok().and_then(Option::as_ref);
+        found.map_or(String::new(), Signatures::input)
+    }
+
     pub fn evaluate(&self) -> Evaluation {
         let environment: Vec<(&str, &Path)> = self
             .environment
@@ -220,9 +243,17 @@ impl Settings {
             self.font_dir.as_deref(),
             self.claim_marks,
             &self.relaxed_text(),
+            &self.signed_input(),
         );
         Evaluation::run(&self.root, &self.document, &options, &environment)
     }
+}
+
+/// The root of the results in a manifest. Empty if there is none.
+pub(crate) fn dag_root(manifest: &Path) -> String {
+    let manifest = std::fs::read(manifest).unwrap_or_default();
+    let manifest = serde_json::from_slice::<Value>(&manifest).unwrap_or_default();
+    text(&manifest, "dag_root").into()
 }
 
 /// The decision.
@@ -286,6 +317,11 @@ fn command(args: &[String]) -> Result<bool, String> {
         .map(|path| ("PATH", path))
         .into_iter()
         .collect();
+    if let Ok(config) = Config::load()
+        && config.paper.source == document
+    {
+        settings.look_at_signatures(&config.paper);
+    }
     if evaluate_only {
         let file = facts.ok_or("--eval-only needs --facts=FILE")?;
         let saved = settings.evaluate().save(&file);
@@ -521,6 +557,7 @@ impl Gate<'_, '_> {
         }
         estimates::check(self, &metrics);
         self.shows_relaxed_checks();
+        let signed = signatures::check(self)?;
         let uncovered = results::known_answers(self, &metrics)?;
         let lock = results::lock(self, &metrics, &references.lock, &files, coverage.as_ref());
 
@@ -582,6 +619,9 @@ impl Gate<'_, '_> {
                 .into();
         }
 
+        if let Some((signatures, _)) = &signed {
+            self.report.summary["signatures"] = signatures.clone();
+        }
         let passages = estimates::passage_list(facts);
         if !passages.is_empty() {
             self.report.summary["passages"] = passages.into();
@@ -652,6 +692,9 @@ impl Gate<'_, '_> {
             "updated" => ", results lock updated".into(),
             _ => String::new(),
         };
+        if let Some((_, signed)) = signed {
+            line += &format!(", {signed}");
+        }
         if !settings.relaxed().is_empty() {
             line += &format!(", RELAXED: {}", settings.relaxed_text());
         }

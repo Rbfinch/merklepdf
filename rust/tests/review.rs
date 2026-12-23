@@ -9,9 +9,16 @@ const FILE: &str = "manuscript/paper.typ";
 const RESULTS: &str = "@fig:response shows every reading.";
 const RECORD: &str = "manuscript/paper.review";
 
+/// Take the author list away, as in a paper from before 0.5.0. With a list, a record
+/// counts only once an author has signed it: see the tests in `sign.rs`.
+fn without_authors(paper: &Paper) {
+    paper.change("mpdf.toml", "authors = ", "# authors = ");
+}
+
 /// A paper with every kind of item, whose results are accepted.
 fn paper(name: &str) -> Paper {
     let paper = Paper::new(name);
+    without_authors(&paper);
     for file in ["references.tsv", "references.json"] {
         let from = common::project().join("manuscript").join(file);
         std::fs::copy(from, paper.0.join("manuscript").join(file)).unwrap();
@@ -258,6 +265,7 @@ fn results_can_be_unaccepted_but_not_wrong() {
 #[ignore = "needs typst and gnuplot"]
 fn older_helpers_have_no_sentences() {
     let paper = Paper::new("review-older");
+    without_authors(&paper);
     paper.write(
         "manuscript/mpdf.typ",
         include_str!("fixtures/mpdf-0.3.0.typ"),

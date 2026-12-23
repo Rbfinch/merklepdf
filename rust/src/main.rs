@@ -4,7 +4,7 @@ use std::process::ExitCode;
 
 use merklepdf::put::place;
 use merklepdf::{
-    bibliography, contract, gate, init, known, manifest, put, references, reproduce, runner,
+    bibliography, contract, gate, init, known, manifest, put, references, reproduce, runner, sign,
 };
 
 const MORE: &str = "
@@ -54,6 +54,7 @@ fn main() -> ExitCode {
         "check-data" => contract::main(rest),
         "kat" => known::main(rest),
         "references" => references::main(rest),
+        "sign" => sign::main(rest),
         "reproduce" => reproduce::main(rest),
         "bibliography" => bibliography::main(rest),
         "manifest" => {
