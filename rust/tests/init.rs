@@ -138,6 +138,8 @@ fn the_guide_names_only_what_exists() {
     // The files it speaks of. Some are only there later.
     let later = [
         "manuscript/paper.lock",
+        "manuscript/paper.review",
+        "manuscript/paper.signatures/",
         "manuscript/references.json",
         "manuscript/references.tsv",
     ];
