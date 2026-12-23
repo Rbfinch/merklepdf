@@ -14,6 +14,10 @@ daemons.
 [DESIGN.md](DESIGN.md) explains how it works, with a diagram.
 [ROADMAP.md](ROADMAP.md) lists the current limitations and what is planned.
 
+**The name** honours Ralph Merkle, who invented the Merkle tree. merklepdf does not
+compute one, but draws on a similar idea: each step's hash covers the hashes of its
+inputs, so a change in the data shows in everything made from it.
+
 ## Install
 
 Programs for Linux (Intel and ARM, any distribution) and for macOS on Apple
