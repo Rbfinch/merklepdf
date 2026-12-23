@@ -48,8 +48,14 @@ pub fn fonts() -> Option<PathBuf> {
 /// the checks read come from the same layout. These words are part of the
 /// paper's action hash.
 ///
-/// `relaxed` says which checks are relaxed, and is empty when none is.
-pub fn typst_options(font_dir: Option<&Path>, claim_marks: bool, relaxed: &str) -> Vec<String> {
+/// `relaxed` says which checks are relaxed, and is empty when none is. `signed` is
+/// the state of the paper's signatures, and is empty when it has no author list.
+pub fn typst_options(
+    font_dir: Option<&Path>,
+    claim_marks: bool,
+    relaxed: &str,
+    signed: &str,
+) -> Vec<String> {
     let mut options = vec!["--ignore-system-fonts".to_string()];
     if let Some(dir) = font_dir {
         options.extend(["--font-path".into(), dir.to_string_lossy().into_owned()]);
@@ -59,6 +65,9 @@ pub fn typst_options(font_dir: Option<&Path>, claim_marks: bool, relaxed: &str) 
     options.push(format!("claim-marks={marks}"));
     if !relaxed.is_empty() {
         options.extend(["--input".into(), format!("relaxed={relaxed}")]);
+    }
+    if !signed.is_empty() {
+        options.extend(["--input".into(), format!("signed={signed}")]);
     }
     options
 }

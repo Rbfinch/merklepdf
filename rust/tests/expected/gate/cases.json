@@ -52,7 +52,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {
       "document": "manuscript/paper.typ",
@@ -203,6 +203,11 @@
           "retracted": 0,
           "unused": 0,
           "without_passage": 2
+        },
+        "signatures": {
+          "authors": 0,
+          "by": [],
+          "state": "draft"
         }
       }
     }
@@ -223,7 +228,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root 7d03678e53cd (sha256), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root 7d03678e53cd (sha256), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {
       "summary": {
@@ -232,6 +237,29 @@
         ],
         "hash_algo": "sha256"
       }
+    }
+  },
+  "a broken author list": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: FAIL: the author list manuscript/paper.authors: line 1: an author needs an ID, the key's type and the key, then the name",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        "as usual",
+        {
+          "check": "signature",
+          "hint": "an author must look at this: restore the author list, or remove the signature's file and sign again",
+          "key": "manuscript/paper.authors",
+          "message": "the author list manuscript/paper.authors: line 1: an author needs an ID, the key's type and the key, then the name",
+          "severity": "error"
+        }
+      ],
+      "ok": false
     }
   },
   "a passage of an unknown reference": {
@@ -263,6 +291,44 @@
       ],
       "ok": false,
       "summary": {}
+    }
+  },
+  "a signature that is none": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: FAIL: manuscript/paper.signatures/ada.sig is not a signature made by mpdf sign",
+      "verify: note: the paper is a draft: not signed by Ada Lovelace",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        "as usual",
+        {
+          "check": "signature",
+          "hint": "an author must look at this: restore the author list, or remove the signature's file and sign again",
+          "key": "manuscript/paper.signatures/ada.sig",
+          "message": "manuscript/paper.signatures/ada.sig is not a signature made by mpdf sign",
+          "severity": "error"
+        },
+        {
+          "check": "unsigned",
+          "hint": "only an author can sign, with mpdf sign; an agent must not",
+          "key": "draft",
+          "message": "the paper is a draft: not signed by Ada Lovelace",
+          "severity": "note"
+        }
+      ],
+      "ok": false,
+      "summary": {
+        "signatures": {
+          "authors": 1,
+          "by": [],
+          "state": "draft"
+        }
+      }
     }
   },
   "all hygiene": {
@@ -1152,7 +1218,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, 1 dataset root(s) within #allow-datasets(dataset) (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, 1 dataset root(s) within #allow-datasets(dataset) (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {
       "summary": {
@@ -1493,6 +1559,36 @@
       }
     }
   },
+  "an author who has not signed": {
+    "code": 0,
+    "lock": "as usual",
+    "messages": [
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: note: the paper is a draft: not signed by Ada Lovelace"
+    ],
+    "out": [
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (not signed by Ada Lovelace)"
+    ],
+    "report": {
+      "findings": [
+        "as usual",
+        {
+          "check": "unsigned",
+          "hint": "only an author can sign, with mpdf sign; an agent must not",
+          "key": "draft",
+          "message": "the paper is a draft: not signed by Ada Lovelace",
+          "severity": "note"
+        }
+      ],
+      "summary": {
+        "signatures": {
+          "authors": 1,
+          "by": [],
+          "state": "draft"
+        }
+      }
+    }
+  },
   "an interval in another unit": {
     "code": 1,
     "lock": "as usual",
@@ -1579,6 +1675,28 @@
           "status": "changed"
         }
       }
+    }
+  },
+  "another state shown": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: FAIL: the paper does not show the state it has: no author is listed yet",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        "as usual",
+        {
+          "check": "sign-state",
+          "hint": "use the manuscript/mpdf.typ of this version of mpdf, with #show: paper.with(...)",
+          "message": "the paper does not show the state it has: no author is listed yet",
+          "severity": "error"
+        }
+      ],
+      "ok": false
     }
   },
   "artifact not in the store": {
@@ -1803,9 +1921,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:774:2",
+      "      ┌─ manuscript/mpdf.typ:797:2",
       "      │",
-      "  774 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))",
+      "  797 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `claim` at manuscript/paper.typ:36:1",
@@ -1819,7 +1937,7 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:774:2\n    │\n774 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `claim` at manuscript/paper.typ:36:1\n    claim(\"1 > 0\")[Fine]",
+          "detail": "error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:797:2\n    │\n797 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `claim` at manuscript/paper.typ:36:1\n    claim(\"1 > 0\")[Fine]",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "name at least one of the metrics in expected in the test at manuscript/paper.typ:36:1",
           "key": "manuscript/paper.typ:36:1",
@@ -1838,7 +1956,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {}
   },
@@ -1850,7 +1968,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {
       "findings": [
@@ -1884,7 +2002,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 0/0 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 0/0 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {
       "summary": {
@@ -1952,7 +2070,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {
       "findings": [
@@ -2631,7 +2749,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {}
   },
@@ -3196,7 +3314,7 @@
       "verify: wrote manuscript/paper.lock"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated, draft (no author is listed yet)"
     ],
     "report": {
       "summary": {
@@ -3230,7 +3348,7 @@
       "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (warn)"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), draft (no author is listed yet), RELAXED: results lock (warn)"
     ],
     "report": {
       "findings": [
@@ -3299,7 +3417,7 @@
       "verify: note: no results lock at elsewhere.lock (mpdf accept writes one)"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), draft (no author is listed yet)"
     ],
     "report": {
       "findings": [
@@ -3328,7 +3446,7 @@
       "verify: wrote elsewhere.lock"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated, draft (no author is listed yet)"
     ],
     "report": {
       "summary": {
@@ -3346,7 +3464,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {}
   },
@@ -3358,7 +3476,7 @@
       "verify: manuscript/paper.lock is already up to date"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated, draft (no author is listed yet)"
     ],
     "report": {
       "summary": {
@@ -3417,7 +3535,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {}
   },
@@ -3622,7 +3740,7 @@
           "hint": "add a hand-worked answer to kat/<name>/metrics.tsv or a formula to kat/oracle.awk",
           "key": "intercept",
           "message": "cited metric not checked by a known-answer test: intercept",
-          "page": 1,
+          "page": 2,
           "severity": "note"
         },
         {
@@ -4327,7 +4445,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {
       "summary": {
@@ -4824,7 +4942,7 @@
       "verify: note: cited metric without a description: mean"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {
       "findings": [
@@ -4848,7 +4966,7 @@
       "verify: note: no known-answer test report at build/kat.json (run 'mpdf kat')"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {
       "findings": [
@@ -4898,7 +5016,7 @@
       "verify: note: no results lock at manuscript/paper.lock (mpdf accept writes one)"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), draft (no author is listed yet)"
     ],
     "report": {
       "findings": [
@@ -4926,7 +5044,7 @@
       "verify: WARN: the paper does not show that checks are relaxed: results lock (off)"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (off)"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), draft (no author is listed yet), RELAXED: results lock (off)"
     ],
     "report": {
       "findings": [
@@ -4989,7 +5107,7 @@
       "verify: wrote manuscript/paper.lock"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated, draft (no author is listed yet)"
     ],
     "report": {
       "summary": {
@@ -5009,7 +5127,7 @@
       "verify: note: no results lock at manuscript/paper.lock (mpdf accept writes one)"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (warn)"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), draft (no author is listed yet), RELAXED: results lock (warn)"
     ],
     "report": {
       "findings": [
@@ -5091,7 +5209,7 @@
     "lock": "as usual",
     "messages": [],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {
       "findings": [],
@@ -5153,7 +5271,7 @@
       "verify: note: cited metric not checked by a known-answer test: slope_gamma"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 2/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 2/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {
       "findings": [
@@ -7293,14 +7411,36 @@
       "ok": false
     }
   },
+  "state not shown": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: FAIL: the paper does not show whether it is signed",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        "as usual",
+        {
+          "check": "sign-state",
+          "hint": "use the manuscript/mpdf.typ of this version of mpdf, with #show: paper.with(...)",
+          "message": "the paper does not show whether it is signed",
+          "severity": "error"
+        }
+      ],
+      "ok": false
+    }
+  },
   "statement about a dataset": {
     "code": 1,
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step",
-      "      ┌─ manuscript/mpdf.typ:940:4",
+      "      ┌─ manuscript/mpdf.typ:963:4",
       "      │",
-      "  940 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")",
+      "  963 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")",
       "      │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `computed-by` at manuscript/paper.typ:36:5",
@@ -7314,7 +7454,7 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step\n    ┌─ manuscript/mpdf.typ:940:4\n    │\n940 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `computed-by` at manuscript/paper.typ:36:5\n    computed-by(\"dataset\", \"Makefile\")",
+          "detail": "error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step\n    ┌─ manuscript/mpdf.typ:963:4\n    │\n963 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `computed-by` at manuscript/paper.typ:36:5\n    computed-by(\"dataset\", \"Makefile\")",
           "hint": "fix the error at key (file:line:col) in the manuscript; detail holds Typst's full message",
           "key": "manuscript/paper.typ:36:5",
           "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step",
@@ -7418,7 +7558,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 22 citation(s), 2 figure(s), 3 claim(s), 13 Methods statement(s), 11 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted, 2 without a passage), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 15 sentence(s) in strict sections (11 anchored, 0 interpretation(s), 4 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 19/19 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock, draft (no author is listed yet)"
     ],
     "report": {}
   },
@@ -8542,9 +8682,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, slope_interval, summary_stats",
-      "      ┌─ manuscript/mpdf.typ:869:2",
+      "      ┌─ manuscript/mpdf.typ:892:2",
       "      │",
-      "  869 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))",
+      "  892 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `verified-fig` at manuscript/paper.typ:89:1",
@@ -8559,7 +8699,7 @@
         {
           "actual": "fig3",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, slope_interval, summary_stats\n    ┌─ manuscript/mpdf.typ:869:2\n    │\n869 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `verified-fig` at manuscript/paper.typ:89:1\n    verified-fig(…)",
+          "detail": "error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, slope_interval, summary_stats\n    ┌─ manuscript/mpdf.typ:892:2\n    │\n892 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `verified-fig` at manuscript/paper.typ:89:1\n    verified-fig(…)",
           "expected": "one of: dataset, fig1, fig1_data, fig2, references, sensor_stats, slope_interval, summary_stats",
           "hint": "replace 'fig3' with 'fig1' (the closest known key) at manuscript/paper.typ:89:1, or use another key from expected",
           "key": "manuscript/paper.typ:89:1",

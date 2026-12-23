@@ -4,6 +4,7 @@
 [paper]
 source = "manuscript/paper.typ"
 inputs = ["manuscript/mpdf.typ", "manuscript/style.css"]
+authors = "manuscript/paper.authors"  # who must sign it: see mpdf sign -h
 
 # The name after the dot is the key to cite it by. The schema says what the data
 # must look like: data that breaks it never reaches a step.

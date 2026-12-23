@@ -71,6 +71,7 @@ your own. It needs `gnuplot` and the DejaVu fonts, and never overwrites a file.
 | `mpdf watch` | `make watch` | show a draft and check it after every save |
 | `mpdf accept` | `make accept` | record the paper's current results in `manuscript/paper.lock` |
 | `mpdf review` | | verify, then list [what only the author can judge](#what-only-the-author-can-judge-mpdf-review) |
+| `mpdf sign --key FILE` | | show the same, then [sign the paper](#signing-the-paper-mpdf-sign) with your SSH key |
 | `mpdf reproduce` | | build, then run every step twice more and compare the bytes |
 | `mpdf kat` | `make kat` | the known-answer tests alone |
 | `mpdf references` | `make references` | save DOI metadata for `manuscript/references.tsv` (network) |
@@ -113,6 +114,7 @@ one, and lacks only `watch`.
 | sqlite3 ≥ 3.38 (the sample's steps, and `bin/audit`) | 3.45.1, 3.55.0 | `apt install sqlite3` / `apk add sqlite` |
 | gnuplot, svg terminal (the sample's figures) | 6.0.0 | `apt install gnuplot-nox` / `apk add gnuplot` |
 | b3sum (only for `bin/audit`) | 1.2.0 | `apt/apk install b3sum` |
+| ssh-keygen (only for signed papers) | 9.6 | part of macOS; `apt install openssh-client` / `apk add openssh-keygen` |
 | GNU make (optional) | 4.3 | `apt/apk install make` |
 
 Every change is tested on Linux (Intel and ARM) and macOS (Apple Silicon). The
@@ -898,8 +900,76 @@ prove the rest of its sentence.
   missing, so that you can read before you run `mpdf accept`. It changes nothing.
 - It names what it cannot list, such as the text of a table made by hand.
 - The same list is in `build/review.txt`, with the hash of each file the paper is made
-  from. The [next step](ROADMAP.md#phase-3-human-sign-off) is for the author to sign it,
-  and then to see only what is new. Until then it always lists everything.
+  from. An author [signs that text](#signing-the-paper-mpdf-sign), and from then on
+  `mpdf review` lists only what is new. `--all` lists everything.
+
+### Signing the paper: `mpdf sign`
+
+A paper with an author list is a draft until every author on it has signed it, and any
+later change makes it a draft again. The paper says so under its title and in the footer
+of every page: "Draft: not signed by its author", or "Signed by Ada Lovelace, 2 January
+2027".
+
+**Set it up once:**
+
+1. Make an SSH key with a passphrase, for signing papers only:
+   `ssh-keygen -t ed25519 -f ~/.ssh/mpdf`. With a hardware key, use `-t ed25519-sk`: each
+   signature then needs a touch.
+2. Add a line to `manuscript/paper.authors` with an ID of your choice (one word), the
+   content of `~/.ssh/mpdf.pub`, and your name:
+
+   ```
+   ada ssh-ed25519 AAAAC3Nza... Ada Lovelace
+   ```
+
+   In a paper started before 0.5.0, also add `authors = "manuscript/paper.authors"` under
+   `[paper]` in `mpdf.toml`, and copy `manuscript/mpdf.typ` and `manuscript/style.css`
+   from a folder made by `mpdf init`.
+3. Protect that file, for example with a code owner and a rule on your repository.
+   Whoever can change it decides who signs.
+
+**Then, when the paper is ready:**
+
+```sh
+mpdf sign --key ~/.ssh/mpdf
+```
+
+It runs `mpdf verify`, shows the [review](#what-only-the-author-can-judge-mpdf-review),
+and signs once you type your name. If you have signed before, you see only what is new.
+Commit `manuscript/paper.review` (what was signed) and `manuscript/paper.signatures/`
+with the paper. Your co-authors then sign the same text. If the paper changes first,
+everyone signs again.
+
+- It refuses while `mpdf verify` fails or results are not accepted, without a terminal,
+  and with a key that is not in the list or has no passphrase (`--unprotected-key` allows
+  that). It never asks `ssh-agent`, which could sign without you.
+- A signature covers `mpdf.toml`, the text, its helpers and style, the author list, the
+  results lock, the reference list and all results. It does not cover the versions of the
+  tools, so co-authors can use different computers.
+- `mpdf verify` rejects a wrong signature (`signature`), and a paper that does not show
+  its state (`sign-state`). A draft is only a note (`unsigned`), so that you can work.
+  Use `mpdf verify --signed` before you submit, and in CI, to make it an error.
+
+**Check a signature without mpdf:**
+
+```sh
+sig=manuscript/paper.signatures/ada.sig
+sed '/^-----BEGIN/,$d' $sig > statement
+sed -n '/^-----BEGIN/,$p' $sig > signature
+ssh-keygen -Y verify -f manuscript/paper.authors -I ada -n mpdf -s signature < statement
+sha256sum manuscript/paper.review    # the hash in the statement (macOS: shasum -a 256)
+```
+
+**What a signature does not show:**
+
+- **It is only as good as the key.** Whoever can use the key can sign. An AI agent that
+  runs as you can read your files, and can imitate a terminal. The passphrase or the
+  touch is what stops it, so never give it the passphrase.
+- **Whoever can change the repository can change the author list**, and sign with keys of
+  their own. The HTML shows the fingerprint of each key: compare it with one that the
+  author has published elsewhere.
+- The date is what the signer's computer said.
+- It shows that the author approved the text, not how carefully they read it.
 
 ### Relaxed checks show
 

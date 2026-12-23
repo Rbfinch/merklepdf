@@ -20,10 +20,13 @@ what only they can judge.
    compute, the author has to approve each one, and a literal needs its true reason.
 5. **Never run `mpdf accept`.** It records the results as approved, and that is the
    author's decision. Show them the changes that `mpdf verify` lists.
-6. **Never relax a check:** set no `MPDF_` variable, and do not loosen a `.schema`
+6. **Never run `mpdf sign`,** and never edit `manuscript/paper.authors`,
+   `manuscript/paper.review` or `manuscript/paper.signatures/`. A signature says that a
+   person has read the paper and stands behind it. Never ask for a key or a passphrase.
+7. **Never relax a check:** set no `MPDF_` variable, and do not loosen a `.schema`
    file, a metric's limits or a known answer to make a finding go away. If one of
    them is wrong, say so and let the author decide.
-7. **Never edit what is generated:** `build/`, `.cas/`, `provenance.db`,
+8. **Never edit what is generated:** `build/`, `.cas/`, `provenance.db`,
    `manuscript/paper.lock` and `manuscript/references.json`. Leave
    `manuscript/mpdf.typ` and `bin/` alone too.
 
@@ -54,6 +57,9 @@ literal, marked sentence or named script is not what the author last accepted. I
 to change it, find out why it changed. If you did, stop there and report the
 change. In a new paper, "no results lock" means that nothing has been accepted
 yet. When `lock` findings are the only errors left, your part is done.
+
+**The finding `unsigned` is not yours to fix.** It says that the paper is a draft, or has
+changed since an author signed it. Tell the author. A finding `signature` is for them too.
 
 ## Where things are
 
@@ -174,4 +180,5 @@ test, passage or value. When you hand the paper back, ask the author to run it, 
 - each new `#claim`, with its test beside its sentence;
 - each new reference, whether you read it, and each passage you quoted;
 - sentences outside the strict sections that are your interpretation;
+- whether the paper was signed before, and so needs new signatures;
 - the warnings and notes that are left.

@@ -6,6 +6,7 @@
 source = "manuscript/paper.typ"
 inputs = ["manuscript/mpdf.typ", "manuscript/style.css"]
 references = "manuscript/references.tsv"
+authors = "manuscript/paper.authors"
 
 # --- Datasets ---------------------------------------------------------------
 # The name is the citation key. The schema is the dataset's contract: data that

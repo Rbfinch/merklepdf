@@ -77,6 +77,9 @@ fn left(copy: &Copy, file: &str, finding: [&str; 4]) {
     copy.write(&format!("build/findings/{file}.tsv"), &line);
 }
 
+/// A key made for this test. Nobody has its private half.
+const AUTHOR: &str = "ada ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEa1EVB6JvAGEfiKgyJrHyQcCOsyxtM8ekHAyAsn7Zfn Ada Lovelace\n";
+
 fn same(_: &Copy) {}
 
 /// Do not evaluate the paper again after the change.
@@ -305,6 +308,16 @@ const CASES: &[Case] = cases! {
     };
     "older helpers" ["lock"] "" |c| c.change("build/facts.json", |f| { f["strict"] = json!([]); f["blocks"] = json!([]); f["reasons"] = json!([]); });
 
+    // 17: signatures. Those with a real key are in sign.rs.
+    "an author who has not signed" ["unsigned"] "" |c| c.write("manuscript/paper.authors", AUTHOR);
+    "a signature that is none" ["signature unsigned"] "" |c| {
+        c.write("manuscript/paper.authors", AUTHOR);
+        c.write("manuscript/paper.signatures/ada.sig", "Ada was here\n");
+    };
+    "a broken author list" ["signature"] "" |c| c.write("manuscript/paper.authors", "ada\n");
+    "state not shown" ["sign-state"] "" |c| c.change("build/facts.json", |f| f["signed"] = json!([]));
+    "another state shown" ["sign-state"] "" |c| c.change("build/facts.json", |f| f["signed"] = json!(["{\"state\":\"signed\"}"]));
+
     // Set-up and the build's findings
     "no store" ["setup"] "" |c| c.remove("provenance.db");
     "no manifest" ["setup"] "" |c| c.remove(MANIFEST);
@@ -470,6 +483,7 @@ fn run(case: &Case, answers: &Answers, usual: &OnceLock<Value>) -> BTreeSet<Stri
         PAPER,
         MANIFEST,
         "manuscript/extra.yml",
+        "manuscript/paper.authors",
         "data/sample_readings.csv",
     ];
     let state = |copy: &Copy| sources.map(|file| std::fs::read(copy.path(file)).ok());

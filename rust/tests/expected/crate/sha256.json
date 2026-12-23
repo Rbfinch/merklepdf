@@ -5,7 +5,8 @@
       "100444 paper.pdf a copy",
       "100644 Makefile a copy",
       "100644 analysis/slope_interval.awk a copy",
-      "100644 cas/5510e43e099699b6d0de485e6ade3cca8e68954d343f4a216c8bf7e377aa4102 a copy",
+      "100644 cas/42daa8d699af4ca7ce54d39c4fb364403384859e7791afe2bf4098bb60106611 a copy",
+      "100644 cas/4b54a8c38f25061706c3a09c00696e5cb474016886483dc678b0c08c0423cef2 a copy",
       "100644 cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8 a copy",
       "100644 cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863 a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
@@ -26,7 +27,6 @@
       "100644 cas/<build/slope_interval.tsv> a copy",
       "100644 cas/<build/summary_stats.tsv> a copy",
       "100644 cas/a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016 a copy",
-      "100644 cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5 a copy",
       "100644 cas/b2a435351c70b521685e5ce74b9ab2e03da0e4e1ad813a21afa6d2bc44a3f089 a copy",
       "100644 cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f a copy",
       "100644 cas/cb5652e808d2ec8a461f5c419871f1c2e0db2e536383be4b99398b1e8106c459 a copy",
@@ -42,6 +42,7 @@
       "100644 kat/oracle.awk a copy",
       "100644 kat/sample-data/metrics.tsv a copy",
       "100644 manuscript/mpdf.typ a copy",
+      "100644 manuscript/paper.authors a copy",
       "100644 manuscript/paper.lock a copy",
       "100644 manuscript/paper.typ a copy",
       "100644 manuscript/references.json a copy",
@@ -123,7 +124,10 @@
               "@id": "queries/"
             },
             {
-              "@id": "cas/5510e43e099699b6d0de485e6ade3cca8e68954d343f4a216c8bf7e377aa4102"
+              "@id": "cas/42daa8d699af4ca7ce54d39c4fb364403384859e7791afe2bf4098bb60106611"
+            },
+            {
+              "@id": "cas/4b54a8c38f25061706c3a09c00696e5cb474016886483dc678b0c08c0423cef2"
             },
             {
               "@id": "cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8"
@@ -184,9 +188,6 @@
             },
             {
               "@id": "cas/a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016"
-            },
-            {
-              "@id": "cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5"
             },
             {
               "@id": "cas/b2a435351c70b521685e5ce74b9ab2e03da0e4e1ad813a21afa6d2bc44a3f089"
@@ -252,7 +253,7 @@
         {
           "@id": "paper.pdf",
           "@type": "File",
-          "contentSize": "117222",
+          "contentSize": "117553",
           "encodingFormat": "application/pdf",
           "identifier": "sha256:<build/paper.pdf>",
           "name": "Manuscript (PDF)"
@@ -260,7 +261,7 @@
         {
           "@id": "paper.html",
           "@type": "File",
-          "contentSize": "76112",
+          "contentSize": "76491",
           "encodingFormat": "text/html",
           "identifier": "sha256:<build/paper.html>",
           "name": "Manuscript (HTML5)"
@@ -329,12 +330,21 @@
           "name": "SQL extraction queries"
         },
         {
-          "@id": "cas/5510e43e099699b6d0de485e6ade3cca8e68954d343f4a216c8bf7e377aa4102",
+          "@id": "cas/42daa8d699af4ca7ce54d39c4fb364403384859e7791afe2bf4098bb60106611",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "49673",
+          "contentSize": "2905",
           "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:5510e43e099699b6d0de485e6ade3cca8e68954d343f4a216c8bf7e377aa4102",
+          "identifier": "sha256:42daa8d699af4ca7ce54d39c4fb364403384859e7791afe2bf4098bb60106611",
+          "name": "manuscript/style.css"
+        },
+        {
+          "@id": "cas/4b54a8c38f25061706c3a09c00696e5cb474016886483dc678b0c08c0423cef2",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "51504",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:4b54a8c38f25061706c3a09c00696e5cb474016886483dc678b0c08c0423cef2",
           "name": "manuscript/mpdf.typ"
         },
         {
@@ -386,7 +396,7 @@
           "@id": "cas/<action of build/paper.html>",
           "@type": "File",
           "additionalType": "action",
-          "contentSize": "1426",
+          "contentSize": "1487",
           "encodingFormat": "text/plain",
           "identifier": "sha256:<action of build/paper.html>",
           "name": "Action text of step typst:html"
@@ -395,7 +405,7 @@
           "@id": "cas/<action of build/paper.pdf>",
           "@type": "File",
           "additionalType": "action",
-          "contentSize": "1399",
+          "contentSize": "1460",
           "encodingFormat": "text/plain",
           "identifier": "sha256:<action of build/paper.pdf>",
           "name": "Action text of step typst:pdf"
@@ -516,15 +526,6 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "sha256:a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016",
           "name": "manuscript/references.json"
-        },
-        {
-          "@id": "cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "2603",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5",
-          "name": "manuscript/style.css"
         },
         {
           "@id": "cas/b2a435351c70b521685e5ce74b9ab2e03da0e4e1ad813a21afa6d2bc44a3f089",
@@ -878,7 +879,7 @@
               "value": null
             }
           ],
-          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --features html --format html manuscript/paper.typ -",
+          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --input signed={\"authors\":0,\"by\":[],\"state\":\"draft\"} --features html --format html manuscript/paper.typ -",
           "identifier": "sha256:<action of build/paper.html>",
           "instrument": {
             "@id": "#tool-typst"
@@ -913,13 +914,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/5510e43e099699b6d0de485e6ade3cca8e68954d343f4a216c8bf7e377aa4102"
+              "@id": "cas/4b54a8c38f25061706c3a09c00696e5cb474016886483dc678b0c08c0423cef2"
             },
             {
               "@id": "cas/eac6b6d42fa5efb17252aa6a7debb4cc8420a6e2109b3e739a9f890c46348789"
             },
             {
-              "@id": "cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5"
+              "@id": "cas/42daa8d699af4ca7ce54d39c4fb364403384859e7791afe2bf4098bb60106611"
             }
           ],
           "result": [
@@ -949,7 +950,7 @@
               "value": null
             }
           ],
-          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --format pdf manuscript/paper.typ -",
+          "description": "typst compile --root . --ignore-system-fonts --font-path .toolchain/fonts/dejavu-2.37 --creation-timestamp 0 --input claim-marks=off --input signed={\"authors\":0,\"by\":[],\"state\":\"draft\"} --format pdf manuscript/paper.typ -",
           "identifier": "sha256:<action of build/paper.pdf>",
           "instrument": {
             "@id": "#tool-typst"
@@ -984,13 +985,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/5510e43e099699b6d0de485e6ade3cca8e68954d343f4a216c8bf7e377aa4102"
+              "@id": "cas/4b54a8c38f25061706c3a09c00696e5cb474016886483dc678b0c08c0423cef2"
             },
             {
               "@id": "cas/eac6b6d42fa5efb17252aa6a7debb4cc8420a6e2109b3e739a9f890c46348789"
             },
             {
-              "@id": "cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5"
+              "@id": "cas/42daa8d699af4ca7ce54d39c4fb364403384859e7791afe2bf4098bb60106611"
             }
           ],
           "result": [

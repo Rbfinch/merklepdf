@@ -11,7 +11,7 @@ runs:
         else
           sudo apt-get update -q
           sudo apt-get install -yq --no-install-recommends \
-            sqlite3 jq xz-utils bzip2 b3sum poppler-utils busybox-static musl-tools
+            sqlite3 jq xz-utils bzip2 b3sum poppler-utils busybox-static musl-tools openssh-client
         fi
     - name: Look for installed tools
       id: cache

@@ -627,6 +627,8 @@ fn passages_need_a_text() {
 #[ignore = "needs typst and gnuplot"]
 fn older_helpers_give_no_new_findings() {
     let paper = Paper::new("older");
+    // A paper from before 0.5.0 has no author list either.
+    paper.change("mpdf.toml", "authors = ", "# authors = ");
     let helpers = include_str!("fixtures/mpdf-0.3.0.typ");
     std::fs::remove_file(paper.0.join("manuscript/mpdf.typ")).unwrap();
     paper.write("manuscript/mpdf.typ", helpers);

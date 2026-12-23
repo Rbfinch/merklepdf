@@ -82,6 +82,7 @@ Everything else is one program, `mpdf`. Its parts are in `rust/src/`:
 | `manifest.rs` | Writes the published keys, values and hashes to `build/provenance.json`. |
 | `gate/` | Compares the document's markers with the store, and runs every other check of the paper. |
 | `review.rs`, `gate/review.rs` | List what only the author can judge, each with what stands behind it, and make the record to sign. |
+| `signatures.rs`, `sign.rs`, `gate/signatures.rs` | Decide whether a paper is a draft or signed, sign it, and check both. `ssh-keygen` does the cryptography. |
 | `reproduce.rs` | Runs every step twice more and compares the bytes with the stored results. |
 | `known.rs` | Runs the real pipeline on the datasets in `kat/` and compares it with the answers. |
 | `references.rs`, `bibliography.rs` | Save DOI metadata (needs the network), then make the bibliography from it (offline). |
@@ -205,6 +206,8 @@ authority.
 | A plain folder for each step, not a sandbox | Works the same on Linux and macOS, and finds forgotten inputs | Absolute paths and the network stay open |
 | One compiled program, and SQLite | Fast, and it behaves the same everywhere | It must be compiled, and is harder to read than a script. `bin/audit` stays a script that anyone can read |
 | Content hashes for identity | Detects any change, and allows results to be reused | The same records in another order count as different data, unless the dataset has `sort_rows` |
+| Signatures with SSH keys, checked by `ssh-keygen` | Many authors have a key, hardware keys work, and anyone can check without `mpdf` | OpenSSH 8.2 or newer is needed for signed papers |
+| A signature covers source files and results, not tool versions | Every author can sign on their own computer | It does not show which tools made the results. `lineage_root` does |
 | One description, `mpdf.toml` | Mistakes are found before anything runs, and the order cannot disagree with the paths | Less freedom than a general build language |
 | Manifest between store and Typst | Typst reads one plain JSON file and needs no database access | One more generated file to keep current |
 | Checks after compiling, as well as during it | Typst cannot query the store or hash objects | The document is evaluated once more, in parallel with the compile |

@@ -24,6 +24,7 @@
   lint: query(<prov-lint-active>).len(),
   cited: query(cite).map(it => str(it.key)).dedup(),
   citepages: query(cite).map(it => (key: str(it.key), page: it.location().page())),
+  signed: query(<prov-signed>).map(it => it.value),
   relaxed: query(<prov-relaxed>).len(),
   bibs: query(bibliography).len(),
   vbibs: query(<prov-bibliography>).len(),

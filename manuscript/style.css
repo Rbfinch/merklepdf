@@ -36,6 +36,10 @@ a { color: var(--accent); }
   text-align: center; font-weight: bold; color: #fff; background: #9E3A00; border-radius: 4px; }
 .prov-relaxed { margin: 0 0 1rem; padding: .35rem .6rem; text-align: center; font-weight: bold;
   color: #9E3A00; background: #fff; border: 2px solid #9E3A00; border-radius: 4px; }
+.prov-signed { text-align: center; font-size: .9rem; margin: .2rem 0; }
+.prov-signed:not([data-state="signed"]) { color: #9E3A00; font-weight: bold; }
+.prov-signed .key { display: block; font-size: .78rem; font-weight: normal; color: var(--muted); }
+.prov-signed .key code { overflow-wrap: anywhere; }
 .prov-dag, .prov-lineage { text-align: center; font-size: .78rem; color: var(--muted); margin: .2rem 0; }
 .prov-lineage code { overflow-wrap: anywhere; }
 
