@@ -249,6 +249,14 @@
   ()
 }
 
+// The words of a title, caption or description, for `mpdf review`.
+#let _wording-of(what, key, it) = {
+  let shown = _tokens(it).map(((kind, value)) => {
+    if kind in ("t", "s", "x") { value } else if kind == "r" { "@" + value } else if kind == "e" { "$" + value + "$" } else { "" }
+  })
+  [#metadata((what: what, key: key, text: shown.join(default: "").trim()))<prov-wording>]
+}
+
 #let _plain(it) = {
   let words = _tokens(it).filter(t => t.first() in ("t", "s", "x")).map(t => t.last())
   words.join(default: "").trim()
@@ -879,7 +887,7 @@
           "data-action-hash": a.action_hash,
           "data-dataset-root": a.dataset_root,
         ), img)
-      } else { img }#_marker("figure", key, key, a)#_find(alt, ("prov-ref", "prov-claim", "prov-literal")).join()#_lint-plain(alt)],
+      } else { img }#_marker("figure", key, key, a)#_find(alt, ("prov-ref", "prov-claim", "prov-literal")).join()#_lint-plain(alt)#_wording-of("caption", key, caption)#if alt != none { _wording-of("description", key, alt) }],
     caption: [#caption #_badge(a.hash, title: _artifact-tooltip(key, a))],
   )
 }
@@ -960,6 +968,7 @@
   set math.equation(numbering: _numbering("(1)"))
   set figure(numbering: _numbering("1"))
   set enum(numbering: _numbering("1."))
+  let plain-title = title
   let title = if title != none { lint-numbers(title) }
   let plain-abstract = abstract
   let plain-body = body
@@ -1017,6 +1026,7 @@
     )
     if _relaxed != "" [#metadata(_relaxed)<prov-relaxed>]
     [#metadata(strict)<prov-strict>]
+    if plain-title != none { _wording-of("title", "", plain-title) }
     align(center)[
       #text(size: 17pt, weight: "bold", title)
       #v(0.4em)

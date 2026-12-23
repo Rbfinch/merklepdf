@@ -81,6 +81,7 @@ Everything else is one program, `mpdf`. Its parts are in `rust/src/`:
 | `store.rs`, `../schema.sql` | The store, its tables and lineage views. |
 | `manifest.rs` | Writes the published keys, values and hashes to `build/provenance.json`. |
 | `gate/` | Compares the document's markers with the store, and runs every other check of the paper. |
+| `review.rs`, `gate/review.rs` | List what only the author can judge, each with what stands behind it, and make the record to sign. |
 | `reproduce.rs` | Runs every step twice more and compares the bytes with the stored results. |
 | `known.rs` | Runs the real pipeline on the datasets in `kat/` and compares it with the answers. |
 | `references.rs`, `bibliography.rs` | Save DOI metadata (needs the network), then make the bibliography from it (offline). |

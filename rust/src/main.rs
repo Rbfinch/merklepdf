@@ -60,7 +60,7 @@ fn main() -> ExitCode {
             let (db, cas) = (place("MPDF_DB", "provenance.db"), place("MPDF_CAS", ".cas"));
             manifest::main(rest, &db, &cas)
         }
-        "build" | "verify" | "accept" | "list" | "crate" => runner::main(command, rest),
+        "build" | "verify" | "accept" | "review" | "list" | "crate" => runner::main(command, rest),
         #[cfg(feature = "paper")]
         "watch" => merklepdf::watch::main(rest),
         #[cfg(not(feature = "paper"))]

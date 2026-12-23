@@ -4,6 +4,7 @@
 //!   the steps recorded in it.
 //! - [`manifest`], [`gate`]: the file the paper reads its values from, and the
 //!   checks that decide whether the paper is verified.
+//! - [`review`]: shows what only a person can judge, and what is new in it.
 //! - [`reproduce`]: runs every step again and compares the results.
 //! - [`init`]: starts a new paper.
 //! - [`config`], [`project`], [`runner`]: build and verify a project described
@@ -11,7 +12,6 @@
 //! - [`watch`], [`compile`], [`facts`], [`world`] (feature `paper`): show a
 //!   draft of the paper and check it after every save, with Typst linked as a
 //!   library.
-//! - [`sentences`] (feature `paper`) is an experiment that no command uses yet.
 
 pub mod action;
 pub mod bibliography;
@@ -30,6 +30,7 @@ pub mod project;
 pub mod put;
 pub mod references;
 pub mod reproduce;
+pub mod review;
 pub mod runner;
 pub mod store;
 
@@ -37,8 +38,6 @@ pub mod store;
 pub mod compile;
 #[cfg(feature = "paper")]
 pub mod facts;
-#[cfg(feature = "paper")]
-pub mod sentences;
 #[cfg(feature = "paper")]
 pub mod watch;
 #[cfg(feature = "paper")]

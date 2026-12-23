@@ -164,7 +164,9 @@ The paper needs `references = "manuscript/references.tsv"` in the `[paper]` tabl
 
 ## What to tell the author
 
-When you hand the paper back, list:
+Once no errors are left, or only `lock`, `mpdf review` lists every sentence with what stands behind it.
+Read it as the author will, and first correct each sentence that says more than its
+test, passage or value. When you hand the paper back, ask the author to run it, and list:
 
 - each `lock` change, with the old and the new value;
 - each `#literal()` you added and why;

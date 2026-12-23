@@ -1,5 +1,13 @@
 # Changes
 
+## Not released yet
+
+- `mpdf review` lists what only the author can judge: each claim beside its test, each
+  citation beside its passage, interpretations, statements, typed numbers, sentences
+  with nothing behind them, and the title, captions and descriptions. To see the title,
+  captions and descriptions of an existing paper, copy `manuscript/mpdf.typ` from a
+  folder made by `mpdf init`.
+
 ## 0.4.0
 
 - **Every sentence of the abstract, Methods and Results needs something checked behind

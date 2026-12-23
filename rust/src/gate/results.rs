@@ -198,7 +198,7 @@ fn shown(
     lines
 }
 
-fn sha256(path: &std::path::Path) -> Option<String> {
+pub(crate) fn sha256(path: &std::path::Path) -> Option<String> {
     let mut file = std::fs::File::open(path).ok().filter(|_| path.is_file())?;
     let mut hasher = sha2::Sha256::new();
     let mut buffer = vec![0; 1 << 17];
