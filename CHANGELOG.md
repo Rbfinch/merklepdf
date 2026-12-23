@@ -9,6 +9,8 @@
   to the crate's description, and `bin/audit` works it out on its own.
 - A crate now also holds the files of steps behind published results that the paper
   does not use.
+- Several `mpdf put` commands started at once in a new project no longer stop with
+  "no such table".
 
 Existing projects keep working. The first build writes the manifest again and
 compiles the papers again. A paper started with an older version shows and checks

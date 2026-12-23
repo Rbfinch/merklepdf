@@ -114,7 +114,7 @@ impl Store {
         let mut conn = Connection::open(db).map_err(|e| format!("could not open {name}: {e}"))?;
         conn.busy_timeout(WAIT).map_err(text)?;
         if version(&conn).is_empty() {
-            create(&conn).map_err(|e| format!("could not create {name}: {e}"))?;
+            create(&mut conn).map_err(|e| format!("could not create {name}: {e}"))?;
         }
         migrate(&mut conn).map_err(|e| format!("could not update {name}: {e}"))?;
         let found = version(&conn);
@@ -323,12 +323,20 @@ fn version(db: &Connection) -> String {
     .unwrap_or_default()
 }
 
-/// Several processes may create the store at once. Switching to WAL mode can
-/// report "busy" without waiting, so try again until the time is up.
-fn create(db: &Connection) -> rusqlite::Result<()> {
+/// Several processes may create the store at once. It is made in one transaction,
+/// so that the others see no store or a whole one. Switching to WAL mode has to
+/// come before that, and can report "busy" without waiting, so try again until the
+/// time is up.
+fn create(db: &mut Connection) -> rusqlite::Result<()> {
     let start = std::time::Instant::now();
+    let mut attempt = || {
+        db.execute_batch("PRAGMA journal_mode = WAL")?;
+        let new = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        new.execute_batch(SCHEMA)?;
+        new.commit()
+    };
     loop {
-        match db.execute_batch(SCHEMA) {
+        match attempt() {
             Err(e)
                 if e.sqlite_error_code() == Some(rusqlite::ErrorCode::DatabaseBusy)
                     && start.elapsed() < WAIT =>

@@ -14,6 +14,12 @@ daemons.
 [DESIGN.md](DESIGN.md) explains how it works, with a diagram.
 [ROADMAP.md](ROADMAP.md) lists the current limitations and what is planned.
 
+**The name** honours Ralph Merkle, who invented the Merkle tree. merklepdf does not
+arrange its records in one, but draws on a similar idea: each step's hash covers the
+hashes of its inputs, so a change in the data shows in everything made from it. Its
+default hash function, [BLAKE3](https://github.com/BLAKE3-team/BLAKE3), does use a
+Merkle tree inside: it hashes a file in pieces of 1024 bytes and combines them as a tree.
+
 ## Install
 
 Programs for Linux (Intel and ARM, any distribution) and for macOS on Apple
@@ -157,6 +163,48 @@ When `.toolchain/` exists, `mpdf` uses its `typst`, `gnuplot` and
 fonts in place of the system ones. Each typst step records the typst
 version and a `cksum` of the font file as parameters, so a toolchain change
 shows up as a new action in `provenance.db`.
+
+## merklepdf and Nix
+
+[Nix](https://nixos.org) and merklepdf complement each other. Nix describes and
+provides the environment: the same versions of every tool and library on each
+computer. merklepdf starts where that ends: it records how each result was made
+with those tools, and refuses a paper that does not match its results.
+
+| Question | Nix | merklepdf |
+|---|---|---|
+| Which tools and libraries are used? | Provides and pins them all | Records the versions that a step names |
+| Which data and commands made this figure? | Not in a development shell | Yes, for every published result |
+| Is the number in the text the computed one? | No | Yes |
+| Has anything changed since publication? | The environment: `flake.nix`, `flake.lock` | The results and how they were made: [`lineage_root`](#one-hash-for-the-whole-history-lineage_root) |
+
+They share an idea: both identify a result by a hash of what it was made from. You do
+not need both. merklepdf works without Nix, and `bin/toolchain` pins the three
+tools that decide the bytes of the sample's PDF and figures. Nix goes further, and is
+a good choice when an analysis depends on many tools or libraries.
+
+**To use both,** put the tools in a development shell in `flake.nix`, and name its two
+files as inputs of each step in `mpdf.toml`:
+
+```toml
+inputs = ["plots/fig1.gp", "flake.nix", "flake.lock"]
+```
+
+The environment is then part of the record: when either file changes, those steps run
+again and `lineage_root` changes. Without this, merklepdf notices a new version of a
+tool that a step names, but not a changed library, or another build of the same
+version.
+
+- Run `nix develop --ignore-environment -c "$(command -v mpdf)" verify`. Without that
+  option, a tool missing from the shell is taken from the computer, unnoticed. With
+  it, the shell does not find an installed `mpdf` by name, so this gives its full path.
+- Set `FONT_DIR` in the shell to the folder of the DejaVu fonts, such as
+  `"${pkgs.dejavu_fonts}/share/fonts/truetype"`.
+- Do not install `.toolchain/`: `mpdf` would use it in place of the tools from Nix.
+- Typst must be 0.15.1, as in nixpkgs 26.11.
+
+Neither makes a command deterministic. A step that uses the time, or random numbers
+without a fixed seed, can still give another result each time.
 
 ## How it works
 

@@ -797,6 +797,44 @@ fn many_writers() {
     assert_eq!(objects, 2 * (PROCESSES * 3 + 3) + 1);
 }
 
+/// Another program sees no store or a whole one, never one with a version and
+/// without the tables that come after it.
+#[test]
+fn a_new_store_appears_whole() {
+    let dir = Dir::new("whole");
+    let all: i64 = {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(SCHEMA).unwrap();
+        db.query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get(0))
+            .unwrap()
+    };
+    for round in 0..100 {
+        let place = dir.0.join(round.to_string());
+        std::fs::create_dir(&place).unwrap();
+        let file = place.join("provenance.db");
+        let done = std::sync::atomic::AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            let look = scope.spawn(|| {
+                let db = Connection::open(&file).unwrap();
+                // One statement, so that both answers are of the same moment.
+                let query = "SELECT (SELECT count(*) FROM sqlite_schema) FROM meta
+                             WHERE key = 'schema_version'";
+                loop {
+                    let last = done.load(std::sync::atomic::Ordering::Relaxed);
+                    if let Ok(found) = db.query_row(query, [], |r| r.get::<_, i64>(0)) {
+                        return found;
+                    }
+                    assert!(!last, "no store was made");
+                }
+            });
+            let made = Store::open_or_create(&file, &place.join(".cas"));
+            done.store(true, std::sync::atomic::Ordering::Relaxed);
+            made.map(drop).unwrap();
+            assert_eq!(look.join().unwrap(), all, "round {round}");
+        });
+    }
+}
+
 // Weak spots of the script that this program fixes, and how it starts programs.
 
 #[test]
