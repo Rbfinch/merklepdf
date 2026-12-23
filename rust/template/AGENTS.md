@@ -115,13 +115,16 @@ out = { path = "build/response.svg", key = "response", type = "image/svg+xml" }
 ```
 
 - **List every file that the step reads** in `inputs` or `stdin`, its own script
-  too. A change to a file that is not listed goes unnoticed.
+  too. The step runs in a folder that holds only these, so it fails if one is
+  missing, and the finding names it. Do not turn that off with `isolate = false`:
+  leave that to the author.
 - `{out}` becomes the path to write to. Without it, what the command prints is the
   output.
 - Name each program in `tools`, with a `[tool.NAME]` table that says how to ask for
   its version.
 - The same input must always give the same bytes: write no dates, set the seed of
-  random numbers, and sort what has no order of its own.
+  random numbers, and sort what has no order of its own. `mpdf reproduce` runs every
+  step twice more and names those that vary.
 
 ## Adding a reference
 

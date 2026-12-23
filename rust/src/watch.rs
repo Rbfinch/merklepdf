@@ -490,6 +490,8 @@ impl Draft {
         let mut settings = runner::settings(&self.document, self.surroundings.environment.clone())?;
         settings.pdf = format!("{stem}.pdf").into();
         settings.findings = Some(kept().findings);
+        let open = self.config.steps.iter().filter(|step| !step.isolate);
+        settings.not_isolated = open.map(|step| step.name.clone()).collect();
         settings.build_log = self.build_failed.then(|| kept().log);
         // Only `accept` may change the lock.
         if settings.lock == "update" {
@@ -517,6 +519,17 @@ impl Draft {
             let mut finding = compile(messages);
             finding.message = finding.message.replacen("evaluate", "make the HTML of", 1);
             more(finding);
+        }
+        // The build compiles the paper in a folder without these.
+        if layout.evaluation.code == 0 {
+            for file in runner::undeclared(&self.config, &self.read) {
+                let message = format!(
+                    "{} reads {file}, which mpdf.toml does not declare, so the build cannot make the paper",
+                    settings.document
+                );
+                let hint = format!("add {file:?} to inputs under [paper] in mpdf.toml");
+                more(Finding::new("step", "typst:pdf", message).hint(&hint));
+            }
         }
         Ok(report)
     }
@@ -602,6 +615,7 @@ fn world(
         document: document.into(),
         font_dir: surroundings.font_dir.clone(),
         claim_marks,
+        relaxed: runner::settings(document, Vec::new())?.relaxed_text(),
         preview: true,
     })
 }

@@ -50,15 +50,14 @@ The last column shows the roadmap phase that addresses each one.
 |---|---|---|
 | Anyone, including an agent, can run `mpdf accept` | Changed results can be accepted without the author knowing | 3 |
 | Nothing records who approved what | The author's responsibility is assumed, not shown | 3 |
-| Environment variables such as `MPDF_LINT=off` relax checks | The gate still reports success, and the paper does not show that a check was off | 1 |
 
 ### Pipeline integrity
 
 | Limitation | Consequence | Phase |
 |---|---|---|
-| Undeclared inputs are not detected | If a step reads a file it does not declare, a change to that file is ignored and the old result is reused | 1 |
-| Steps are trusted to be deterministic | A step that varies between runs is noticed only after a clean rebuild | 1 |
-| The same records in another order count as different data | Multi-threaded tools cause false changes | 1, 5 |
+| Steps run in a separate folder, not in a sandbox | A step that reads a file by its absolute path, or uses the network, is not noticed | Not planned yet |
+| `mpdf reproduce` runs on one computer | A result that depends on the computer or the date is not noticed | Not planned yet |
+| Only the rows of a CSV can be put in a standard order | The same records of another format in another order count as different data | 5 |
 | Nothing in the store is signed | Someone who controls the repository can rebuild the whole history | 3, 7 |
 
 ### Data
@@ -111,7 +110,7 @@ limited**, because they serve the objective directly. Phase 4 needs only phase
 ### Phase 0: Foundations
 
 Done in version 0.1.0: the licence, tests of every pull request on Linux and macOS,
-programs to download, and `mpdf init`. Done since 0.2.0: `AGENTS.md`, and the gate
+programs to download, and `mpdf init`. Done in version 0.3.0: `AGENTS.md`, and the gate
 reads the paper with the same fonts and options as the compile.
 
 **Goal:** make it safe to change merklepdf, and easy for agents to use it.
@@ -127,23 +126,19 @@ agent given only `AGENTS.md` can add a metric and reach a passing gate.
 **Goal:** the deterministic base that prose is anchored to must itself be
 sound.
 
-Done since 0.2.0: a step that made something else when it ran again is reused
-from then on, and an input that changes while its step runs stops the step.
+Done in version 0.3.0:
 
-| Item | Priority | Size |
-|---|---|---|
-| Detect undeclared inputs: run each step in a directory that holds only its declared inputs | P1 | M |
-| `mpdf reproduce`: run every step twice without the cache and compare the bytes | P1 | M |
-| Canonicaliser option in `mpdf.toml`: store records in a standard order and keep the original file's hash | P1 | M |
-| Strict profile: record every relaxed check in `verify.json` and the results lock, and mark the paper | P1 | S |
+- Each step, and the compile of the paper, runs in a folder that holds only its
+  declared inputs. A step that needs another file fails.
+- `mpdf reproduce` runs every step twice more and compares the bytes.
+- `sort_rows` in `mpdf.toml` puts the rows of a dataset in a standard order, and
+  the original file is kept.
+- A relaxed check shows in the paper, in `verify.json` and in the results lock.
+- A step that made something else when it ran again is reused from then on, and an
+  input that changes while its step runs stops the step.
 
-An isolated directory does not stop a step from using an absolute path or the
-network. Where the platform offers stronger isolation it can be used, and the
-documentation must say which protection is active.
-
-**Done when:** tests show that an undeclared input fails the build, a step
-with varying output is named, a reordered dataset gives the same results and
-dataset root, and a paper built with a relaxed check says so.
+A separate folder does not stop a step from using an absolute path or the network.
+Stronger isolation differs between Linux and macOS and is not planned yet.
 
 ### Phase 2: Anchored prose
 

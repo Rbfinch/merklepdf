@@ -1,7 +1,20 @@
 # Changes
 
-## Not released yet
+## 0.3.0
 
+- Each step runs in a new folder that holds only its declared inputs, and so does
+  the compile of the paper. **A step that reads a file it does not declare now
+  fails**, and the message says what to add to `mpdf.toml`. `isolate = false` turns
+  this off for one step, which `build/verify.json` then lists.
+- `mpdf reproduce` runs every step twice more and names those that do not give the
+  same bytes.
+- `sort_rows = true` on a dataset puts its rows in a standard order, so that the same
+  rows in another order are the same dataset. The original file is kept.
+- A paper made with a relaxed check, such as `MPDF_LINT=warn`, says so on every page,
+  in `build/verify.json` and in the results lock. **`mpdf verify` with such a setting
+  fails until `mpdf accept` is run once with the same setting.**
+- `mpdf references` says when the DOI registry is busy. Before, it called the DOI
+  mistyped or not registered.
 - `AGENTS.md` is a guide for AI agents that help to write a paper: the rules, the
   loop with `mpdf verify`, and what only the author may do. `mpdf init` writes it.
 - The checks read the paper with the same fonts and options as the compile. Before,
@@ -10,8 +23,11 @@
   it ran in every build.
 - A step whose input changes while it runs is stopped, and nothing is published.
 
-To use the guide in an older paper, copy `AGENTS.md` from a folder made by
-`mpdf init`.
+Existing projects keep working, and stored results are used again. Because of that, a
+file that a step forgot to declare shows only when the step runs again: **run
+`mpdf reproduce` once after upgrading.** To use the guide and the line about relaxed
+checks in an older paper, copy `AGENTS.md`, `manuscript/mpdf.typ` and
+`manuscript/style.css` from a folder made by `mpdf init`.
 
 ## 0.2.0
 

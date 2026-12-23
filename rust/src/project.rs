@@ -47,7 +47,9 @@ pub fn fonts() -> Option<PathBuf> {
 /// What Typst's program is told besides the root, so that the paper and what
 /// the checks read come from the same layout. These words are part of the
 /// paper's action hash.
-pub fn typst_options(font_dir: Option<&Path>, claim_marks: bool) -> Vec<String> {
+///
+/// `relaxed` says which checks are relaxed, and is empty when none is.
+pub fn typst_options(font_dir: Option<&Path>, claim_marks: bool, relaxed: &str) -> Vec<String> {
     let mut options = vec!["--ignore-system-fonts".to_string()];
     if let Some(dir) = font_dir {
         options.extend(["--font-path".into(), dir.to_string_lossy().into_owned()]);
@@ -55,6 +57,9 @@ pub fn typst_options(font_dir: Option<&Path>, claim_marks: bool) -> Vec<String> 
     let marks = if claim_marks { "on" } else { "off" };
     options.extend(["--creation-timestamp", "0", "--input"].map(String::from));
     options.push(format!("claim-marks={marks}"));
+    if !relaxed.is_empty() {
+        options.extend(["--input".into(), format!("relaxed={relaxed}")]);
+    }
     options
 }
 

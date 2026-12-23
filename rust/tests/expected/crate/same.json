@@ -5,11 +5,11 @@
       "100444 paper.pdf a copy",
       "100644 Makefile a copy",
       "100644 cas/1ad5285faa18160479bd286e65291a9e402002d313c46a32d67129a451e1a8aa a copy",
-      "100644 cas/455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb a copy",
+      "100644 cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722 a copy",
+      "100644 cas/484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c a copy",
       "100644 cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4 a copy",
       "100644 cas/67822a47ef06605f9106696cf276d4b460c9ed7e6e8a61f9a8c36b71528a353b a copy",
       "100644 cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027 a copy",
-      "100644 cas/7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
       "100644 cas/<action of build/fig2.svg> a copy",
@@ -119,7 +119,10 @@
               "@id": "cas/1ad5285faa18160479bd286e65291a9e402002d313c46a32d67129a451e1a8aa"
             },
             {
-              "@id": "cas/455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb"
+              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
+            },
+            {
+              "@id": "cas/484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c"
             },
             {
               "@id": "cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4"
@@ -129,9 +132,6 @@
             },
             {
               "@id": "cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027"
-            },
-            {
-              "@id": "cas/7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f"
             },
             {
               "@id": "cas/<action of build/fig1.svg>"
@@ -241,7 +241,7 @@
         {
           "@id": "paper.html",
           "@type": "File",
-          "contentSize": "72185",
+          "contentSize": "72366",
           "encodingFormat": "text/html",
           "identifier": "blake3:<build/paper.html>",
           "name": "Manuscript (HTML5)"
@@ -314,13 +314,22 @@
           "name": "queries/fig1_summary.sql"
         },
         {
-          "@id": "cas/455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb",
+          "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "2422",
+          "contentSize": "2603",
           "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb",
+          "identifier": "blake3:27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722",
           "name": "manuscript/style.css"
+        },
+        {
+          "@id": "cas/484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "28770",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "blake3:484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c",
+          "name": "manuscript/mpdf.typ"
         },
         {
           "@id": "cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4",
@@ -348,15 +357,6 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "blake3:7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027",
           "name": "manuscript/references.json"
-        },
-        {
-          "@id": "cas/7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "28161",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f",
-          "name": "manuscript/mpdf.typ"
         },
         {
           "@id": "cas/<action of build/fig1.svg>",
@@ -824,13 +824,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f"
+              "@id": "cas/484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c"
             },
             {
               "@id": "cas/67822a47ef06605f9106696cf276d4b460c9ed7e6e8a61f9a8c36b71528a353b"
             },
             {
-              "@id": "cas/455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb"
+              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
             }
           ],
           "result": [
@@ -892,13 +892,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f"
+              "@id": "cas/484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c"
             },
             {
               "@id": "cas/67822a47ef06605f9106696cf276d4b460c9ed7e6e8a61f9a8c36b71528a353b"
             },
             {
-              "@id": "cas/455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb"
+              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
             }
           ],
           "result": [
@@ -919,11 +919,11 @@
       "100444 paper.pdf a copy",
       "100644 Makefile a copy",
       "100644 cas/1ad5285faa18160479bd286e65291a9e402002d313c46a32d67129a451e1a8aa a copy",
-      "100644 cas/455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb a copy",
+      "100644 cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722 a copy",
+      "100644 cas/484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c a copy",
       "100644 cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4 a copy",
       "100644 cas/67822a47ef06605f9106696cf276d4b460c9ed7e6e8a61f9a8c36b71528a353b a copy",
       "100644 cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027 a copy",
-      "100644 cas/7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
       "100644 cas/<action of build/fig2.svg> a copy",
@@ -1025,7 +1025,10 @@
               "@id": "cas/1ad5285faa18160479bd286e65291a9e402002d313c46a32d67129a451e1a8aa"
             },
             {
-              "@id": "cas/455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb"
+              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
+            },
+            {
+              "@id": "cas/484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c"
             },
             {
               "@id": "cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4"
@@ -1035,9 +1038,6 @@
             },
             {
               "@id": "cas/7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027"
-            },
-            {
-              "@id": "cas/7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f"
             },
             {
               "@id": "cas/<action of build/fig1.svg>"
@@ -1147,7 +1147,7 @@
         {
           "@id": "paper.html",
           "@type": "File",
-          "contentSize": "72185",
+          "contentSize": "72366",
           "encodingFormat": "text/html",
           "identifier": "blake3:<build/paper.html>",
           "name": "Manuscript (HTML5)"
@@ -1210,13 +1210,22 @@
           "name": "queries/fig1_summary.sql"
         },
         {
-          "@id": "cas/455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb",
+          "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722",
           "@type": "File",
           "additionalType": "source",
-          "contentSize": "2422",
+          "contentSize": "2603",
           "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb",
+          "identifier": "blake3:27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722",
           "name": "manuscript/style.css"
+        },
+        {
+          "@id": "cas/484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "28770",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "blake3:484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c",
+          "name": "manuscript/mpdf.typ"
         },
         {
           "@id": "cas/6678f6b0c76b1b8a5d18baa983a3f2c451a94eeed22c98c77bfa3346fffb4ec4",
@@ -1244,15 +1253,6 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "blake3:7e6cd488ca59e974dd9cac93be3609f96d99dc9a43905f0d15c51d49ef2bc027",
           "name": "manuscript/references.json"
-        },
-        {
-          "@id": "cas/7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "28161",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "blake3:7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f",
-          "name": "manuscript/mpdf.typ"
         },
         {
           "@id": "cas/<action of build/fig1.svg>",
@@ -1720,13 +1720,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f"
+              "@id": "cas/484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c"
             },
             {
               "@id": "cas/67822a47ef06605f9106696cf276d4b460c9ed7e6e8a61f9a8c36b71528a353b"
             },
             {
-              "@id": "cas/455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb"
+              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
             }
           ],
           "result": [
@@ -1788,13 +1788,13 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/7e7af399b63bb8c8c7143d28a231fbbb1c3dca2990f564273998002b8689e31f"
+              "@id": "cas/484e6503a72f3dbd230e9eabda751d9ee83ab4a72dc91bc125407f260eac2d5c"
             },
             {
               "@id": "cas/67822a47ef06605f9106696cf276d4b460c9ed7e6e8a61f9a8c36b71528a353b"
             },
             {
-              "@id": "cas/455dfd639975469e4894ac2a3e76711f3b846fdbc16137f394810b54faa7dccb"
+              "@id": "cas/27e4a25cee26dcf41d99e61061c3cd229d5f88d2076e039c17dc12be01214722"
             }
           ],
           "result": [

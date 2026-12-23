@@ -77,10 +77,11 @@ Everything else is one program, `mpdf`. Its parts are in `rust/src/`:
 |---|---|
 | `config.rs`, `runner.rs` | Read `mpdf.toml`, and decide what runs and when. |
 | `contract.rs` | Checks a CSV against its contract before it is registered. |
-| `put.rs`, `action.rs` | Run a step, store its outputs by hash and record the execution. The only way into the store for datasets and steps. |
+| `put.rs`, `action.rs` | Run a step in a folder of its own, store its outputs by hash and record the execution. The only way into the store for datasets and steps. |
 | `store.rs`, `../schema.sql` | The store, its tables and lineage views. |
 | `manifest.rs` | Writes the published keys, values and hashes to `build/provenance.json`. |
 | `gate/` | Compares the document's markers with the store, and runs every other check of the paper. |
+| `reproduce.rs` | Runs every step twice more and compares the bytes with the stored results. |
 | `known.rs` | Runs the real pipeline on the datasets in `kat/` and compares it with the answers. |
 | `references.rs`, `bibliography.rs` | Save DOI metadata (needs the network), then make the bibliography from it (offline). |
 | `watch.rs`, `world.rs`, `compile.rs` | Keep the paper open in memory, with Typst as a library, and check it after every save. |
@@ -104,7 +105,7 @@ The store has two parts:
 | `params` | Parameters of an action, such as tool versions |
 | `refs` | The current content of each working path, like a git ref |
 | `metrics` | Scalar values, with unit, description and limits |
-| `meta` | The hash algorithm and the schema version |
+| `meta` | The hash algorithm, the schema version, and which file each sorted dataset was made from |
 
 Artifacts are never changed. Only `refs` moves when a result changes, which is
 how the gate recognises a stale citation. Recursive views walk the edges to
@@ -127,7 +128,7 @@ flowchart LR
   inputs["Hash declared inputs"] --> action["Action hash:<br/>step, arguments, output paths,<br/>input hashes, parameters"]
   action --> known{"Already succeeded,<br/>outputs still stored?"}
   known -->|yes| link["Update refs and<br/>link into build/"]
-  known -->|no| run["Run the command"]
+  known -->|no| run["Run the command in a new folder<br/>that holds only its inputs"]
   run --> ok{"Exit 0 and<br/>outputs written?"}
   ok -->|yes| record["Store outputs,<br/>record execution and edges"]
   record --> link
@@ -137,6 +138,13 @@ flowchart LR
 The action hash depends on content, not on timestamps. Changing an input and
 changing it back therefore reuses the earlier result. Tool versions are
 parameters, so upgrading a tool reruns the steps that declare it.
+
+The folder is under `.cas/tmp`. Results are links to the read-only objects, and
+sources are copies, so a step reads exactly the bytes that were hashed and cannot
+change them. It is not part of the action hash, because it does not change what a
+correct step makes. The paper is compiled the same way. A file that `#source` or
+`#computed-by` names is there as a placeholder that cannot be read as text, since
+the compile needs only its name. `mpdf put` used by itself runs where it is called.
 
 ## From manuscript to gate
 
@@ -186,8 +194,9 @@ authority.
 
 | Decision | Reason | Cost |
 |---|---|---|
+| A plain folder for each step, not a sandbox | Works the same on Linux and macOS, and finds forgotten inputs | Absolute paths and the network stay open |
 | One compiled program, and SQLite | Fast, and it behaves the same everywhere | It must be compiled, and is harder to read than a script. `bin/audit` stays a script that anyone can read |
-| Content hashes for identity | Detects any change, and allows results to be reused | The same records in another order count as different data |
+| Content hashes for identity | Detects any change, and allows results to be reused | The same records in another order count as different data, unless the dataset has `sort_rows` |
 | One description, `mpdf.toml` | Mistakes are found before anything runs, and the order cannot disagree with the paths | Less freedom than a general build language |
 | Manifest between store and Typst | Typst reads one plain JSON file and needs no database access | One more generated file to keep current |
 | Checks after compiling, as well as during it | Typst cannot query the store or hash objects | The document is evaluated once more, in parallel with the compile |
@@ -211,10 +220,10 @@ ran. Identical bytes on another machine need the pinned toolchain.
 These are the main ones. [ROADMAP.md](ROADMAP.md) has the full list, and the
 plan for addressing them.
 
-- **Undeclared inputs are not detected.** Steps are not sandboxed. A step that
-  reads a file it does not declare will not rerun when that file changes.
-- **Steps are trusted to be deterministic.** A step whose output order varies,
-  as with some multi-threaded tools, should sort its output before storing it.
+- **A step's folder is not a sandbox.** A forgotten input fails the step, but an
+  absolute path or the network still works, and is not recorded.
+- **A step that varies is found only by `mpdf reproduce`,** and only if it varies
+  on one computer within a few seconds.
 - **Traceable does not mean correct.** A flawed analysis can be perfectly
   traceable. Known-answer tests and limits reduce this risk but do not remove
   it.

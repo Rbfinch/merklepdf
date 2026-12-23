@@ -24,11 +24,11 @@ use crate::json;
 use crate::known;
 use crate::manifest::{self, save};
 use crate::project::{CAS, DB, FINDINGS, Surroundings, report, typst_options};
-use crate::put::{self, Context, Failure, Outcome, Request};
+use crate::put::{self, Context, Failure, Isolation, Outcome, Request};
 use crate::references::snapshot_of;
 use crate::store::Store;
 
-const LOG: &str = "build/build.log";
+pub(crate) const LOG: &str = "build/build.log";
 const STAMPS: &str = "build/.runner";
 const FACTS: &str = "build/facts.json";
 pub(crate) const KAT: &str = "build/kat.json";
@@ -44,6 +44,8 @@ usage: mpdf init FOLDER                   start a new paper in FOLDER
                                           save (see mpdf watch -h)
        mpdf accept [OPTION]...            verify, then record what the paper now shows as its lock
        mpdf list steps|published|metrics  show what mpdf.toml describes
+       mpdf reproduce [STEP]...           build, then run every step twice more and compare
+                                          the bytes
        mpdf references [--refresh]        ask the DOI registry about new references, or
                                           with --refresh about all (needs network access)
        mpdf crate [OPTION]... [FOLDER]    build, then package the paper with its lineage
@@ -114,6 +116,15 @@ pub fn main(command: &str, args: &[String]) -> u8 {
         eprint!("mpdf: {message}\n{USAGE}");
         2
     })
+}
+
+/// Build everything, as `mpdf build` does. Returns the exit code.
+pub(crate) fn build_all(jobs: Option<usize>) -> Result<u8, String> {
+    let options = Options {
+        jobs,
+        ..Options::default()
+    };
+    start(Goal::Build, &options, None)
 }
 
 fn show(problems: &[Problem]) {
@@ -295,7 +306,7 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
     if let Some(message) = wrong {
         return Err(message);
     }
-    let (built, document, surroundings) = match ready {
+    let (built, document, not_isolated, surroundings) = match ready {
         Ok((config, surroundings)) => {
             let jobs = options.jobs.unwrap_or_else(processors);
             let build = Build::new(&config, &surroundings, options.claim_marks, jobs, log);
@@ -313,7 +324,9 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
                     false
                 }
             };
-            (built, config.paper.source, Some(surroundings))
+            let open = config.steps.iter().filter(|step| !step.isolate);
+            let open = open.map(|step| step.name.clone()).collect();
+            (built, config.paper.source, open, Some(surroundings))
         }
         Err(problems) => {
             let text = report(&problems);
@@ -323,7 +336,7 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
                 "mpdf: {} problem(s) in {FILE}; nothing was run",
                 problems.len()
             );
-            (false, "manuscript/paper.typ".into(), None)
+            (false, "manuscript/paper.typ".into(), Vec::new(), None)
         }
     };
     if let Some(kept) = kept
@@ -335,14 +348,19 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
         return Ok(u8::from(!built));
     }
     let environment = surroundings.map(|s| s.environment).unwrap_or_default();
-    match gate(built, &document, environment, options.claim_marks, goal) {
+    let made = Made {
+        document,
+        claim_marks: options.claim_marks,
+        not_isolated,
+    };
+    match gate(built, made, environment, goal) {
         Ok(passed) => Ok(u8::from(!(built && passed))),
         Err(message) => failed(message),
     }
 }
 
 /// Only one run at a time may change `build/`.
-fn lock() -> std::io::Result<File> {
+pub(crate) fn lock() -> std::io::Result<File> {
     fs::create_dir_all("build")?;
     let file = File::create("build/.lock")?;
     match file.try_lock() {
@@ -366,23 +384,31 @@ pub(crate) fn settings(
     (settings.db, settings.cas) = (DB.into(), CAS.into());
     settings.manifest = MANIFEST.into();
     settings.environment = environment;
+    settings.project = true;
     if std::env::var_os("MPDF_LOCK").is_none_or(|v| v.is_empty()) {
         settings.lock = "require".into();
     }
     Ok(settings)
 }
 
+/// What the gate needs to know about how a paper was made.
+struct Made {
+    document: String,
+    claim_marks: bool,
+    not_isolated: Vec<String>,
+}
+
 /// The full gate. It writes `build/verify.json`, also when the build failed.
 fn gate(
     built: bool,
-    document: &str,
+    made: Made,
     environment: Vec<(&'static str, PathBuf)>,
-    claim_marks: bool,
     goal: Goal,
 ) -> Result<bool, String> {
-    let mut settings = settings(document, environment)?;
+    let mut settings = settings(&made.document, environment)?;
     settings.findings = Some(FINDINGS.into());
-    settings.claim_marks = claim_marks;
+    settings.claim_marks = made.claim_marks;
+    settings.not_isolated = made.not_isolated;
     if goal == Goal::Accept {
         settings.lock = "update".into();
     }
@@ -405,7 +431,7 @@ fn gate(
     Ok(verdict.ok)
 }
 
-enum Stop {
+pub(crate) enum Stop {
     /// The command was wrong.
     Usage(String),
     /// The build could not go on.
@@ -450,10 +476,12 @@ enum State {
     Skipped,
 }
 
-struct Build<'a> {
+pub(crate) struct Build<'a> {
     config: &'a Config,
     surroundings: &'a Surroundings,
     claim_marks: bool,
+    /// The checks that are relaxed, as the paper shows them.
+    relaxed: String,
     workers: usize,
     log: Mutex<File>,
     stamps: Mutex<BTreeMap<String, String>>,
@@ -462,7 +490,7 @@ struct Build<'a> {
 type Done = Result<Outcome, Failure>;
 
 impl<'a> Build<'a> {
-    fn new(
+    pub(crate) fn new(
         config: &'a Config,
         surroundings: &'a Surroundings,
         claim_marks: bool,
@@ -480,6 +508,9 @@ impl<'a> Build<'a> {
             config,
             surroundings,
             claim_marks,
+            // The gate says what is wrong with a setting that is not one.
+            relaxed: settings(&config.paper.source, Vec::new())
+                .map_or(String::new(), |settings| settings.relaxed_text()),
             workers,
             log: Mutex::new(log),
             stamps: Mutex::new(stamps),
@@ -636,10 +667,10 @@ impl<'a> Build<'a> {
     fn perform(&self, work: &Work, store: &mut Store, out: &mut Vec<u8>) -> Done {
         match work {
             Work::Dataset(i) => self.dataset(*i, store, out),
-            Work::Step(step) => self.step(step, store, out),
-            Work::Bibliography(list) => self.bibliography(list, store, out),
+            Work::Step(step) => self.put(&self.step(step), store, out),
+            Work::Bibliography(list) => self.put(&self.bibliography(list)?, store, out),
             Work::Manifest => self.manifest(store, out),
-            Work::Paper(format) => self.paper(format, store, out),
+            Work::Paper(format) => self.put(&self.paper(format), store, out),
             Work::KnownAnswers => self.known_answers(store, out),
             Work::Facts => {
                 let source = &self.config.paper.source;
@@ -675,7 +706,11 @@ impl<'a> Build<'a> {
     }
 
     fn typst_options(&self) -> Vec<String> {
-        typst_options(self.surroundings.font_dir.as_deref(), self.claim_marks)
+        typst_options(
+            self.surroundings.font_dir.as_deref(),
+            self.claim_marks,
+            &self.relaxed,
+        )
     }
 
     fn dataset(&self, i: usize, store: &mut Store, out: &mut Vec<u8>) -> Done {
@@ -695,13 +730,17 @@ impl<'a> Build<'a> {
                 checked = Outcome::Ran;
             }
         }
-        let request = Request {
-            outputs: vec![copy(&dataset.out)],
-            register: true,
-            args: vec![dataset.file.clone()],
-            ..Request::default()
+        let registered = if dataset.sort_rows {
+            put::register_sorted(store, &dataset.out, &dataset.file, out)?
+        } else {
+            let request = Request {
+                outputs: vec![copy(&dataset.out)],
+                register: true,
+                args: vec![dataset.file.clone()],
+                ..Request::default()
+            };
+            self.put(&request, store, out)?
         };
-        let registered = self.put(&request, store, out)?;
         Ok(if registered == Outcome::Ran {
             registered
         } else {
@@ -709,14 +748,30 @@ impl<'a> Build<'a> {
         })
     }
 
-    fn step(&self, step: &Step, store: &mut Store, out: &mut Vec<u8>) -> Done {
+    /// Every step, the bibliography and the paper, as the build runs them.
+    pub(crate) fn requests(&self) -> Result<Vec<Request>, Failure> {
+        let steps = self.config.steps.iter().map(|step| self.step(step));
+        let mut all: Vec<Request> = steps.collect();
+        if let Some(list) = &self.config.paper.references {
+            all.push(self.bibliography(list)?);
+        }
+        all.extend(["pdf", "html"].map(|format| self.paper(format)));
+        Ok(all)
+    }
+
+    /// The variables for the steps.
+    pub(crate) fn step_environment(&self) -> Vec<(&str, &Path)> {
+        self.environment()
+    }
+
+    fn step(&self, step: &Step) -> Request {
         let version = |tool: &String| {
             let all = self.config.tools.iter().zip(&self.surroundings.tools);
             all.filter(|(t, _)| t.name == *tool)
                 .map(|(_, version)| version.clone())
                 .next()
         };
-        let request = Request {
+        Request {
             outputs: step.outputs.iter().map(copy).collect(),
             step: step.name.clone(),
             inputs: step.inputs.clone(),
@@ -729,18 +784,24 @@ impl<'a> Build<'a> {
                 .collect(),
             register: false,
             args: step.run.clone(),
-        };
-        self.put(&request, store, out)
+            isolation: step.isolate.then(|| Isolation {
+                owner: match step.name.contains([':', '.', ' ']) {
+                    true => format!("[step.\"{}\"]", step.name),
+                    false => format!("[step.{}]", step.name),
+                },
+                ..Isolation::default()
+            }),
+        }
     }
 
-    fn bibliography(&self, list: &str, store: &mut Store, out: &mut Vec<u8>) -> Done {
+    fn bibliography(&self, list: &str) -> Result<Request, Failure> {
         let snapshot = snapshot_of(list);
         if !Path::new(&snapshot).is_file() {
             return Err(Failure::Error(format!(
                 "{snapshot} is missing; run 'mpdf references' (needs access to doi.org)"
             )));
         }
-        let request = Request {
+        Ok(Request {
             outputs: vec![Output {
                 path: BIBLIOGRAPHY.into(),
                 key: Some("references".into()),
@@ -752,9 +813,9 @@ impl<'a> Build<'a> {
             args: ["mpdf", "bibliography", list, &snapshot]
                 .map(String::from)
                 .into(),
+            isolation: Some(Isolation::default()),
             ..Request::default()
-        };
-        self.put(&request, store, out)
+        })
     }
 
     /// The working paths in the manifest.
@@ -790,7 +851,7 @@ impl<'a> Build<'a> {
         }
     }
 
-    fn paper(&self, format: &str, store: &mut Store, out: &mut Vec<u8>) -> Done {
+    fn paper(&self, format: &str) -> Request {
         let paper = &self.config.paper;
         let options = self.typst_options();
         let mut args = vec!["typst", "compile", "--root", "."];
@@ -806,7 +867,8 @@ impl<'a> Build<'a> {
         let inputs = inputs
             .chain(paper.inputs.iter().map(String::as_str))
             .chain(self.published());
-        let request = Request {
+        let font_dir = self.surroundings.font_dir.iter();
+        Request {
             outputs: vec![Output {
                 path: paper.output(format),
                 key: None,
@@ -816,9 +878,16 @@ impl<'a> Build<'a> {
             inputs: inputs.map(String::from).collect(),
             params: self.surroundings.paper.clone(),
             args: args.into_iter().map(String::from).collect(),
+            isolation: Some(Isolation {
+                owner: "[paper]".into(),
+                placeholders: named_in_paper(self.config),
+                objects: true,
+                outside: font_dir
+                    .map(|dir| dir.to_string_lossy().into_owned())
+                    .collect(),
+            }),
             ..Request::default()
-        };
-        self.put(&request, store, out)
+        }
     }
 
     fn known_answers(&self, store: &mut Store, out: &mut Vec<u8>) -> Done {
@@ -1056,7 +1125,7 @@ fn known_settings(
     })
 }
 
-fn processors() -> usize {
+pub(crate) fn processors() -> usize {
     std::thread::available_parallelism().map_or(2, |n| n.get())
 }
 
@@ -1079,6 +1148,46 @@ pub(crate) fn sources(config: &Config) -> BTreeSet<String> {
     }
     reads.insert(FILE.into());
     reads
+}
+
+/// The scripts, data and other files that the paper names, for `#source` and
+/// `#computed-by`. The compile only needs them to exist: the gate checks what
+/// they are.
+fn named_in_paper(config: &Config) -> Vec<String> {
+    let paper = &config.paper;
+    let mut own: Vec<&String> = paper.inputs.iter().collect();
+    own.push(&paper.source);
+    let texts = own.iter().filter_map(|file| fs::read(file).ok());
+    let texts: Vec<String> = texts
+        .map(|text| String::from_utf8_lossy(&text).into_owned())
+        .collect();
+    let mut named = sources(config);
+    named.retain(|file| texts.iter().any(|text| text.contains(file.as_str())));
+    let in_quotes = texts.iter().flat_map(|text| text.split(['"', '\n']));
+    let files = in_quotes.filter(|word| {
+        let plain = Path::new(word)
+            .components()
+            .all(|part| matches!(part, std::path::Component::Normal(_)));
+        plain && Path::new(word).is_file()
+    });
+    named.extend(files.map(String::from));
+    named.retain(|file| !own.contains(&file));
+    named.into_iter().collect()
+}
+
+/// Which of the files that a draft read the build would not let it read.
+#[cfg(feature = "paper")]
+pub(crate) fn undeclared(config: &Config, read: &BTreeSet<String>) -> Vec<String> {
+    let mut known: BTreeSet<String> = named_in_paper(config).into_iter().collect();
+    known.extend(config.paper.inputs.iter().cloned());
+    known.extend([config.paper.source.clone(), MANIFEST.into()]);
+    known.extend(config.published().into_iter().map(|o| o.path.clone()));
+    if config.paper.references.is_some() {
+        known.insert(BIBLIOGRAPHY.into());
+    }
+    let read = read.iter().filter(|file| !known.contains(*file));
+    let read = read.filter(|file| !file.starts_with(CAS) && Path::new(file).is_file());
+    read.cloned().collect()
 }
 
 /// The folders whose every file may matter to a known-answer test.

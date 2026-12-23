@@ -3,7 +3,9 @@
 use std::process::ExitCode;
 
 use merklepdf::put::place;
-use merklepdf::{bibliography, contract, gate, init, known, manifest, put, references, runner};
+use merklepdf::{
+    bibliography, contract, gate, init, known, manifest, put, references, reproduce, runner,
+};
 
 const MORE: &str = "
 One part at a time:
@@ -52,6 +54,7 @@ fn main() -> ExitCode {
         "check-data" => contract::main(rest),
         "kat" => known::main(rest),
         "references" => references::main(rest),
+        "reproduce" => reproduce::main(rest),
         "bibliography" => bibliography::main(rest),
         "manifest" => {
             let (db, cas) = (place("MPDF_DB", "provenance.db"), place("MPDF_CAS", ".cas"));

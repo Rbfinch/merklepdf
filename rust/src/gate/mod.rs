@@ -70,6 +70,10 @@ pub struct Settings {
     /// the paper itself.
     pub font_dir: Option<PathBuf>,
     pub claim_marks: bool,
+    /// The paper is verified as a project, so it needs a results lock.
+    pub project: bool,
+    /// Steps that do not run in a folder of their own.
+    pub not_isolated: Vec<String>,
     pub pdf: PathBuf,
     pub lock_file: PathBuf,
     pub snapshot: PathBuf,
@@ -134,6 +138,8 @@ impl Settings {
             root: place("TYPST_ROOT", ".").to_string_lossy().into_owned(),
             font_dir: project::fonts(),
             claim_marks: false,
+            project: false,
+            not_isolated: Vec::new(),
             pdf: place("MPDF_PDF", &format!("build/{stem}.pdf")),
             lock_file: place("MPDF_LOCK_FILE", &format!("{lock}.lock")),
             snapshot: place("MPDF_REFS_SNAP", "manuscript/references.json"),
@@ -145,13 +151,57 @@ impl Settings {
         })
     }
 
+    /// The checks that are weaker than usual: setting, value, and what it is
+    /// called in the paper.
+    pub fn relaxed(&self) -> Vec<(&'static str, &str, &'static str)> {
+        let all = [
+            ("MPDF_LINT", &self.lint, "error", "prose lint"),
+            ("MPDF_HYGIENE", &self.hygiene, "error", "output checks"),
+            ("MPDF_KAT", &self.kat, "warn", "known-answer tests"),
+            (
+                "MPDF_RETRACTED",
+                &self.retracted,
+                "error",
+                "retracted references",
+            ),
+            (
+                "MPDF_LOCK",
+                &self.lock,
+                if self.project { "require" } else { "error" },
+                "results lock",
+            ),
+        ];
+        // From strict to loose. `update` is what `mpdf accept` does.
+        let rank = |value: &str| match value {
+            "update" | "require" => 0,
+            "error" => 1,
+            "warn" => 2,
+            _ => 3,
+        };
+        all.into_iter()
+            .filter(|(_, value, usual, _)| rank(value) > rank(usual))
+            .map(|(setting, value, _, name)| (setting, value.as_str(), name))
+            .collect()
+    }
+
+    /// The same as the paper shows it.
+    pub fn relaxed_text(&self) -> String {
+        let relaxed = self.relaxed().into_iter();
+        let shown = relaxed.map(|(_, value, name)| format!("{name} ({value})"));
+        shown.collect::<Vec<_>>().join(", ")
+    }
+
     pub fn evaluate(&self) -> Evaluation {
         let environment: Vec<(&str, &Path)> = self
             .environment
             .iter()
             .map(|(k, v)| (*k, v.as_path()))
             .collect();
-        let options = project::typst_options(self.font_dir.as_deref(), self.claim_marks);
+        let options = project::typst_options(
+            self.font_dir.as_deref(),
+            self.claim_marks,
+            &self.relaxed_text(),
+        );
         Evaluation::run(&self.root, &self.document, &options, &environment)
     }
 }
@@ -251,9 +301,20 @@ pub fn run(settings: &Settings, facts: Facts, out: &mut dyn Write) -> Verdict {
         report.say(&line);
     }
     let ok = report.fails == 0;
+    let mut json = report.json(&settings.document);
+    let relaxed = settings.relaxed();
+    if !relaxed.is_empty() {
+        let relaxed = relaxed.iter();
+        json["relaxed"] = relaxed
+            .map(|(setting, value, _)| json!({"setting": setting, "value": value}))
+            .collect();
+    }
+    if !settings.not_isolated.is_empty() {
+        json["not_isolated"] = settings.not_isolated.clone().into();
+    }
     Verdict {
         ok,
-        report: report.json(&settings.document),
+        report: json,
         summary: summary.filter(|_| ok),
     }
 }
@@ -424,6 +485,7 @@ impl Gate<'_, '_> {
                 self.report.add(Severity::Note, finding);
             }
         }
+        self.shows_relaxed_checks();
         let uncovered = results::known_answers(self, &metrics)?;
         let lock = results::lock(self, &metrics, &references.lock, &files);
 
@@ -473,6 +535,14 @@ impl Gate<'_, '_> {
             "hash_algo": self.store.algorithm,
             "lock": {"file": settings.lock_file.to_string_lossy(), "status": lock},
         });
+        let sorted = self.store.all_sorted().unwrap_or_default();
+        if !sorted.is_empty() {
+            let sorted = sorted.into_iter();
+            self.report.summary["sorted_datasets"] = sorted
+                .map(|(key, from, to)| (key, json!({"original": from, "sorted": to})))
+                .collect::<serde_json::Map<_, _>>()
+                .into();
+        }
 
         let mut line = format!(
             "verify: OK: {} citation(s), {} figure(s), {} claim(s), {} Methods statement(s), \
@@ -530,7 +600,20 @@ impl Gate<'_, '_> {
             "updated" => ", results lock updated".into(),
             _ => String::new(),
         };
+        if !settings.relaxed().is_empty() {
+            line += &format!(", RELAXED: {}", settings.relaxed_text());
+        }
         Ok(line)
+    }
+
+    /// A paper made with relaxed checks says so, unless its helpers are older.
+    fn shows_relaxed_checks(&mut self) {
+        let relaxed = self.settings.relaxed_text();
+        if !relaxed.is_empty() && number(self.facts, "relaxed") == 0 {
+            let message = format!("the paper does not show that checks are relaxed: {relaxed}");
+            self.report
+                .add(Severity::Warning, Finding::new("relaxed", "", message));
+        }
     }
 }
 
