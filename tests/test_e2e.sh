@@ -314,7 +314,7 @@ variant() { { cat manuscript/paper.typ; printf '\n%s\n' "$2"; } > "manuscript/v_
 variant prose 'The mean was 14.79 a.u. over 14 days.'
 variant mathdec '$ y = 12.19 + x^2 $'
 variant mathint '$ y = 2 x^2 + 1 $'
-variant literal 'Whiskers extend #literal[1.5] IQR.'
+variant literal 'Whiskers extend #literal(reason: "by convention")[1.5] IQR.'
 variant newpage '#pagebreak() More words. #set page(flipped: true)
 Words on a page of their own.'
 variant false '#claim("slope_alpha > slope_gamma")[alpha drifts fastest].'
@@ -518,7 +518,7 @@ expect_fail "accept refuses a paper that fails verify" "not updated: fix the pro
   env MPDF_LOCK=update $GATE manuscript/v_false.typ
 if [ ! -f manuscript/v_false.lock ]; then ok "and writes no lock"; else bad "and writes no lock"; fi
 # Typst writes long text with formatting or an apostrophe over several lines.
-variant longlit "At most #literal[the maker's stated limit of 5 units, _not_ measured here]."
+variant longlit "At most #literal(reason: \"quoted\")[the maker's stated limit of 5 units, _not_ measured here]."
 if run env MPDF_LOCK=update $GATE manuscript/v_longlit.typ &&
    run env MPDF_LOCK=require $GATE manuscript/v_longlit.typ
 then ok "a long formatted #literal[] matches its lock"; else bad "a long formatted #literal[] matches its lock"; fi
@@ -527,7 +527,7 @@ then ok "a long formatted #literal[] matches its lock"; else bad "a long formatt
 variant numword 'Readings came from twelve sites.'
 variant compare 'Beta drifts faster than alpha.'
 variant claimed '#claim("slope_alpha > slope_beta")[Alpha drifts faster than beta].'
-variant litword 'The #literal[twelve] apostles. One sensor is enough.'
+variant litword 'The #literal(reason: "a name")[twelve] apostles. One sensor is enough.'
 variant words 'We used #metric("n_sensors", words: true) sensors. #metric("n_sensors", words: "cap") sensors drift.'
 variant wordsbad 'Mean #metric("mean", words: true).'
 expect_fail "a number word fails the lint" "number word on page .*: twelve" $GATE manuscript/v_numword.typ

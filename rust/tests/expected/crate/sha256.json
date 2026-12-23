@@ -6,6 +6,7 @@
       "100644 Makefile a copy",
       "100644 cas/67809dbc0800f201afa41e66e0d1ec8307dbef4bbcc6c207b2fb2ba827c834c8 a copy",
       "100644 cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863 a copy",
+      "100644 cas/9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1 a copy",
       "100644 cas/<action of build/fig1.svg> a copy",
       "100644 cas/<action of build/fig1.tsv> a copy",
       "100644 cas/<action of build/fig2.svg> a copy",
@@ -21,15 +22,14 @@
       "100644 cas/<build/references.yml> a copy",
       "100644 cas/<build/sensor_stats.tsv> a copy",
       "100644 cas/<build/summary_stats.tsv> a copy",
-      "100644 cas/a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56 a copy",
       "100644 cas/a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016 a copy",
       "100644 cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5 a copy",
       "100644 cas/b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f a copy",
       "100644 cas/cb5652e808d2ec8a461f5c419871f1c2e0db2e536383be4b99398b1e8106c459 a copy",
       "100644 cas/cb7b17df3768cb5367e2c1006f921b7a8c4d881db7d8719e148264caa2c8cecf a copy",
       "100644 cas/e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c a copy",
-      "100644 cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81 a copy",
       "100644 cas/f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d a copy",
+      "100644 cas/faf486ca7422a16d07abb945f37989da3b8c24b5765e01276a59bd938c8dc486 a copy",
       "100644 data/sample_readings.csv a copy",
       "100644 data/sample_readings.schema a copy",
       "100644 kat/line/data.csv a copy",
@@ -122,6 +122,9 @@
               "@id": "cas/7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863"
             },
             {
+              "@id": "cas/9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1"
+            },
+            {
               "@id": "cas/<action of build/fig1.svg>"
             },
             {
@@ -167,9 +170,6 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56"
-            },
-            {
               "@id": "cas/a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016"
             },
             {
@@ -188,10 +188,10 @@
               "@id": "cas/e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c"
             },
             {
-              "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81"
+              "@id": "cas/f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d"
             },
             {
-              "@id": "cas/f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d"
+              "@id": "cas/faf486ca7422a16d07abb945f37989da3b8c24b5765e01276a59bd938c8dc486"
             }
           ],
           "identifier": [
@@ -233,7 +233,7 @@
         {
           "@id": "paper.pdf",
           "@type": "File",
-          "contentSize": "110679",
+          "contentSize": "110803",
           "encodingFormat": "application/pdf",
           "identifier": "sha256:<build/paper.pdf>",
           "name": "Manuscript (PDF)"
@@ -241,7 +241,7 @@
         {
           "@id": "paper.html",
           "@type": "File",
-          "contentSize": "72366",
+          "contentSize": "72997",
           "encodingFormat": "text/html",
           "identifier": "sha256:<build/paper.html>",
           "name": "Manuscript (HTML5)"
@@ -321,6 +321,15 @@
           "encodingFormat": "text/csv",
           "identifier": "sha256:7d03678e53cd70825bd0e5dcfe1a0e073cff6ca035124e8e57cc88094bbf8863",
           "name": "build/data.csv"
+        },
+        {
+          "@id": "cas/9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "39639",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1",
+          "name": "manuscript/mpdf.typ"
         },
         {
           "@id": "cas/<action of build/fig1.svg>",
@@ -458,15 +467,6 @@
           "name": "build/summary_stats.tsv"
         },
         {
-          "@id": "cas/a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "28770",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56",
-          "name": "manuscript/mpdf.typ"
-        },
-        {
           "@id": "cas/a9b509ad015b3e79c4aa834d9a391f0da28253ae85b6c3092f50b7402466f016",
           "@type": "File",
           "additionalType": "source",
@@ -521,15 +521,6 @@
           "name": "queries/summary_stats.sql"
         },
         {
-          "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81",
-          "@type": "File",
-          "additionalType": "source",
-          "contentSize": "5250",
-          "encodingFormat": "application/octet-stream",
-          "identifier": "sha256:e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81",
-          "name": "manuscript/paper.typ"
-        },
-        {
           "@id": "cas/f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d",
           "@type": "File",
           "additionalType": "source",
@@ -537,6 +528,15 @@
           "encodingFormat": "application/octet-stream",
           "identifier": "sha256:f8b28f714614039ca38eec1a46e53f501774e1ba43b6f10672ef9c74f78c793d",
           "name": "plots/fig1.gp"
+        },
+        {
+          "@id": "cas/faf486ca7422a16d07abb945f37989da3b8c24b5765e01276a59bd938c8dc486",
+          "@type": "File",
+          "additionalType": "source",
+          "contentSize": "5390",
+          "encodingFormat": "application/octet-stream",
+          "identifier": "sha256:faf486ca7422a16d07abb945f37989da3b8c24b5765e01276a59bd938c8dc486",
+          "name": "manuscript/paper.typ"
         },
         {
           "@id": "#tool-gnuplot",
@@ -824,10 +824,10 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56"
+              "@id": "cas/9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1"
             },
             {
-              "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81"
+              "@id": "cas/faf486ca7422a16d07abb945f37989da3b8c24b5765e01276a59bd938c8dc486"
             },
             {
               "@id": "cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5"
@@ -892,10 +892,10 @@
               "@id": "cas/<build/summary_stats.tsv>"
             },
             {
-              "@id": "cas/a60f3396e673b8722228f1f654c3070c78ef56f4f9777f7d1825d7bce34edb56"
+              "@id": "cas/9e9c0921b44e0cbf873c9fe55f4d21aa393d2fc5def5b5aad82d960c1a9141d1"
             },
             {
-              "@id": "cas/e73ab85353ed8778cff970b59be090e8640e990bfb962c1c484ce726a050ac81"
+              "@id": "cas/faf486ca7422a16d07abb945f37989da3b8c24b5765e01276a59bd938c8dc486"
             },
             {
               "@id": "cas/b28f696b165ad279e9393f1a13a34126b90092818d4b252e0bec81fdbcffaba5"

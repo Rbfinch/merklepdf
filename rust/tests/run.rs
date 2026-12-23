@@ -664,21 +664,27 @@ fn accept_writes_the_lock() {
     let project = Project::new("accept");
     let lock = "manuscript/paper.lock";
     let original = project.read(lock);
-    project.append("manuscript/paper.typ", "\nAt most #literal[7] units.\n");
+    project.append(
+        "manuscript/paper.typ",
+        "\nAt most #literal(reason: \"by hand\")[7] units.\n",
+    );
     project
         .mpdf(&["verify"])
-        .says("results lock: added: literal 7: 1");
+        .says("results lock: added: literal 7: 1 (by hand)");
     project
         .mpdf(&["accept"])
         .good()
-        .says("verify: accepted: added: literal 7: 1");
+        .says("verify: accepted: added: literal 7: 1 (by hand)");
     let ours = project.read(lock);
     assert_ne!(ours, original);
-    assert!(ours.contains("literal\t7\t1\n"), "{ours}");
+    assert!(ours.contains("literal\t7\t1 (by hand)\n"), "{ours}");
     project.mpdf(&["verify"]).good();
 
     // A paper with a problem changes nothing.
-    project.append("manuscript/paper.typ", "\nA typed 14.79 and #literal[8].\n");
+    project.append(
+        "manuscript/paper.typ",
+        "\nA typed 14.79 and #literal(reason: \"by hand\")[8].\n",
+    );
     assert_eq!(project.mpdf(&["accept"]).code, 1);
     assert_eq!(project.read(lock), ours);
 }

@@ -10,7 +10,7 @@
       "claim\tslope_gamma > slope_alpha and slope_gamma > slope_beta\tholds",
       "figure\tfig1\tsha256:46e143a2b3e5879489850dd4d9ae8bf85dd009ae8f6b55146876a021a8bcaf53",
       "figure\tfig2\tsha256:eda2947748b7a6d169d8a7c0a1f9315c14ac886050e9ceea8832c1ce564eb9fc",
-      "literal\t1.5\t1",
+      "literal\t1.5\t1 (the usual whisker length of a box plot)",
       "metric\tintercept\t12.19 a.u.",
       "metric\tmean\t14.79 a.u.",
       "metric\tn_days\t14",
@@ -34,13 +34,17 @@
       "source\tplots/fig2.gp\tsha256:b9f42db286374f29468dc5dde08c536478c89db09da2c3042bfdee16d880a64f",
       "source\tqueries/fig1_summary.sql\tsha256:cb7b17df3768cb5367e2c1006f921b7a8c4d881db7d8719e148264caa2c8cecf",
       "source\tqueries/sensor_stats.sql\tsha256:cb5652e808d2ec8a461f5c419871f1c2e0db2e536383be4b99398b1e8106c459",
-      "source\tqueries/summary_stats.sql\tsha256:e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c"
+      "source\tqueries/summary_stats.sql\tsha256:e085345290da34876e2881fef0c7042d63eece556fb17368d4c0ab4576563f8c",
+      "statement\tEvery value and figure in this document is bound to a content hash in a provenance DAG and checked by a compile-time consistency gate.\t1",
+      "statement\tThe pooled drift is the ordinary least-squares slope of reading $y$ on day $t$: $β̂ = ∑i (ti − t̄) (yi − ȳ)∑i (ti − t̄)2,  α̂ = ȳ − β̂ t̄.$\t1",
+      "statement\tThe query is a pure function of the dataset blob, and every float is printed with a fixed precision.\t1",
+      "strict\tsections\tAbstract, Methods, Results"
     ],
     "messages": [
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {
       "document": "manuscript/paper.typ",
@@ -61,6 +65,87 @@
         "allowed_datasets": [],
         "citations": 18,
         "claims": 3,
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 24,
+            "statement": 3,
+            "unclassified": 8
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 5,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 4
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "dataset_roots": [
           "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66"
         ],
@@ -121,7 +206,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root 7d03678e53cd (sha256), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root 7d03678e53cd (sha256), results match manuscript/paper.lock"
     ],
     "report": {
       "summary": {
@@ -181,6 +266,87 @@
       ],
       "ok": false,
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 25,
+            "statement": 3,
+            "unclassified": 9
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 6,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 5
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "hygiene": {
           "figures": 5,
           "images": 2,
@@ -230,6 +396,87 @@
         }
       ],
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 25,
+            "statement": 3,
+            "unclassified": 9
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 6,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 5
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "hygiene": null,
         "lock": {
           "file": "manuscript/paper.lock",
@@ -310,6 +557,87 @@
         }
       ],
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 25,
+            "statement": 3,
+            "unclassified": 9
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 6,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 5
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "hygiene": {
           "figures": 5,
           "images": 2,
@@ -380,6 +708,87 @@
       ],
       "ok": false,
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 28,
+            "statement": 3,
+            "unclassified": 12
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 9,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 8
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "lint": {
           "bare_numbers": 2,
           "file_paths": 1,
@@ -427,6 +836,87 @@
         }
       ],
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 28,
+            "statement": 3,
+            "unclassified": 12
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 9,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 8
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "lint": null,
         "lock": {
           "file": "manuscript/paper.lock",
@@ -512,6 +1002,87 @@
         }
       ],
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 28,
+            "statement": 3,
+            "unclassified": 12
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 9,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 8
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "lint": {
           "bare_numbers": 2,
           "file_paths": 1,
@@ -533,7 +1104,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, 1 dataset root(s) within #allow-datasets(dataset) (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, 1 dataset root(s) within #allow-datasets(dataset) (blake3), results match manuscript/paper.lock"
     ],
     "report": {
       "summary": {
@@ -891,6 +1462,15 @@
       }
     }
   },
+  "bad coverage setting": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "gate: error: MPDF_COVERAGE must be error, warn or off (got 'maybe')"
+    ],
+    "out": [],
+    "report": null
+  },
   "bad hygiene setting": {
     "code": 1,
     "lock": "as usual",
@@ -997,9 +1577,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:400:2",
+      "      ┌─ manuscript/mpdf.typ:592:2",
       "      │",
-      "  400 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))",
+      "  592 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `claim` at manuscript/paper.typ:34:1",
@@ -1013,7 +1593,7 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:400:2\n    │\n400 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `claim` at manuscript/paper.typ:34:1\n    claim(\"1 > 0\")[Fine]",
+          "detail": "error: assertion failed: mpdf: claim \"1 > 0\" names no numeric metric; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:592:2\n    │\n592 │   assert(used.len() > 0, message: \"mpdf: claim \\\"\" + expr + \"\\\" names no numeric metric; known: \" + scope.keys().sorted().join(\", \"))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `claim` at manuscript/paper.typ:34:1\n    claim(\"1 > 0\")[Fine]",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "name at least one of the metrics in expected in the test at manuscript/paper.typ:34:1",
           "key": "manuscript/paper.typ:34:1",
@@ -1032,7 +1612,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {}
   },
@@ -1044,7 +1624,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {
       "findings": [
@@ -1077,7 +1657,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 0/0 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 0/0 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {
       "summary": {
@@ -1145,7 +1725,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {
       "findings": [
@@ -1273,9 +1853,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:254:2",
+      "      ┌─ manuscript/mpdf.typ:443:2",
       "      │",
-      "  254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
+      "  443 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `metric` at manuscript/paper.typ:68:1",
@@ -1290,7 +1870,7 @@
         {
           "actual": "slope_bata",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:254:2\n    │\n254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
+          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:443:2\n    │\n443 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "replace 'slope_bata' with 'slope_beta' (the closest known key) at manuscript/paper.typ:68:1, or use another key from expected",
           "key": "manuscript/paper.typ:68:1",
@@ -1444,6 +2024,87 @@
       ],
       "ok": false,
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 25,
+            "statement": 3,
+            "unclassified": 9
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 6,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 5
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "figures": 3,
         "hygiene": {
           "figures": 4,
@@ -1742,7 +2403,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {}
   },
@@ -1937,6 +2598,293 @@
       }
     }
   },
+  "literal without a reason": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: FAIL: literal without a reason on page 1: 7",
+      "verify: FAIL: literal without a reason on page 1: 7",
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: FAIL: results lock: added: literal 7: 3 ( ; by hand)",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 3 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        {
+          "check": "literal-reason",
+          "hint": "say why nothing computes it: #literal(reason: \"...\")[...]; if a step can compute it, cite it with #metric() instead",
+          "key": "7",
+          "message": "literal without a reason on page 1: 7",
+          "page": 1,
+          "severity": "error"
+        },
+        {
+          "check": "literal-reason",
+          "hint": "say why nothing computes it: #literal(reason: \"...\")[...]; if a step can compute it, cite it with #metric() instead",
+          "key": "7",
+          "message": "literal without a reason on page 1: 7",
+          "page": 1,
+          "severity": "error"
+        },
+        "as usual",
+        {
+          "actual": "3 ( ; by hand)",
+          "check": "lock",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "key": "literal 7",
+          "message": "results lock: added: literal 7: 3 ( ; by hand)",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 25,
+            "statement": 3,
+            "unclassified": 9
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 6,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 5
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
+        "lint": {
+          "bare_numbers": 0,
+          "file_paths": 0,
+          "literals": 4,
+          "number_words": 0,
+          "unbacked_comparisons": 0
+        },
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
+      }
+    }
+  },
+  "literal without a reason, warn": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: WARN: literal without a reason on page 1: 7",
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: prose lint (warn)",
+      "verify: FAIL: results lock: added: check MPDF_LINT: warn",
+      "verify: FAIL: results lock: added: literal 7: 1",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 2 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        {
+          "check": "literal-reason",
+          "hint": "say why nothing computes it: #literal(reason: \"...\")[...]; if a step can compute it, cite it with #metric() instead",
+          "key": "7",
+          "message": "literal without a reason on page 1: 7",
+          "page": 1,
+          "severity": "warning"
+        },
+        "as usual",
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: prose lint (warn)",
+          "severity": "warning"
+        },
+        {
+          "actual": "warn",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_LINT",
+          "message": "results lock: added: check MPDF_LINT: warn",
+          "severity": "error"
+        },
+        {
+          "actual": "1",
+          "check": "lock",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "key": "literal 7",
+          "message": "results lock: added: literal 7: 1",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_LINT",
+          "value": "warn"
+        }
+      ],
+      "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 25,
+            "statement": 3,
+            "unclassified": 9
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 6,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 5
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
+        "lint": {
+          "bare_numbers": 0,
+          "file_paths": 0,
+          "literals": 2,
+          "number_words": 0,
+          "unbacked_comparisons": 0
+        },
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
+      }
+    }
+  },
   "lock changed, added and removed": {
     "code": 1,
     "lock": {
@@ -2020,7 +2968,7 @@
       "verify: wrote manuscript/paper.lock"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
     ],
     "report": {
       "summary": {
@@ -2054,7 +3002,7 @@
       "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (warn)"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (warn)"
     ],
     "report": {
       "findings": [
@@ -2123,7 +3071,7 @@
       "verify: note: no results lock at elsewhere.lock (mpdf accept writes one)"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
     ],
     "report": {
       "findings": [
@@ -2152,7 +3100,7 @@
       "verify: wrote elsewhere.lock"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
     ],
     "report": {
       "summary": {
@@ -2170,7 +3118,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {}
   },
@@ -2182,7 +3130,7 @@
       "verify: manuscript/paper.lock is already up to date"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
     ],
     "report": {
       "summary": {
@@ -2241,7 +3189,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {}
   },
@@ -2629,6 +3577,87 @@
       ],
       "ok": false,
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 29,
+            "statement": 3,
+            "unclassified": 13
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 10,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 9
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "hygiene": {
           "figures": 5,
           "images": 2,
@@ -2873,6 +3902,127 @@
       }
     }
   },
+  "new marks": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: FAIL: results lock: added: interpretation It may matter, with 14 days.: 1",
+      "verify: FAIL: results lock: added: statement We use é and $x2$.: 2",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 2 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        "as usual",
+        {
+          "actual": "1",
+          "check": "lock",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "key": "interpretation It may matter, with 14 days.",
+          "message": "results lock: added: interpretation It may matter, with 14 days.: 1",
+          "severity": "error"
+        },
+        {
+          "actual": "2",
+          "check": "lock",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "key": "statement We use é and $x2$.",
+          "message": "results lock: added: statement We use é and $x2$.: 2",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 1,
+            "sentences": 27,
+            "statement": 5,
+            "unclassified": 8
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 1,
+              "section": "Introduction",
+              "sentences": 8,
+              "statement": 2,
+              "strict": false,
+              "unclassified": 4
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
+      }
+    }
+  },
   "no PDF": {
     "code": 0,
     "lock": "as usual",
@@ -2880,7 +4030,7 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {
       "summary": {
@@ -3301,7 +4451,7 @@
       "verify: note: cited metric without a description: mean"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {
       "findings": [
@@ -3325,7 +4475,7 @@
       "verify: note: no known-answer test report at build/kat.json (run 'mpdf kat')"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {
       "findings": [
@@ -3375,7 +4525,7 @@
       "verify: note: no results lock at manuscript/paper.lock (mpdf accept writes one)"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
     ],
     "report": {
       "findings": [
@@ -3403,7 +4553,7 @@
       "verify: WARN: the paper does not show that checks are relaxed: results lock (off)"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (off)"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (off)"
     ],
     "report": {
       "findings": [
@@ -3466,7 +4616,7 @@
       "verify: wrote manuscript/paper.lock"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results lock updated"
     ],
     "report": {
       "summary": {
@@ -3486,7 +4636,7 @@
       "verify: note: no results lock at manuscript/paper.lock (mpdf accept writes one)"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (warn)"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), RELAXED: results lock (warn)"
     ],
     "report": {
       "findings": [
@@ -3568,7 +4718,7 @@
     "lock": "as usual",
     "messages": [],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {
       "findings": [],
@@ -3625,7 +4775,7 @@
       "verify: note: cited metric not checked by a known-answer test: slope_gamma"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 2/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 2/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {
       "findings": [
@@ -3998,6 +5148,87 @@
       ],
       "ok": false,
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 12,
+            "interpretation": 0,
+            "sentences": 24,
+            "statement": 3,
+            "unclassified": 9
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 0,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 5,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 5
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "lock": {
           "file": "manuscript/paper.lock",
           "status": "changed"
@@ -4027,8 +5258,8 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
       "verify: FAIL: metric 'mean' = 14.79 breaks its limit int (limits:   int   >=0  , from it's é $(x) %s)",
       "verify: FAIL: results lock: added: claim mean > 0 and   mean  < 1: fails",
-      "verify: FAIL: results lock: added: literal sequence([ ], [3], [ ]): 1",
-      "verify: FAIL: results lock: added: literal sequence([5 é 100%], [ ], [(x)]): 1",
+      "verify: FAIL: results lock: added: literal sequence([ ], [3], [ ]): 1 (  two   words)",
+      "verify: FAIL: results lock: added: literal sequence([5 é 100%], [ ], [(x)]): 1 (it's é, 100% \"x\")",
       "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 10 problem(s) found in manuscript/paper.typ"
     ],
@@ -4105,25 +5336,106 @@
           "severity": "error"
         },
         {
-          "actual": "1",
+          "actual": "1 (  two   words)",
           "check": "lock",
           "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "literal sequence([ ], [3], [ ])",
-          "message": "results lock: added: literal sequence([ ], [3], [ ]): 1",
+          "message": "results lock: added: literal sequence([ ], [3], [ ]): 1 (  two   words)",
           "severity": "error"
         },
         {
-          "actual": "1",
+          "actual": "1 (it's é, 100% \"x\")",
           "check": "lock",
           "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "literal sequence([5 é 100%], [ ], [(x)])",
-          "message": "results lock: added: literal sequence([5 é 100%], [ ], [(x)]): 1",
+          "message": "results lock: added: literal sequence([5 é 100%], [ ], [(x)]): 1 (it's é, 100% \"x\")",
           "severity": "error"
         }
       ],
       "ok": false,
       "summary": {
         "claims": 4,
+        "coverage": {
+          "all": {
+            "anchored": 14,
+            "interpretation": 0,
+            "sentences": 26,
+            "statement": 3,
+            "unclassified": 9
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 7,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 5
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "lint": {
           "bare_numbers": 3,
           "file_paths": 1,
@@ -4136,6 +5448,75 @@
           "status": "changed"
         },
         "metric_limits": 10
+      }
+    }
+  },
+  "older helpers": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: FAIL: results lock: changed: literal 1.5: 1 (the usual whisker length of a box plot) -> 1",
+      "verify: FAIL: results lock: removed: statement Every value and figure in this document is bound to a content hash in a provenance DAG and checked by a compile-time consistency gate. (was 1)",
+      "verify: FAIL: results lock: removed: statement The pooled drift is the ordinary least-squares slope of reading $y$ on day $t$: $β̂ = ∑i (ti − t̄) (yi − ȳ)∑i (ti − t̄)2,  α̂ = ȳ − β̂ t̄.$ (was 1)",
+      "verify: FAIL: results lock: removed: statement The query is a pure function of the dataset blob, and every float is printed with a fixed precision. (was 1)",
+      "verify: FAIL: results lock: removed: strict sections (was Abstract, Methods, Results)",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 5 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        "as usual",
+        {
+          "actual": "1",
+          "check": "lock",
+          "expected": "1 (the usual whisker length of a box plot)",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "key": "literal 1.5",
+          "message": "results lock: changed: literal 1.5: 1 (the usual whisker length of a box plot) -> 1",
+          "severity": "error"
+        },
+        {
+          "check": "lock",
+          "expected": "1",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "key": "statement Every value and figure in this document is bound to a content hash in a provenance DAG and checked by a compile-time consistency gate.",
+          "message": "results lock: removed: statement Every value and figure in this document is bound to a content hash in a provenance DAG and checked by a compile-time consistency gate. (was 1)",
+          "severity": "error"
+        },
+        {
+          "check": "lock",
+          "expected": "1",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "key": "statement The pooled drift is the ordinary least-squares slope of reading $y$ on day $t$: $β̂ = ∑i (ti − t̄) (yi − ȳ)∑i (ti − t̄)2,  α̂ = ȳ − β̂ t̄.$",
+          "message": "results lock: removed: statement The pooled drift is the ordinary least-squares slope of reading $y$ on day $t$: $β̂ = ∑i (ti − t̄) (yi − ȳ)∑i (ti − t̄)2,  α̂ = ȳ − β̂ t̄.$ (was 1)",
+          "severity": "error"
+        },
+        {
+          "check": "lock",
+          "expected": "1",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "key": "statement The query is a pure function of the dataset blob, and every float is printed with a fixed precision.",
+          "message": "results lock: removed: statement The query is a pure function of the dataset blob, and every float is printed with a fixed precision. (was 1)",
+          "severity": "error"
+        },
+        {
+          "check": "lock",
+          "expected": "Abstract, Methods, Results",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "key": "strict sections",
+          "message": "results lock: removed: strict sections (was Abstract, Methods, Results)",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "summary": {
+        "coverage": null,
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
       }
     }
   },
@@ -4171,7 +5552,7 @@
       "verify: note: no results lock at manuscript/other.lock (mpdf accept writes one)"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3)"
     ],
     "report": {
       "document": "manuscript/other.typ",
@@ -4506,6 +5887,330 @@
       }
     }
   },
+  "sentences without an anchor": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: FAIL: sentence without an anchor on page 1, in Methods: It is safe.",
+      "verify: FAIL: sentence without an anchor (its mark covers only a part) on page 1, in Methods: It is safe, we think.",
+      "verify: FAIL: text that cannot be checked on page 1, in Methods: It is [?].",
+      "verify:   back it with #metric(), #claim(), a figure, a checked file or a reference; or mark it #statement[] or #interpretation[] for the author to approve",
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: 3 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        {
+          "check": "coverage",
+          "hint": "back it with #metric(), #claim(\"test\")[...], a reference to a verified figure, #computed-by(), #source() or @reference; if nothing can, mark the whole sentence with #statement[] (a definition, a method or another plain fact) or #interpretation[] (a judgement) for the author to approve, or remove it",
+          "key": "It is safe.",
+          "message": "sentence without an anchor on page 1, in Methods: It is safe.",
+          "page": 1,
+          "severity": "error"
+        },
+        {
+          "check": "coverage",
+          "hint": "back it with #metric(), #claim(\"test\")[...], a reference to a verified figure, #computed-by(), #source() or @reference; if nothing can, mark the whole sentence with #statement[] (a definition, a method or another plain fact) or #interpretation[] (a judgement) for the author to approve, or remove it",
+          "key": "It is safe, we think.",
+          "message": "sentence without an anchor (its mark covers only a part) on page 1, in Methods: It is safe, we think.",
+          "page": 1,
+          "severity": "error"
+        },
+        {
+          "check": "coverage",
+          "hint": "the paper's own code makes this text during the layout: write it as plain text, or put it in #statement[] or #interpretation[] for the author to approve",
+          "key": "It is [?].",
+          "message": "text that cannot be checked on page 1, in Methods: It is [?].",
+          "page": 1,
+          "severity": "error"
+        },
+        "as usual"
+      ],
+      "ok": false,
+      "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 27,
+            "statement": 3,
+            "unclassified": 11
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 5,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 4
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 9,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 3
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 15,
+            "statement": 3,
+            "unclassified": 3
+          }
+        }
+      }
+    }
+  },
+  "sentences without an anchor, off": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: sentence coverage (off)",
+      "verify: FAIL: results lock: added: check MPDF_COVERAGE: off",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        "as usual",
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: sentence coverage (off)",
+          "severity": "warning"
+        },
+        {
+          "actual": "off",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_COVERAGE",
+          "message": "results lock: added: check MPDF_COVERAGE: off",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_COVERAGE",
+          "value": "off"
+        }
+      ],
+      "summary": {
+        "coverage": null,
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
+      }
+    }
+  },
+  "sentences without an anchor, warn": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: WARN: sentence without an anchor on page 1, in Methods: It is safe.",
+      "verify: WARN: sentence without an anchor (its mark covers only a part) on page 1, in Methods: It is safe, we think.",
+      "verify: WARN: text that cannot be checked on page 1, in Methods: It is [?].",
+      "verify:   back it with #metric(), #claim(), a figure, a checked file or a reference; or mark it #statement[] or #interpretation[] for the author to approve",
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: WARN: the paper does not show that checks are relaxed: sentence coverage (warn)",
+      "verify: FAIL: results lock: added: check MPDF_COVERAGE: warn",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 1 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        {
+          "check": "coverage",
+          "hint": "back it with #metric(), #claim(\"test\")[...], a reference to a verified figure, #computed-by(), #source() or @reference; if nothing can, mark the whole sentence with #statement[] (a definition, a method or another plain fact) or #interpretation[] (a judgement) for the author to approve, or remove it",
+          "key": "It is safe.",
+          "message": "sentence without an anchor on page 1, in Methods: It is safe.",
+          "page": 1,
+          "severity": "warning"
+        },
+        {
+          "check": "coverage",
+          "hint": "back it with #metric(), #claim(\"test\")[...], a reference to a verified figure, #computed-by(), #source() or @reference; if nothing can, mark the whole sentence with #statement[] (a definition, a method or another plain fact) or #interpretation[] (a judgement) for the author to approve, or remove it",
+          "key": "It is safe, we think.",
+          "message": "sentence without an anchor (its mark covers only a part) on page 1, in Methods: It is safe, we think.",
+          "page": 1,
+          "severity": "warning"
+        },
+        {
+          "check": "coverage",
+          "hint": "the paper's own code makes this text during the layout: write it as plain text, or put it in #statement[] or #interpretation[] for the author to approve",
+          "key": "It is [?].",
+          "message": "text that cannot be checked on page 1, in Methods: It is [?].",
+          "page": 1,
+          "severity": "warning"
+        },
+        "as usual",
+        {
+          "check": "relaxed",
+          "hint": "copy manuscript/mpdf.typ and style.css from a folder made by mpdf init, or use the paper template",
+          "message": "the paper does not show that checks are relaxed: sentence coverage (warn)",
+          "severity": "warning"
+        },
+        {
+          "actual": "warn",
+          "check": "lock",
+          "hint": "a check is relaxed, or no longer is: unset the variable in key, or let the author run mpdf accept with the same setting",
+          "key": "check MPDF_COVERAGE",
+          "message": "results lock: added: check MPDF_COVERAGE: warn",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "relaxed": [
+        {
+          "setting": "MPDF_COVERAGE",
+          "value": "warn"
+        }
+      ],
+      "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 27,
+            "statement": 3,
+            "unclassified": 11
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 5,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 4
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 9,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 3
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 15,
+            "statement": 3,
+            "unclassified": 3
+          }
+        },
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
+      }
+    }
+  },
   "source changed": {
     "code": 1,
     "lock": "as usual",
@@ -4580,6 +6285,87 @@
       ],
       "ok": false,
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 14,
+            "interpretation": 0,
+            "sentences": 25,
+            "statement": 3,
+            "unclassified": 8
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 6,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 4
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "lock": {
           "file": "manuscript/paper.lock",
           "status": "changed"
@@ -4710,9 +6496,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step",
-      "      ┌─ manuscript/mpdf.typ:538:4",
+      "      ┌─ manuscript/mpdf.typ:758:4",
       "      │",
-      "  538 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")",
+      "  758 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")",
       "      │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `computed-by` at manuscript/paper.typ:34:5",
@@ -4726,7 +6512,7 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step\n    ┌─ manuscript/mpdf.typ:538:4\n    │\n538 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `computed-by` at manuscript/paper.typ:34:5\n    computed-by(\"dataset\", \"Makefile\")",
+          "detail": "error: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step\n    ┌─ manuscript/mpdf.typ:758:4\n    │\n758 │     assert(step != \"\", message: \"mpdf: computed-by: '\" + key + \"' is a registered input, not computed by a step\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `computed-by` at manuscript/paper.typ:34:5\n    computed-by(\"dataset\", \"Makefile\")",
           "hint": "fix the error at key (file:line:col) in the manuscript; detail holds Typst's full message",
           "key": "manuscript/paper.typ:34:5",
           "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: computed-by: 'dataset' is a registered input, not computed by a step",
@@ -4830,9 +6616,167 @@
       "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for"
     ],
     "out": [
-      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
+      "verify: OK: 18 citation(s), 2 figure(s), 3 claim(s), 11 Methods statement(s), 9 metric(s) within declared limits, 3 reference(s) (3 DOI-verified, 0 retracted), 0 bare number(s), 0 number word(s), 0 unbacked comparison(s), 0 unchecked path(s), 1 literal(s), 12 sentence(s) in strict sections (9 anchored, 0 interpretation(s), 3 statement(s)), 0 Typst warning(s), 3/3 figure(s) and table(s) referenced, 2/2 image(s) with alt text, 6/6 PDF font(s) embedded, 15/15 cited metric(s) known-answer tested, single dataset root f98ab59c7230 (blake3), results match manuscript/paper.lock"
     ],
     "report": {}
+  },
+  "strict section not found": {
+    "code": 1,
+    "lock": "as usual",
+    "messages": [
+      "verify: FAIL: strict section \"Nowhere\": no heading has this name",
+      "verify: FAIL: sentence without an anchor on page 1, in Introduction: Unattended sensors drift.",
+      "verify: FAIL: sentence without an anchor on page 1, in Introduction: Before correcting for drift, an analyst needs a transparent and repeatable estimate of how large it is.",
+      "verify: FAIL: sentence without an anchor on page 1, in Introduction: This note is a template for that kind of report.",
+      "verify: FAIL: sentence without an anchor on page 1, in Introduction: It is deliberately small, but every quantity it cites is produced by a pipeline step whose inputs, command and output are recorded by content hash.",
+      "verify:   back it with #metric(), #claim(), a figure, a checked file or a reference; or mark it #statement[] or #interpretation[] for the author to approve",
+      "verify: note: reference wilkinson2016 (10.1038/sdata.2016.18) has an update notice (addendum): 10.1038/s41597-019-0009-6 (2019-3-19); check it does not change what you cite it for",
+      "verify: FAIL: results lock: changed: strict sections: Abstract, Methods, Results -> Introduction, Nowhere",
+      "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
+      "verify: 6 problem(s) found in manuscript/paper.typ"
+    ],
+    "out": [],
+    "report": {
+      "findings": [
+        {
+          "check": "strict-section",
+          "hint": "use the words of a heading in paper(strict: ...), or remove the name",
+          "key": "Nowhere",
+          "message": "strict section \"Nowhere\": no heading has this name",
+          "severity": "error"
+        },
+        {
+          "check": "coverage",
+          "hint": "back it with #metric(), #claim(\"test\")[...], a reference to a verified figure, #computed-by(), #source() or @reference; if nothing can, mark the whole sentence with #statement[] (a definition, a method or another plain fact) or #interpretation[] (a judgement) for the author to approve, or remove it",
+          "key": "Unattended sensors drift.",
+          "message": "sentence without an anchor on page 1, in Introduction: Unattended sensors drift.",
+          "page": 1,
+          "severity": "error"
+        },
+        {
+          "check": "coverage",
+          "hint": "back it with #metric(), #claim(\"test\")[...], a reference to a verified figure, #computed-by(), #source() or @reference; if nothing can, mark the whole sentence with #statement[] (a definition, a method or another plain fact) or #interpretation[] (a judgement) for the author to approve, or remove it",
+          "key": "Before correcting for drift, an analyst needs a transparent and repeatable estimate of how large it is.",
+          "message": "sentence without an anchor on page 1, in Introduction: Before correcting for drift, an analyst needs a transparent and repeatable estimate of how large it is.",
+          "page": 1,
+          "severity": "error"
+        },
+        {
+          "check": "coverage",
+          "hint": "back it with #metric(), #claim(\"test\")[...], a reference to a verified figure, #computed-by(), #source() or @reference; if nothing can, mark the whole sentence with #statement[] (a definition, a method or another plain fact) or #interpretation[] (a judgement) for the author to approve, or remove it",
+          "key": "This note is a template for that kind of report.",
+          "message": "sentence without an anchor on page 1, in Introduction: This note is a template for that kind of report.",
+          "page": 1,
+          "severity": "error"
+        },
+        {
+          "check": "coverage",
+          "hint": "back it with #metric(), #claim(\"test\")[...], a reference to a verified figure, #computed-by(), #source() or @reference; if nothing can, mark the whole sentence with #statement[] (a definition, a method or another plain fact) or #interpretation[] (a judgement) for the author to approve, or remove it",
+          "key": "It is deliberately small, but every quantity it cites is produced by a pipeline step whose inputs, command and output are recorded by content hash.",
+          "message": "sentence without an anchor on page 1, in Introduction: It is deliberately small, but every quantity it cites is produced by a pipeline step whose inputs, command and output are recorded by content hash.",
+          "page": 1,
+          "severity": "error"
+        },
+        "as usual",
+        {
+          "actual": "Introduction, Nowhere",
+          "check": "lock",
+          "expected": "Abstract, Methods, Results",
+          "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
+          "key": "strict sections",
+          "message": "results lock: changed: strict sections: Abstract, Methods, Results -> Introduction, Nowhere",
+          "severity": "error"
+        }
+      ],
+      "ok": false,
+      "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 13,
+            "interpretation": 0,
+            "sentences": 24,
+            "statement": 3,
+            "unclassified": 8
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": false,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 5,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 4
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": false,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 1,
+            "interpretation": 0,
+            "sentences": 5,
+            "statement": 0,
+            "unclassified": 4
+          }
+        },
+        "lock": {
+          "file": "manuscript/paper.lock",
+          "status": "changed"
+        }
+      }
+    }
   },
   "syntax error": {
     "code": 1,
@@ -5211,7 +7155,7 @@
       "verify: FAIL: results lock: added: literal a b: 2",
       "verify: FAIL: results lock: added: literal c d: 1",
       "verify: FAIL: results lock: removed: claim slope_alpha > 0 and slope_beta > 0 and slope_gamma > 0 (was holds)",
-      "verify: FAIL: results lock: removed: literal 1.5 (was 1)",
+      "verify: FAIL: results lock: removed: literal 1.5 (was 1 (the usual whisker length of a box plot))",
       "verify:   review the changes; if they are intended, run 'mpdf accept' to update manuscript/paper.lock",
       "verify: 8 problem(s) found in manuscript/paper.typ"
     ],
@@ -5279,10 +7223,10 @@
         },
         {
           "check": "lock",
-          "expected": "1",
+          "expected": "1 (the usual whisker length of a box plot)",
           "hint": "if the change is intended run mpdf accept; otherwise find what changed the result",
           "key": "literal 1.5",
-          "message": "results lock: removed: literal 1.5 (was 1)",
+          "message": "results lock: removed: literal 1.5 (was 1 (the usual whisker length of a box plot))",
           "severity": "error"
         }
       ],
@@ -5724,9 +7668,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
-      "      ┌─ manuscript/mpdf.typ:469:2",
+      "      ┌─ manuscript/mpdf.typ:687:2",
       "      │",
-      "  469 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))",
+      "  687 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `verified-fig` at manuscript/paper.typ:84:1",
@@ -5741,7 +7685,7 @@
         {
           "actual": "fig3",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats\n    ┌─ manuscript/mpdf.typ:469:2\n    │\n469 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `verified-fig` at manuscript/paper.typ:84:1\n    verified-fig(…)",
+          "detail": "error: assertion failed: mpdf: unknown artifact 'fig3' (not in build/provenance.json); did you mean 'fig1'?; known: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats\n    ┌─ manuscript/mpdf.typ:687:2\n    │\n687 │   assert(a != none, message: _unknown(\"artifact\", key, manifest.artifacts.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `verified-fig` at manuscript/paper.typ:84:1\n    verified-fig(…)",
           "expected": "one of: dataset, fig1, fig1_data, fig2, references, sensor_stats, summary_stats",
           "hint": "replace 'fig3' with 'fig1' (the closest known key) at manuscript/paper.typ:84:1, or use another key from expected",
           "key": "manuscript/paper.typ:84:1",
@@ -5820,9 +7764,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:254:2",
+      "      ┌─ manuscript/mpdf.typ:443:2",
       "      │",
-      "  254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
+      "  443 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `metric` at manuscript/paper.typ:68:1",
@@ -5837,7 +7781,7 @@
         {
           "actual": "slope_bata",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:254:2\n    │\n254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
+          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:443:2\n    │\n443 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"slope_bata\")",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "replace 'slope_bata' with 'slope_beta' (the closest known key) at manuscript/paper.typ:68:1, or use another key from expected",
           "key": "manuscript/paper.typ:68:1",
@@ -5854,9 +7798,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:254:2",
+      "      ┌─ manuscript/mpdf.typ:443:2",
       "      │",
-      "  254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
+      "  443 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `metric` at manuscript/paper.typ:68:1",
@@ -5871,7 +7815,7 @@
         {
           "actual": "temperature_of_the_room",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:254:2\n    │\n254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"temperature_of_the_room\")",
+          "detail": "error: assertion failed: mpdf: unknown metric 'temperature_of_the_room' (not in build/provenance.json); known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:443:2\n    │\n443 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:68:1\n    metric(\"temperature_of_the_room\")",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "use one of the keys in expected at manuscript/paper.typ:68:1 (no known key is close to 'temperature_of_the_room')",
           "key": "manuscript/paper.typ:68:1",
@@ -5951,6 +7895,87 @@
       ],
       "ok": false,
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 14,
+            "interpretation": 0,
+            "sentences": 25,
+            "statement": 3,
+            "unclassified": 8
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 6,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 4
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "lock": {
           "file": "manuscript/paper.lock",
           "status": "changed"
@@ -6002,6 +8027,87 @@
       ],
       "ok": false,
       "summary": {
+        "coverage": {
+          "all": {
+            "anchored": 14,
+            "interpretation": 0,
+            "sentences": 25,
+            "statement": 3,
+            "unclassified": 8
+          },
+          "sections": [
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Abstract",
+              "sentences": 3,
+              "statement": 1,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 2,
+              "interpretation": 0,
+              "section": "Introduction",
+              "sentences": 6,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 4
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Data",
+              "sentences": 2,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 1
+            },
+            {
+              "anchored": 4,
+              "interpretation": 0,
+              "section": "Methods",
+              "sentences": 6,
+              "statement": 2,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 3,
+              "interpretation": 0,
+              "section": "Results",
+              "sentences": 3,
+              "statement": 0,
+              "strict": true,
+              "unclassified": 0
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Reproducibility statement",
+              "sentences": 4,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 3
+            },
+            {
+              "anchored": 1,
+              "interpretation": 0,
+              "section": "Cited values",
+              "sentences": 1,
+              "statement": 0,
+              "strict": false,
+              "unclassified": 0
+            }
+          ],
+          "strict": {
+            "anchored": 9,
+            "interpretation": 0,
+            "sentences": 12,
+            "statement": 3,
+            "unclassified": 0
+          }
+        },
         "lock": {
           "file": "manuscript/paper.lock",
           "status": "changed"
@@ -6064,9 +8170,9 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
-      "      ┌─ manuscript/mpdf.typ:254:2",
+      "      ┌─ manuscript/mpdf.typ:443:2",
       "      │",
-      "  254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
+      "  443 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))",
       "      │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
       "    while calling `metric` at manuscript/paper.typ:74:1",
@@ -6087,7 +8193,7 @@
         {
           "actual": "slope_bata",
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:254:2\n    │\n254 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:74:1\n    metric(\"slope_bata\")\n\nwarning: unknown font family: no such font\n   ┌─ manuscript/paper.typ:38:12\n   │\n38 │ #text(font: \"No Such Font\")[Words.]\n   │             ^^^^^^^^^^^^^^",
+          "detail": "error: assertion failed: mpdf: unknown metric 'slope_bata' (not in build/provenance.json); did you mean 'slope_beta'?; known: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma\n    ┌─ manuscript/mpdf.typ:443:2\n    │\n443 │   assert(m != none, message: _unknown(\"metric\", key, manifest.metrics.keys()))\n    │   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `metric` at manuscript/paper.typ:74:1\n    metric(\"slope_bata\")\n\nwarning: unknown font family: no such font\n   ┌─ manuscript/paper.typ:38:12\n   │\n38 │ #text(font: \"No Such Font\")[Words.]\n   │             ^^^^^^^^^^^^^^",
           "expected": "one of: intercept, mean, n_days, n_readings, n_replicates, n_sensors, r_squared, range_alpha, range_beta, range_gamma, sd, slope, slope_alpha, slope_beta, slope_gamma",
           "hint": "replace 'slope_bata' with 'slope_beta' (the closest known key) at manuscript/paper.typ:74:1, or use another key from expected",
           "key": "manuscript/paper.typ:74:1",
@@ -6180,12 +8286,12 @@
     "lock": "as usual",
     "messages": [
       "  error: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)",
-      "      ┌─ manuscript/mpdf.typ:224:4",
+      "      ┌─ manuscript/mpdf.typ:413:4",
       "      │",
-      "  224 │     assert(u == unit, message: \"mpdf: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")",
+      "  413 │     assert(u == unit, message: \"mpdf: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")",
       "      │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
       "  ",
-      "    while calling `_unit-of` at manuscript/mpdf.typ:258:10",
+      "    while calling `_unit-of` at manuscript/mpdf.typ:447:10",
       "      _unit-of(key, m, unit)",
       "    while calling `metric` at manuscript/paper.typ:16:5",
       "      metric(\"mean\", unit: \"kg\")",
@@ -6198,7 +8304,7 @@
       "findings": [
         {
           "check": "compile",
-          "detail": "error: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)\n    ┌─ manuscript/mpdf.typ:224:4\n    │\n224 │     assert(u == unit, message: \"mpdf: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `_unit-of` at manuscript/mpdf.typ:258:10\n    _unit-of(key, m, unit)\n  while calling `metric` at manuscript/paper.typ:16:5\n    metric(\"mean\", unit: \"kg\")",
+          "detail": "error: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)\n    ┌─ manuscript/mpdf.typ:413:4\n    │\n413 │     assert(u == unit, message: \"mpdf: metric '\" + key + \"' is in '\" + (if u == \"\" { \"(no unit)\" } else { u }) + \"', not '\" + unit + \"' (\" + m.source + \")\")\n    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  while calling `_unit-of` at manuscript/mpdf.typ:447:10\n    _unit-of(key, m, unit)\n  while calling `metric` at manuscript/paper.typ:16:5\n    metric(\"mean\", unit: \"kg\")",
           "hint": "fix the error at key (file:line:col) in the manuscript; detail holds Typst's full message",
           "key": "manuscript/paper.typ:16:5",
           "message": "typst could not evaluate manuscript/paper.typ: assertion failed: mpdf: metric 'mean' is in 'a.u.', not 'kg' (summary_stats)",

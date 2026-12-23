@@ -194,6 +194,10 @@ const EDITS: &[Case] = &[
     ("unknown allowed dataset", "allow-datasets", |c| insert(c, "#allow-datasets(\"datset\")")),
     ("figure without a marker", "figure-marker", |c| insert(c, "#figure(image(\"/build/fig1.svg\"), caption: [A copy.]) <fig:copy>\n\nSee @fig:copy.")),
     ("all lint", "lint-path", |c| insert(c, "A typed 14.79 and 14.79 again. It took twelve weeks. Beta was higher than alpha. See data/sample_readings.csv for more.")),
+    ("sentence without an anchor", "coverage", |c| c.edit(PAPER, "= Results\n", "It is safe. It is #context [safe].\n\n= Results\n")),
+    ("literal without a reason", "literal-reason", |c| insert(c, "At #literal[7].")),
+    ("new mark", "lock", |c| insert(c, "#statement[We say so.]")),
+    ("strict section not found", "strict-section", |c| c.edit(PAPER, "  abstract: [", "  strict: (\"Nowhere\",),\n  abstract: [")),
     ("hygiene", "typst-warning", |c| insert(c, "#figure([words], caption: [Unused.], kind: table) <tab:unused>\n\n#text(font: \"No Such Font\")[Words.]")),
     ("no alt text", "figure-alt", |c| c.edit(PAPER, "alt: \"Box plots of all readings for sensors alpha, beta and gamma.\",", "")),
     ("unverified reference", "reference-unverified", extra),
@@ -437,7 +441,10 @@ fn a_draft_leaves_no_trace_in_the_verified_paper() {
     let session = Session { copy, watch };
     session.settled();
     for i in 0..5 {
-        insert(&session.copy, &format!("#literal[Words {i}]."));
+        insert(
+            &session.copy,
+            &format!("#literal(reason: \"a test\")[Words {i}]."),
+        );
         session.settled();
     }
     let copy = &session.copy;

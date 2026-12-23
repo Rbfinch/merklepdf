@@ -154,6 +154,14 @@ const LINT: fn(&Copy) = |c| {
     )
 };
 
+const UNANCHORED: fn(&Copy) = |c| {
+    c.edit(
+        PAPER,
+        "= Results\n",
+        "It is safe. It is safe, #statement[we think]. It is #context [safe].\n\n= Results\n",
+    )
+};
+
 #[rustfmt::skip]
 const CASES: &[Case] = cases! {
     "clean" [""] "" same;
@@ -204,6 +212,9 @@ const CASES: &[Case] = cases! {
     "lint not active" ["lint-inactive"] "" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
     "lint not active, warn" ["lint-inactive relaxed lock"] "MPDF_LINT=warn" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
     "lint not active, off" ["relaxed lock"] "MPDF_LINT=off" |c| c.change("build/facts.json", |f| f["lint"] = json!(0));
+
+    "literal without a reason" ["literal-reason lock"] "" |c| insert(c, "At #literal[7] and #literal(reason: \" \")[7] and #literal(reason: \"by hand\")[7].");
+    "literal without a reason, warn" ["literal-reason relaxed lock"] "MPDF_LINT=warn" |c| insert(c, "At #literal[7].");
 
     // 9: references
     "plain bibliography" ["bibliography"] "" |c| c.change("build/facts.json", |f| f["bibs"] = json!(3));
@@ -273,6 +284,16 @@ const CASES: &[Case] = cases! {
     "no PDF" [""] "MPDF_PDF=nowhere.pdf" same;
     "damaged PDF" [""] "MPDF_PDF=Makefile" same;
 
+    // 15: every sentence of a strict section
+    "sentences without an anchor" ["coverage"] "" UNANCHORED;
+    "sentences without an anchor, warn" ["coverage relaxed lock"] "MPDF_COVERAGE=warn" UNANCHORED;
+    "sentences without an anchor, off" ["relaxed lock"] "MPDF_COVERAGE=off" UNANCHORED;
+    "new marks" ["lock"] "" |c| insert(c, "#import \"mpdf.typ\": interpretation\n#statement[We use é and $x^2$.] #statement[We use é and $x^2$.] #interpretation[It may matter, with #metric(\"n_days\") days.]");
+    "strict section not found" ["strict-section coverage lock"] "" |c| {
+        c.edit(PAPER, "  abstract: [", "  strict: (\"Introduction\", \"Nowhere\"),\n  abstract: [");
+    };
+    "older helpers" ["lock"] "" |c| c.change("build/facts.json", |f| { f["strict"] = json!([]); f["blocks"] = json!([]); f["reasons"] = json!([]); });
+
     // Set-up and the build's findings
     "no store" ["setup"] "" |c| c.remove("provenance.db");
     "no manifest" ["setup"] "" |c| c.remove(MANIFEST);
@@ -303,7 +324,7 @@ const CASES: &[Case] = cases! {
     };
 
     "odd characters" ["stale lint-number lint-path lock claim metric-limit"] "" |c| {
-insert(c, "#literal[5 é 100% (x)] and #literal[  3  ] and é14.79–15 and it's 12% and “a/b's file.csv”.");
+insert(c, "#literal(reason: \"it's é, 100% \\\"x\\\"\")[5 é 100% (x)] and #literal(reason: \"  two   words\")[  3  ] and é14.79–15 and it's 12% and “a/b's file.csv”.");
         insert(c, "#claim(\"mean > 0 and   mean  < 1\")[Odd]");
         metric(c, "mean", "limits", "  int   >=0  ");
         metric(c, "mean", "source", "it's é $(x) %s");
@@ -329,6 +350,7 @@ insert(c, "#literal[5 é 100% (x)] and #literal[  3  ] and é14.79–15 and it's
     "bad lock setting" ["-"] "MPDF_LOCK=maybe" same;
     "bad retraction setting" ["-"] "MPDF_RETRACTED=off" same;
     "bad hygiene setting" ["-"] "MPDF_HYGIENE=maybe" same;
+    "bad coverage setting" ["-"] "MPDF_COVERAGE=maybe" same;
     "bad reference setting" ["-"] "MPDF_UNVERIFIED_REFS=off" same;
 
     "SHA-256 store" [""] "" |c| {
@@ -631,7 +653,7 @@ fn a_long_literal_is_one_item_in_the_lock() {
     let copy = Copy::new("long literal");
     insert(
         &copy,
-        "At most #literal[the maker's stated limit of 5 units, _not_ measured here].",
+        "At most #literal(reason: \"quoted\")[the maker's stated limit of 5 units, _not_ measured here].",
     );
     for policy in ["update", "require"] {
         let mut command = copy.command(PROGRAM);

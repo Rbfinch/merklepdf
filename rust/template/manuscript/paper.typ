@@ -1,6 +1,6 @@
 // Every number and figure here comes from build/provenance.json, so the text
 // cannot drift from the data. `mpdf verify` checks it.
-#import "mpdf.typ": claim, computed-by, metric, paper, source, verified-fig
+#import "mpdf.typ": claim, computed-by, metric, paper, source, statement, verified-fig
 
 #show: paper.with(
   title: [Response to dose: an example to replace],
@@ -13,7 +13,7 @@
 
 = Methods
 
-The readings are in #source("data/doses.csv"). They are invented. The means are
+The readings are in #source("data/doses.csv"). #statement[They are invented.] The means are
 computed by #computed-by("rise", "analysis/summary.awk"), and the figure is drawn
 by #computed-by("response", "analysis/response.gp").
 
