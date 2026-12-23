@@ -1,0 +1,385 @@
+//! Every sentence of a strict section has something checked behind it, or a mark
+//! that says the author vouches for it.
+//!
+//! Each test changes a new paper from `mpdf init`. The rules for where a sentence
+//! ends are tested in `src/gate/prose.rs`.
+
+mod common;
+
+use common::starter::Paper;
+use serde_json::Value;
+
+const FILE: &str = "manuscript/paper.typ";
+/// A sentence of the starter paper's Results; the cases put text before it.
+const RESULTS: &str = "@fig:response shows every reading.";
+const ABSTRACT: &str = "We took";
+
+/// A built paper with an accepted lock.
+fn paper(name: &str) -> Paper {
+    let paper = Paper::new(name);
+    paper.change(
+        FILE,
+        "claim, computed-by,",
+        "claim, computed-by, interpretation, literal,",
+    );
+    paper.good(&["accept"]);
+    paper
+}
+
+/// The text of each sentence that the gate reports, and the other errors.
+fn found(paper: &Paper) -> Vec<String> {
+    paper.run_with(&["verify"], &[("MPDF_LOCK", "off")]);
+    let errors = paper.errors().into_iter();
+    let errors = errors.map(|e| e.strip_prefix("coverage ").map(String::from).unwrap_or(e));
+    errors.collect()
+}
+
+fn strict(paper: &Paper, class: &str) -> u64 {
+    let report = paper.json("build/verify.json");
+    report["summary"]["coverage"]["strict"][class]
+        .as_u64()
+        .unwrap()
+}
+
+/// The goal of the phase: a sentence with nothing behind it does not pass.
+#[test]
+#[ignore = "needs typst and gnuplot"]
+fn a_sentence_with_nothing_behind_it_fails() {
+    let paper = paper("unanchored");
+    let said = paper.good(&["verify"]);
+    assert!(
+        said.contains(
+            "7 sentence(s) in strict sections (6 anchored, 0 interpretation(s), 1 statement(s))"
+        ),
+        "{said}"
+    );
+
+    let text = "The treatment is safe for clinical use.";
+    paper.change(FILE, RESULTS, &format!("{text} {RESULTS}"));
+    let done = paper.run(&["verify"]);
+    assert!(!done.ok);
+    let wanted = format!("sentence without an anchor on page 1, in Results: {text}");
+    assert!(done.said.contains(&wanted), "{}", done.said);
+    assert_eq!(paper.errors(), [format!("coverage {text}")]);
+    let hint = paper.hint("build/verify.json", "coverage");
+    for way in [
+        "#metric",
+        "#claim",
+        "#computed-by",
+        "#source",
+        "@reference",
+        "#statement",
+        "#interpretation",
+    ] {
+        assert!(hint.contains(way), "{way}: {hint}");
+    }
+    assert_eq!(strict(&paper, "unclassified"), 1);
+
+    // Relaxing the check does not hide it: the paper and its lock say so.
+    let relaxed = paper.run_with(&["verify"], &[("MPDF_COVERAGE", "warn")]);
+    assert!(
+        relaxed.said.contains("WARN: sentence without an anchor"),
+        "{}",
+        relaxed.said
+    );
+    assert_eq!(paper.errors(), ["lock check MPDF_COVERAGE"]);
+    paper.run_with(&["verify"], &[("MPDF_COVERAGE", "off")]);
+    assert_eq!(paper.errors(), ["lock check MPDF_COVERAGE"]);
+    assert_eq!(
+        paper.json("build/verify.json")["summary"]["coverage"],
+        Value::Null
+    );
+    let bad = paper.run_with(&["verify"], &[("MPDF_COVERAGE", "no")]);
+    assert!(
+        !bad.ok && bad.said.contains("MPDF_COVERAGE must be"),
+        "{}",
+        bad.said
+    );
+
+    // A mark passes only after the author has accepted its words.
+    paper.change(FILE, text, &format!("#interpretation[{text}]"));
+    assert!(!paper.run(&["verify"]).ok);
+    assert_eq!(paper.errors(), [format!("lock interpretation {text}")]);
+    let accepted = paper.good(&["accept"]);
+    assert!(
+        accepted.contains(&format!("accepted: added: interpretation {text}: 1")),
+        "{accepted}"
+    );
+    paper.good(&["verify"]);
+    paper.change(FILE, "is safe for", "is approved for");
+    assert!(
+        !paper.run(&["verify"]).ok,
+        "changed words need a new approval"
+    );
+}
+
+#[test]
+#[ignore = "needs typst and gnuplot"]
+fn what_counts_and_what_does_not() {
+    let paper = paper("cases");
+    let original = paper.read(FILE);
+    let same: &[&str] = &[];
+    let cases: &[(&str, &str, &[&str])] = &[
+        // What is an anchor.
+        (
+            "a value",
+            "It rose by #metric(\"rise\", unit: \"mm\").",
+            same,
+        ),
+        (
+            "a value in an equation",
+            "It rose by $x = #metric(\"rise\", math: true)$.",
+            same,
+        ),
+        (
+            "a claim over sentences",
+            "#claim(\"rise > 0\")[It rose. It rose a lot.]",
+            same,
+        ),
+        ("a figure", "The trend is clear (@fig:response).", same),
+        (
+            "a checked file",
+            "A script made it (#computed-by(\"rise\", \"analysis/summary.awk\")).",
+            same,
+        ),
+        (
+            "a literal",
+            "It has #literal(reason: \"a joke\")[42] legs.",
+            &["It has 42 legs."],
+        ),
+        ("an equation", "It is $x$ here.", &["It is $x$ here."]),
+        ("code", "It is `x` here.", &["It is x here."]),
+        (
+            "a reference to a section",
+            "#set heading(numbering: \"A\")\n== Sub <sub>\nSee @sub.",
+            &["See @sub."],
+        ),
+        // Where text can be.
+        (
+            "lists",
+            "- first\n- second _part_\n+ third\n/ term: fourth",
+            &["first", "second part", "third", "term: fourth"],
+        ),
+        ("a nested list", "- outer\n  - inner", &["outer", "inner"]),
+        ("a subsection", "== Details\nIt is so.", &["It is so."]),
+        (
+            "a footnote",
+            "#set footnote(numbering: \"*\")\nIt rose by #metric(\"rise\", unit: \"mm\")#footnote[It is safe.].",
+            &["It is safe."],
+        ),
+        (
+            "formatting",
+            "It *is* #emph[quite] #text(red)[safe].",
+            &["It is quite safe."],
+        ),
+        (
+            "settings in the text",
+            "#set text(red)\nIt is so. #set text(blue)\nIt is safe.\n\n#show \"x\": \"y\"\nAnd fine.",
+            &["It is so.", "It is safe.", "And fine."],
+        ),
+        (
+            "a block",
+            "#block[It is so.\n\nIt is safe.]",
+            &["It is so.", "It is safe."],
+        ),
+        (
+            "after an equation",
+            "The model is\n$ y = #metric(\"rise\", math: true) x $\nwhere x counts.",
+            same,
+        ),
+        (
+            "abbreviations",
+            "It is safe, e.g. here, as Doe et al. say (Fig. A).",
+            &["It is safe, e.g. here, as Doe et al. say (Fig. A)."],
+        ),
+        (
+            "not sentences",
+            "```\nIt is so.\n```\n#table[It is so.]\n#figure([x], caption: [It is so.])<x>\n$ x $",
+            &["figure-marker null", "figure-unreferenced x"],
+        ),
+        // Text that only the layout knows is not passed silently.
+        (
+            "the paper's own code",
+            "It is #context [safe].",
+            &["It is [?]."],
+        ),
+        (
+            "the same, marked",
+            "#statement[It is #context [safe].]",
+            same,
+        ),
+        // Marks.
+        (
+            "marks",
+            "#statement[It is so. It stays so.] #interpretation[That is good].",
+            same,
+        ),
+        (
+            "a mark over paragraphs",
+            "#interpretation[It is so.\n\nIt is safe.\n- And good.]",
+            same,
+        ),
+        (
+            "a mark around a part",
+            "It is safe, #interpretation[we think].",
+            &["It is safe, we think."],
+        ),
+        (
+            "a mark hides no number",
+            "#statement[It rose by 12 mm.]",
+            &["lint-number 12"],
+        ),
+        (
+            "a mark hides no comparison",
+            "#interpretation[It is higher.]",
+            &["lint-comparison higher"],
+        ),
+    ];
+    for (name, text, wanted) in cases {
+        paper.write(
+            FILE,
+            &original.replace(RESULTS, &format!("{text}\n\n{RESULTS}")),
+        );
+        assert_eq!(found(&paper), *wanted, "{name}");
+    }
+    // The abstract is strict too, and the text before the first heading is not.
+    let text = original.replace(ABSTRACT, "It is so. We took");
+    paper.write(
+        FILE,
+        &text.replace(
+            "= Methods",
+            "It is free.\n\n= Introduction\n\nThis too.\n\n= Methods",
+        ),
+    );
+    assert_eq!(found(&paper), ["It is so."]);
+
+    // A chapter in a file of its own.
+    paper.write(
+        "manuscript/chapter.typ",
+        "= Results of others\n\nIt is safe.\n",
+    );
+    paper.write(FILE, &(original.clone() + "\n#include \"chapter.typ\"\n"));
+    let more = "\"manuscript/style.css\", \"manuscript/chapter.typ\"]";
+    paper.change("mpdf.toml", "\"manuscript/style.css\"]", more);
+    assert_eq!(found(&paper), ["It is safe."]);
+}
+
+#[test]
+#[ignore = "needs typst and gnuplot"]
+fn the_author_chooses_the_strict_sections() {
+    let paper = paper("strict");
+    let original = paper.read(FILE);
+    let with = |list: &str, add: &str| {
+        let text = original.replace("  authors:", &format!("  strict: {list},\n  authors:"));
+        paper.write(FILE, &text.replace(RESULTS, &format!("{add}\n\n{RESULTS}")));
+        found(&paper)
+    };
+    assert_eq!(with("(\"Methods\",)", "It is so."), [""; 0]);
+    assert_eq!(with("()", "It is so."), [""; 0]);
+    assert_eq!(
+        with("(\"results\", \"Discussion\")", "It is so."),
+        ["strict-section Discussion", "It is so."]
+    );
+    // The list is in the lock, so nobody shortens it unseen.
+    assert!(!paper.run(&["verify"]).ok);
+    let errors = paper.errors();
+    assert!(
+        errors.contains(&"lock strict sections".into()),
+        "{errors:?}"
+    );
+    with("\"Results\"", "");
+    let report = paper.read("build/verify.json");
+    let wanted = "expects a list of section names";
+    assert!(report.contains(wanted), "{report}");
+}
+
+#[test]
+#[ignore = "needs typst and gnuplot"]
+fn literals_have_a_reason() {
+    let paper = paper("reasons");
+    paper.change(
+        FILE,
+        RESULTS,
+        &format!("{RESULTS} #statement[It has #literal[42] legs.]"),
+    );
+    assert_eq!(found(&paper), ["literal-reason 42"]);
+    paper.change(FILE, "#literal[", "#literal(reason: \" \")[");
+    assert_eq!(found(&paper), ["literal-reason 42"]);
+    paper.change(FILE, "\" \"", "\"we counted\"");
+    paper.good(&["accept"]);
+    let lock = paper.read("manuscript/paper.lock");
+    assert!(lock.contains("literal\t42\t1 (we counted)\n"), "{lock}");
+    paper.change(FILE, "we counted", "we guessed");
+    assert!(!paper.run(&["verify"]).ok);
+    assert_eq!(paper.errors(), ["lock literal 42"]);
+}
+
+#[test]
+#[ignore = "needs typst and gnuplot"]
+fn titles_and_descriptions_are_linted() {
+    let paper = paper("title");
+    let original = paper.read(FILE);
+    let title = |to: &str| {
+        paper.write(
+            FILE,
+            &original.replace("Response to dose: an example to replace", to),
+        );
+        found(&paper)
+    };
+    assert_eq!(
+        title("Twelve doses and 14.5 mm"),
+        ["lint-number 14.5", "lint-number-word Twelve"]
+    );
+    assert_eq!(title("A rise of #metric(\"rise\", unit: \"mm\")"), [""; 0]);
+    // The browser's tab and the PDF's properties show the same words.
+    let html = paper.read("build/paper.html");
+    let rise = paper.json("build/provenance.json")["metrics"]["rise"]["value"].clone();
+    let wanted = format!(
+        "<title>A rise of {}\u{202f}mm</title>",
+        rise.as_str().unwrap()
+    );
+    assert!(html.contains(&wanted), "{wanted}: {}", &html[..600]);
+
+    let alt = |to: &str| {
+        let from = "\"Scatter plot of response against dose. The points rise steadily.\"";
+        assert!(original.contains(from));
+        paper.write(FILE, &original.replace(from, to));
+        found(&paper)
+    };
+    assert_eq!(
+        alt("\"Points at 7 doses, higher at the end.\""),
+        ["lint-number 7", "lint-comparison higher"]
+    );
+    assert_eq!(alt("[Points at #metric(\"n_doses\") doses.]"), [""; 0]);
+    let doses = paper.json("build/provenance.json")["metrics"]["n_doses"]["value"].clone();
+    let wanted = format!("alt=\"Points at {} doses.\"", doses.as_str().unwrap());
+    assert!(paper.read("build/paper.html").contains(&wanted), "{wanted}");
+}
+
+/// Papers whose `mpdf.typ` comes from an earlier release stay as they are.
+#[test]
+#[ignore = "needs typst and gnuplot"]
+fn older_helpers_give_no_new_findings() {
+    let paper = Paper::new("older");
+    let helpers = include_str!("fixtures/mpdf-0.3.0.typ");
+    std::fs::remove_file(paper.0.join("manuscript/mpdf.typ")).unwrap();
+    paper.write("manuscript/mpdf.typ", helpers);
+    let text = paper
+        .read(FILE)
+        .replace("source, statement,", "literal, source,");
+    paper.write(
+        FILE,
+        &text.replace("#statement[They are invented.]", "They are #literal[7]."),
+    );
+    paper.good(&["accept"]);
+    let said = paper.good(&["verify"]);
+    assert!(
+        said.contains("sentences not classified (older mpdf.typ)"),
+        "{said}"
+    );
+    let lock = paper.read("manuscript/paper.lock");
+    assert!(
+        lock.contains("literal\t7\t1\n") && !lock.contains("strict"),
+        "{lock}"
+    );
+}

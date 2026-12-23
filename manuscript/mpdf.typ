@@ -14,7 +14,10 @@
 //                                        (SVG, PNG, JPEG, GIF, WebP or PDF)
 //   #allow-datasets("a", "b")            permit citations from several datasets
 //   #claim("slope > 0")[it rises]        a sentence backed by a test on metrics
-//   #literal[1.5]                        a deliberate constant (exempt from the lint)
+//   #interpretation[...]                 a judgement, which the author vouches for
+//   #statement[...]                      a definition, a method or another plain fact
+//                                        that the author vouches for
+//   #literal(reason: "...")[1.5]         a deliberate constant (exempt from the lint)
 //   #computed-by("slope", "queries/x.sql")  a Methods statement: the step that made
 //                                        the metric (or artifact) used that file
 //   #source("plots/fig1.gp")             a file named in the text, checked to lie
@@ -36,6 +39,12 @@
 // <prov-path> unless named with #source() or #computed-by(). #literal[]
 // exempts deliberate text from all of these. The gate fails on the markers
 // (MPDF_LINT=warn reports them only, MPDF_LINT=off skips the lint).
+//
+// Coverage: in the strict sections (`paper(strict: ...)`; Abstract, Methods and
+// Results by default) every sentence needs a value, a figure, a claim, a checked
+// file or a reference, or one of the two marks above. The template records the
+// text of each paragraph in a <prov-block> marker, and the gate classifies its
+// sentences (MPDF_COVERAGE=warn reports only, MPDF_COVERAGE=off skips it).
 //
 // The same source compiles to PDF (paged) and HTML (--features html). In HTML
 // the citations carry data-* attributes holding their hashes.
@@ -105,12 +114,14 @@
   _exempt.update(n => n - 1)
 }
 
-// A deliberate constant in the prose, e.g. "whiskers at #literal[1.5] IQR".
+// A deliberate constant in the prose, with the reason why nothing computes it:
+//   whiskers at #literal(reason: "whisker length of a box plot")[1.5] IQR
 // Recorded as <prov-literal> so reviewers can list every exemption.
-#let literal(body) = {
+#let literal(body, reason: none) = {
   let t = if type(body) == str { body } else if body.has("text") { body.text } else { repr(body) }
-  [#metadata((text: t))<prov-literal>]
+  [#metadata((text: t, reason: reason))<prov-literal>]
   _quiet(body)
+  [#metadata(none)<prov-literal-end>]
 }
 
 // Number words ("three", "twice") are numbers too: they go stale when the
@@ -125,6 +136,184 @@
 // A project file named in the prose: a path under a project directory, or a
 // file name with a script or data extension.
 #let _PATH = regex("\\b(?:(?:bin|queries|plots|analysis|data|kat|schema|manuscript|tests)/[\\w.-]+(?:/[\\w.-]+)*|[\\w-]+(?:/[\\w.-]+)*\\.(?:sql|gp|sh|awk|py|R|r|jl|csv|tsv|typ|mk))\\b")
+
+// --- The text as the gate reads it -------------------------------------------
+// Typst can take content apart before it is laid out, except what a `context`
+// makes. So a helper that uses one says before it what it shows:
+//   kind "text": the text `value`
+//   kind "claim", "mark": `body`, inside a claim or a mark
+//   kind "figure": a figure or table of checked values, labelled `value`
+#let _said(kind, value, body: none) = [#metadata((kind: kind, value: value, body: body))<prov-said>]
+
+#let _sequence = [*a* b].func()
+#let _styled = { set text(red); [a] }.func()
+#let _space = [ ].func()
+#let _context = (context none).func()
+#let _label-of(it) = if it.has("label") { str(it.label) } else { "" }
+#let _is-said(it) = type(it) == content and it.func() == metadata and _label-of(it) == "prov-said"
+
+// Every marker with one of these labels, anywhere in some content.
+#let _find(it, labels) = {
+  if type(it) == array { return it.map(x => _find(x, labels)).flatten() }
+  if type(it) != content { return () }
+  if it.func() == metadata {
+    if _label-of(it) in labels { return (it,) }
+    return if _is-said(it) { _find(it.value.body, labels) } else { () }
+  }
+  it.fields().values().map(x => _find(x, labels)).flatten()
+}
+
+// The symbols of an equation in a row, without their arrangement.
+#let _formula(it) = {
+  if type(it) == str { return it }
+  if type(it) == symbol { return str(it) }
+  if type(it) == array { return it.map(_formula).join(default: "") }
+  if type(it) != content or it.func() == _context { return "" }
+  if it.func() == _space { return " " }
+  if it.func() == metadata {
+    return if _is-said(it) and it.value.kind == "text" { it.value.value } else { "" }
+  }
+  if it.has("text") { return _formula(it.text) }
+  it.fields().values().map(_formula).join(default: "")
+}
+
+// The text and the markers of some content, in order, as pairs of kind and value:
+//   t text typed by the author    s text that a helper shows     x raw text
+//   a something checked           r a reference or citation      e an equation
+//   f the label of a figure with checked content                 h a heading
+//   ? text that only the layout knows                            b a break
+//   item, claim, mark, lit, note  the start of such a part; `end` ends it
+#let _BREAK = (("b", ""),)
+#let _tokens(it) = {
+  if type(it) == str { return (("t", it),) }
+  if type(it) != content { return () }
+  let f = it.func()
+  if f == _sequence {
+    let all = ()
+    let said = false
+    for c in it.children {
+      if said and c.func() == _context { said = false; continue }
+      if _is-said(c) { said = true }
+      all += _tokens(c)
+    }
+    return all
+  }
+  if f == _styled { return _tokens(it.child) }
+  if f == _space or f == linebreak or f == h { return (("t", " "),) }
+  if f == raw { return if it.at("block", default: false) { _BREAK } else { (("x", it.text),) } }
+  if f == smartquote { return (("t", if it.at("double", default: true) { "\"" } else { "'" }),) }
+  if f == metadata {
+    let label = _label-of(it)
+    if label == "prov-ref" or label == "prov-method" { return (("a", it.value.kind),) }
+    if label == "prov-literal" { return (("lit", ""),) }
+    if label == "prov-literal-end" { return (("end", "lit"),) }
+    if label != "prov-said" { return () }
+    let (kind, value, body) = it.value
+    if kind == "text" { return (("s", value),) }
+    if kind == "figure" { return _BREAK + (("f", value),) + _BREAK }
+    return ((kind, value),) + _tokens(body) + (("end", kind),)
+  }
+  if f == ref { return (("r", str(it.target)),) }
+  if f == cite { return (("r", str(it.key)),) }
+  if f == math.equation {
+    return (("e", _formula(it.body)),) + if _find(it.body, ("prov-ref",)).len() > 0 { (("a", "metric"),) }
+  }
+  if f == figure {
+    let checked = _find(it, ("prov-ref",)).len() > 0
+    return _BREAK + if checked { (("f", _label-of(it)),) + _BREAK }
+  }
+  if f == heading {
+    let depth = if type(it.at("level", default: auto)) == int { it.level } else { it.at("depth", default: 1) }
+    let words = _tokens(it.body).filter(t => t.first() in ("t", "s", "x")).map(t => t.last()).join()
+    return _BREAK + (("h", str(depth) + " " + if words != none { words }),) + _BREAK
+  }
+  if f == footnote { return (("note", ""),) + _tokens(it.body) + (("end", "note"),) }
+  if f == list.item or f == enum.item { return _BREAK + (("item", ""),) + _tokens(it.body) + _BREAK }
+  if f == terms.item {
+    return _BREAK + (("item", ""),) + _tokens(it.term) + (("t", ": "),) + _tokens(it.description) + _BREAK
+  }
+  if f == _context or f == layout { return (("?", ""),) }
+  if f in (parbreak, pagebreak, colbreak, v, table, grid, image, bibliography, outline) { return _BREAK }
+  if it.has("text") { return _tokens(it.text) }
+  if it.has("children") { return it.children.map(_tokens).join(default: ()) }
+  if it.has("body") {
+    let inner = _tokens(it.body)
+    return if f in (block, align, pad, columns, rect, place, quote) { _BREAK + inner + _BREAK } else { inner }
+  }
+  ()
+}
+
+#let _plain(it) = {
+  let words = _tokens(it).filter(t => t.first() in ("t", "s", "x")).map(t => t.last())
+  words.join(default: "").trim()
+}
+
+// A marker for each paragraph, heading, list item and figure in the tokens.
+#let _block-markers(tokens) = {
+  let one = ()
+  for token in tokens + _BREAK {
+    if token.first() != "b" { one.push(token) } else if one.any(t => t.first() != "t" or t.last().trim() != "") {
+      [#metadata(one)<prov-block>]
+      one = ()
+    } else { one = () }
+  }
+}
+
+// The same content with such a marker before each paragraph, so that it has the
+// page. Nothing goes between the items of a list: that would make several lists.
+#let _with-blocks(it) = {
+  if type(it) != content { return it }
+  if it.func() == _styled { return _styled(_with-blocks(it.child), it.styles) }
+  if it.func() != _sequence { return _block-markers(_tokens(it)) + it }
+  let out = ()
+  let run = ()
+  let tokens = ()
+  let said = false
+  let in-list = false
+  for c in it.children {
+    let f = c.func()
+    if said and f == _context { said = false; run.push(c); continue }
+    if _is-said(c) { said = true }
+    let item = f in (list.item, enum.item, terms.item)
+    let t = _tokens(c)
+    let breaks = t.any(x => x.first() == "b")
+    let nested = breaks and f in (_sequence, _styled)
+    if nested or (item != in-list and f != _space and f != parbreak) {
+      out += (_block-markers(tokens), ..run)
+      (run, tokens) = ((), ())
+      in-list = item
+    }
+    if nested { out.push(_with-blocks(c)); continue }
+    run.push(c)
+    tokens += t
+    if breaks and not in-list {
+      out += (_block-markers(tokens), ..run)
+      (run, tokens) = ((), ())
+    }
+  }
+  (out + (_block-markers(tokens), ..run)).join()
+}
+
+// The lint for text that Typst does not lay out: the description of an image.
+#let _lint-plain(it) = context {
+  let page = here().page()
+  let literal = 0
+  let claimed = 0
+  for (kind, value) in _tokens(it) {
+    if kind == "lit" { literal += 1 }
+    if kind == "claim" { claimed += 1 }
+    if kind == "end" and value == "lit" { literal -= 1 }
+    if kind == "end" and value == "claim" { claimed -= 1 }
+    if kind != "t" or literal > 0 { continue }
+    for m in value.matches(_PATH) { [#metadata((text: m.text, page: page))<prov-path>] }
+    let rest = value.replace(_PATH, " ")
+    for m in rest.matches(_NUM) { [#metadata((text: m.text, page: page))<prov-bare>] }
+    for m in rest.matches(_NUMWORD) { [#metadata((text: m.text, page: page))<prov-bare-word>] }
+    if claimed == 0 {
+      for m in rest.matches(_COMPARE) { [#metadata((text: m.text, page: page))<prov-unbacked>] }
+    }
+  }
+}
 
 #let lint-numbers(body) = {
   show raw: it => {
@@ -264,6 +453,7 @@
   }
   let v = _quiet(if math and u != none { text(shown) } else { shown })
   _marker("metric", key, m.source, m)
+  _said("text", shown)
   context if target() == "html" and not math {
     html.elem("span", attrs: (
       "class": "prov-metric",
@@ -284,7 +474,9 @@
 // appendix: #cited-values().
 // `label:` labels the table so the text can reference it (the output
 // hygiene check requires every figure and table to be referenced).
-#let cited-values(caption: [Values cited in this document.], label: none) = context {
+#let cited-values(caption: [Values cited in this document.], label: none) = _said(
+  "figure", if label == none { "" } else { str(label) },
+) + context {
   let keys = query(<prov-ref>).map(it => it.value).filter(v => v.kind == "metric").map(v => v.key).dedup().sorted()
   let rows = keys.map(k => {
     let m = manifest.metrics.at(k)
@@ -417,6 +609,7 @@
     let m = manifest.metrics.at(k)
     k + " = " + m.value + if m.at("unit", default: "") != "" { " " + m.unit } else { "" }
   }).join(", ")
+  _said("claim", expr, body: body)
   // Comparisons inside the body are backed by this test (the prose lint
   // skips them); numbers and number words still need #metric().
   let backed = {
@@ -439,6 +632,31 @@
     if _claim-marks { _claim-mark(expr, holds, tip) }
   }
 }
+
+// --- What the author vouches for ----------------------------------------------
+// Sentences that no result can back. The words go in the results lock, so the
+// author sees each new one before accepting it. The lint still applies inside:
+// a mark does not excuse a number or a comparison without a source.
+#let _INTERPRETATION = ("interpretation", "the author's judgement", "\u{25C7}")
+#let _STATEMENT = ("statement", "stated by the author, not computed", "\u{25CB}")
+#let _marked(what, body) = {
+  let (kind, note, glyph) = what
+  _said("mark", kind, body: body)
+  context if target() == "html" {
+    let blocks = _tokens(body).any(t => t.first() == "b")
+    html.elem(if blocks { "div" } else { "span" }, attrs: ("class": "prov-" + kind, "title": note), {
+      body
+      if _claim-marks { html.elem("sup", attrs: ("class": "prov-mark", "title": note), glyph) }
+    })
+  } else {
+    body
+    if _claim-marks { super(text(font: "DejaVu Sans", fill: luma(90), glyph)) }
+  }
+}
+// A judgement: what a result means, or what should follow from it.
+#let interpretation(body) = _marked(_INTERPRETATION, body)
+// A definition, a method or another plain fact.
+#let statement(body) = _marked(_STATEMENT, body)
 
 // Figure whose image is read from the CAS object named in the manifest, so
 // the picture always matches the hash that is cited. Returns a single figure
@@ -474,7 +692,9 @@
       + "image/png, image/jpeg, image/gif, image/webp or application/pdf, or pass format:)")
     f
   }
-  let img = image("/" + a.cas_path, format: fmt, width: width, alt: alt)
+  // The description can hold #metric(). It is linted like the text.
+  let described = if alt == none { none } else { _plain(alt) }
+  let img = image("/" + a.cas_path, format: fmt, width: width, alt: described)
   figure(
     kind: image,
     [#context if target() == "html" {
@@ -485,7 +705,7 @@
           "data-action-hash": a.action_hash,
           "data-dataset-root": a.dataset_root,
         ), img)
-      } else { img }#_marker("figure", key, key, a)],
+      } else { img }#_marker("figure", key, key, a)#_find(alt, ("prov-ref", "prov-claim", "prov-literal")).join()#_lint-plain(alt)],
     caption: [#caption #_badge(a.hash, title: _artifact-tooltip(key, a))],
   )
 }
@@ -510,7 +730,7 @@
 // content lies upstream of at least one thing the paper cites.
 // Both print the path in monospace; in HTML a <code class="prov-source">
 // whose tooltip says what was checked.
-#let _source-text(path, kind, tip) = _quiet(context {
+#let _source-text(path, kind, tip) = _quiet(_said("text", path) + context {
   if target() == "html" {
     html.elem("code", attrs: ("class": "prov-source", "data-path": path, "data-check": kind, "title": tip), path)
   } else {
@@ -553,13 +773,20 @@
   _source-text(path, "source", "checked: upstream of results cited in this document")
 }
 
-// Document template.
-#let paper(title: none, authors: (), abstract: none, body) = {
-  set document(title: title, author: authors, date: none)
+// Document template. In the sections named in `strict`, and their subsections,
+// every sentence needs an anchor or a mark. A name stands for each heading that
+// contains it: "Methods" also for "Materials and methods".
+#let paper(title: none, authors: (), abstract: none, strict: ("Abstract", "Methods", "Results"), body) = {
+  assert(type(strict) == array and strict.all(name => type(name) == str and name.trim() != ""),
+    message: "mpdf: paper strict: expects a list of section names, e.g. (\"Methods\", \"Results\")")
+  set document(title: if title == none { none } else { _plain(title) }, author: authors, date: none)
   set heading(numbering: _numbering("1."))
   set math.equation(numbering: _numbering("(1)"))
   set figure(numbering: _numbering("1"))
   set enum(numbering: _numbering("1."))
+  let title = if title != none { lint-numbers(title) }
+  let plain-abstract = abstract
+  let plain-body = body
   let abstract = if abstract != none { lint-numbers(abstract) }
   let body = lint-numbers(body)
   let dag = manifest.dag_root
@@ -607,12 +834,13 @@
       footer: _quiet(context {
         set text(size: 7.5pt, fill: luma(90))
         [Provenance DAG root #raw(short(dag, n: 16)) · #manifest.hash_algo]
-        if _claim-marks [ · #text(font: "DejaVu Sans", fill: _claim-tick, "\u{2713}") checked claim]
+        if _claim-marks [ · #text(font: "DejaVu Sans", fill: _claim-tick, "\u{2713}") checked claim · #text(font: "DejaVu Sans", _INTERPRETATION.last()) interpretation · #text(font: "DejaVu Sans", _STATEMENT.last()) statement]
         h(1fr)
         counter(page).display("1 / 1", both: true)
       }),
     )
     if _relaxed != "" [#metadata(_relaxed)<prov-relaxed>]
+    [#metadata(strict)<prov-strict>]
     align(center)[
       #text(size: 17pt, weight: "bold", title)
       #v(0.4em)
@@ -622,10 +850,11 @@
       v(0.8em)
       pad(x: 1.5cm)[
         #set text(size: 9.5pt)
-        *Abstract.* #abstract
+        *Abstract.* #_block-markers((("h", "1 Abstract"),))#lint-numbers(_with-blocks(plain-abstract))
       ]
       v(0.6em)
     }
-    body
+    _block-markers((("h", "1 "),))
+    lint-numbers(_with-blocks(plain-body))
   }
 }

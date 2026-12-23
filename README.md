@@ -388,7 +388,7 @@ numbers are those of your file.
 It is off unless you ask for it, because the order can carry meaning, for example
 in a series without a time column.
 
-## Guarding the prose: number lint and claims
+## Guarding the prose: number lint, claims and sentences
 
 merklepdf proves where a cited value came from. It cannot stop text that
 bypasses the citation helpers. The checks below, all run by `mpdf verify`, narrow that gap,
@@ -397,8 +397,10 @@ which matters most when a draft is written or edited by an AI model.
 * **Number lint.** The paper template marks every number in the text. A
   number is fine if it comes from `#metric()`, from generated numbering
   (headings, equations, figures, lists, references) or from raw/code. A
-  deliberate constant wrapped in `#literal[1.5]` is also fine; literals are
-  counted in the verify summary so a reviewer can audit them. In equations,
+  deliberate constant is also fine with the reason why nothing computes it:
+  `#literal(reason: "whisker length of a box plot")[1.5]`. Without a reason
+  there is a finding, `literal-reason`. Literals are counted in the verify
+  summary, and the results lock lists each with its reason. In equations,
   integers pass (exponents, small constants) and decimals are flagged, so a
   hand-typed `$ y = 12.19 + ... $` fails. Anything else fails the gate:
 
@@ -432,11 +434,12 @@ which matters most when a draft is written or edited by an AI model.
 
   The word lists are a heuristic. They catch the common ways a draft states
   a result without a source, not every way. `#literal[]` remains the escape
-  hatch, and every literal is counted in the summary and the results lock.
-  The lint covers the body text; the title and other `set document`
-  metadata are outside it. The example paper's own "three sensors" and
-  "three readings per sensor per day" now come from the `n_sensors` and
-  `n_replicates` metrics.
+  hatch. The lint covers the text, the title and the description of each
+  figure (`alt`). Both of the last may hold metrics:
+  `alt: [Daily means over #metric("n_days") days.]`. The example paper's own
+  "three-sensor array" comes from the `n_sensors` metric.
+* **Every sentence of a strict section.** See
+  [below](#every-sentence-is-anchored-or-marked).
 * **Checkable claims.** `#claim("expr")[sentence]` attaches a test to a
   qualitative sentence. `expr` is Typst code evaluated with every numeric
   metric in scope as a float:
@@ -459,7 +462,8 @@ which matters most when a draft is written or edited by an AI model.
 
   **Showing the claims.** Claims render as ordinary text by default. Build
   with `mpdf build --claim-marks` (`make CLAIM_MARKS=on`) to put a green tick after each claim and a
-  legend (`✓ checked claim`) in the footer. A claim whose test fails gets a
+  legend (`✓ checked claim`) in the footer. Interpretations get `◇` and
+  statements `○`. A claim whose test fails gets a
   red cross, so a draft built without the checks still shows it. In HTML
   the marker is a `sup.prov-mark`. With or without it, hovering over a claim
   shows its test, whether it holds, and the values it was evaluated on. The setting
@@ -515,6 +519,54 @@ holds, not that the test captures what the sentence means. A Methods
 statement proves which script ran, not that the prose describes what the
 script does. The code behind a metric and the Methods prose still need
 review.
+
+### Every sentence is anchored or marked
+
+"The sensors are safe for clinical use" has no number and no comparison, so the
+checks above let it pass. In the **strict sections**, which are the abstract and every
+section whose heading contains "Methods" or "Results", each sentence must therefore
+be one of these:
+
+| Class | The sentence has |
+|---|---|
+| Anchored | a `#metric()`, a `#claim()`, a reference to a verified figure or table, `#computed-by()`, `#source()`, or a citation |
+| Statement | `#statement[...]` around all of it: a definition, a method or another plain fact that the author vouches for |
+| Interpretation | `#interpretation[...]` around all of it: the author's judgement |
+
+Any other sentence fails:
+
+```
+verify: FAIL: sentence without an anchor on page 2, in Results: The sensors are safe for clinical use.
+verify:   back it with #metric(), #claim(), a figure, a checked file or a reference; or mark it #statement[] or #interpretation[] for the author to approve
+```
+
+- **A mark is for the author to approve.** Its words go in the results lock, so a new or
+  changed one fails until `mpdf accept`. The number and comparison lint applies inside a
+  mark too. In the PDF a mark is invisible; the HTML has a tooltip.
+- **Choose the sections** with `paper(strict: ("Methods", "Results", "Discussion"), ...)`.
+  A name stands for each heading that contains it, and for its subsections. A name
+  without a heading is a finding (`strict-section`), and the list is in the lock.
+- **Not sentences:** headings, captions, tables, blocks of code and equations on a line of
+  their own. List items and footnotes are.
+- **Counts:** the last line of `mpdf verify` has them, and `summary.coverage` in
+  `build/verify.json` has them for each section.
+- `MPDF_COVERAGE=warn` only reports, and `off` skips the check. Either way
+  [the paper says so](#relaxed-checks-show).
+
+What this does not show:
+
+- An anchor shows that a sentence has a checked element, not that every word follows
+  from it.
+- Sentences are found by the rules of English punctuation. "e.g.", "et al.", "Fig." and
+  the like do not end one, but an unusual abbreviation can.
+- Text that the paper's own code makes during the layout (`#context ...`) cannot be read
+  beforehand. In a strict section it is a finding, never passed silently.
+- An agent can still write marks and run `mpdf accept`. Look at what changed in
+  `manuscript/paper.lock`.
+
+A paper keeps its present behaviour until you copy the new `manuscript/mpdf.typ` and
+`style.css` from a folder made by `mpdf init`. Then give each literal a reason, anchor
+or mark the sentences that `mpdf verify` lists, and run `mpdf accept` once.
 
 ## Units and descriptions on metrics
 
@@ -736,7 +788,8 @@ derivations, but a mistake now has to be made twice, independently.
 
 `manuscript/paper.lock` records what the paper shows: each cited value with
 its unit, the SHA-256 of each figure, each claim and whether it holds, each
-reference's DOI, each literal, and the SHA-256 of each file a Methods
+reference's DOI, each literal with its reason, the words of each `#interpretation[]` and
+`#statement[]`, the strict sections, and the SHA-256 of each file a Methods
 statement names. It is committed with the paper.
 `mpdf verify` fails when the paper no longer matches it, and says exactly
 what changed:
@@ -756,8 +809,8 @@ a different gnuplot or font also shows up as a change (see
 
 ### Relaxed checks show
 
-Five settings make `mpdf verify` weaker: `MPDF_LINT`, `MPDF_HYGIENE`, `MPDF_KAT`,
-`MPDF_RETRACTED` and `MPDF_LOCK`. A paper made with one of them says so:
+Six settings make `mpdf verify` weaker: `MPDF_LINT`, `MPDF_COVERAGE`,
+`MPDF_HYGIENE`, `MPDF_KAT`, `MPDF_RETRACTED` and `MPDF_LOCK`. A paper made with one of them says so:
 
 - every page of the PDF, and the top of the HTML, has a line such as
   "Relaxed checks: prose lint (warn)";

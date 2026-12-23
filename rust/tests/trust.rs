@@ -6,101 +6,12 @@
 
 mod common;
 
-use std::path::PathBuf;
 use std::process::Command;
 
-use common::project;
+use common::starter::Paper;
 use serde_json::Value;
 
-const PROGRAM: &str = env!("CARGO_BIN_EXE_mpdf");
 const SUMMARY: &str = r#"inputs = ["build/data.csv", "analysis/summary.awk"]"#;
-
-struct Paper(PathBuf);
-
-struct Done {
-    ok: bool,
-    said: String,
-}
-
-impl Paper {
-    fn new(name: &str) -> Self {
-        let folder = std::env::temp_dir().join(format!("mpdf-trust-{}-{name}", std::process::id()));
-        std::fs::create_dir(&folder).unwrap();
-        let paper = Self(folder);
-        assert!(paper.run(&["init", "."]).ok);
-        let tools = project().join(".toolchain");
-        if tools.is_dir() {
-            let tools = tools.canonicalize().unwrap();
-            std::os::unix::fs::symlink(tools, paper.0.join(".toolchain")).unwrap();
-        }
-        paper
-    }
-
-    fn run_with(&self, args: &[&str], settings: &[(&str, &str)]) -> Done {
-        let mut command = Command::new(PROGRAM);
-        command.args(args).current_dir(&self.0);
-        let done = command.envs(settings.iter().copied()).output().unwrap();
-        let said = [done.stdout, done.stderr].concat();
-        Done {
-            ok: done.status.success(),
-            said: String::from_utf8_lossy(&said).into_owned(),
-        }
-    }
-
-    fn run(&self, args: &[&str]) -> Done {
-        self.run_with(args, &[])
-    }
-
-    fn good(&self, args: &[&str]) -> String {
-        let done = self.run(args);
-        assert!(done.ok, "{args:?}: {}", done.said);
-        done.said
-    }
-
-    fn read(&self, file: &str) -> String {
-        let text = std::fs::read(self.0.join(file)).unwrap();
-        String::from_utf8_lossy(&text).into_owned()
-    }
-
-    fn write(&self, file: &str, text: &str) {
-        std::fs::write(self.0.join(file), text).unwrap();
-    }
-
-    fn change(&self, file: &str, from: &str, to: &str) {
-        let text = self.read(file);
-        assert_eq!(text.matches(from).count(), 1, "{file}: {from}");
-        self.write(file, &text.replace(from, to));
-    }
-
-    fn json(&self, file: &str) -> Value {
-        serde_json::from_str(&self.read(file)).unwrap()
-    }
-
-    /// The findings that are errors, as `check key`.
-    fn errors(&self) -> Vec<String> {
-        let report = self.json("build/verify.json");
-        let findings = report["findings"].as_array().unwrap().iter();
-        findings
-            .filter(|f| f["severity"] == "error")
-            .map(|f| format!("{} {}", f["check"], f["key"]).replace('"', ""))
-            .collect()
-    }
-
-    fn hint(&self, file: &str, check: &str) -> String {
-        let report = self.json(file);
-        let findings = report["findings"].as_array().unwrap();
-        let finding = findings.iter().find(|f| f["check"] == check);
-        let finding = finding.unwrap_or_else(|| panic!("no {check}: {findings:?}"));
-        finding["hint"].as_str().unwrap().into()
-    }
-}
-
-impl Drop for Paper {
-    fn drop(&mut self) {
-        // The path is always one this test created, under the temp directory.
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 
 #[test]
 #[ignore = "needs typst and gnuplot"]
@@ -139,7 +50,7 @@ fn a_file_that_is_not_declared_fails_the_build() {
 fn a_chapter_that_is_not_declared_fails_the_build() {
     let paper = Paper::new("chapter");
     paper.good(&["accept"]);
-    paper.write("manuscript/more.typ", "More text.\n");
+    paper.write("manuscript/more.typ", "= More\n\nMore text.\n");
     let text = paper.read("manuscript/paper.typ");
     paper.write(
         "manuscript/paper.typ",
@@ -157,7 +68,7 @@ fn a_chapter_that_is_not_declared_fails_the_build() {
     paper.good(&["verify"]);
     // Now a change to it is not missed.
     let before = std::fs::read(paper.0.join("build/paper.pdf")).unwrap();
-    paper.write("manuscript/more.typ", "Other text.\n");
+    paper.write("manuscript/more.typ", "= More\n\nOther text.\n");
     paper.good(&["verify"]);
     let after = std::fs::read(paper.0.join("build/paper.pdf")).unwrap();
     assert!(before != after);

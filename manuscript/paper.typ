@@ -4,10 +4,10 @@
 // mpdf generates from provenance.db. Nothing is typed in by
 // hand, so the text cannot drift from the data. `make verify` checks this.
 
-#import "mpdf.typ": metric, cited-values, verified-bibliography, verified-fig, allow-datasets, claim, literal, computed-by, source, paper, manifest, short
+#import "mpdf.typ": metric, cited-values, verified-bibliography, verified-fig, allow-datasets, claim, literal, computed-by, source, statement, paper, manifest, short
 
 #show: paper.with(
-  title: [Linear drift in a three-sensor array: a reproducible worked example],
+  title: [Linear drift in a #metric("n_sensors", words: true)-sensor array: a reproducible worked example],
   authors: ("merklepdf example",),
   abstract: [
     We characterise slow drift in a small array of #metric("n_sensors")
@@ -15,8 +15,8 @@
     (#metric("n_readings") readings in total). Pooled readings average
     #metric("mean", unit: "a.u.") (SD #metric("sd", unit: "a.u.")) and rise by
     #metric("slope", unit: "a.u./day") ($R^2 = #metric("r_squared", math: true)$).
-    Every value and figure in this document is bound to a content hash in a
-    provenance DAG and checked by a compile-time consistency gate.
+    #statement[Every value and figure in this document is bound to a content hash
+    in a provenance DAG and checked by a compile-time consistency gate.]
   ],
 )
 
@@ -42,15 +42,15 @@ root* of the DAG, with hash #raw(short(manifest.artifacts.dataset.hash, n: 16)).
 
 The raw readings come from #source("data/sample_readings.csv"). Daily means
 per sensor are computed in SQL (#computed-by("fig1_data", "queries/fig1_summary.sql"))
-and plotted with a stateless gnuplot script (#computed-by("fig1", "plots/fig1.gp")). The pooled drift
-is the ordinary least-squares slope of reading $y$ on day $t$:
+and plotted with a stateless gnuplot script (#computed-by("fig1", "plots/fig1.gp")). #statement[The pooled drift
+is the ordinary least-squares slope of reading $y$ on day $t$:]
 
 $ hat(beta) = (sum_i (t_i - macron(t)) (y_i - macron(y))) / (sum_i (t_i - macron(t))^2),
   quad hat(alpha) = macron(y) - hat(beta) macron(t). $ <eq:ols>
 
 Both estimates in @eq:ols, and the coefficient of determination, are
-computed by #computed-by(("intercept", "slope", "r_squared"), "queries/summary_stats.sql"). The query is a pure function of
-the dataset blob, and every float is printed with a fixed precision.
+computed by #computed-by(("intercept", "slope", "r_squared"), "queries/summary_stats.sql"). #statement[The query is a pure function of
+the dataset blob, and every float is printed with a fixed precision.]
 Per-sensor slopes and ranges are computed by
 #computed-by(("slope_alpha", "slope_beta", "slope_gamma", "range_gamma"), "queries/sensor_stats.sql"),
 and the distribution of readings is drawn by #computed-by("fig2", "plots/fig2.gp").
@@ -73,7 +73,7 @@ beta and gamma respectively.
   [Daily mean reading per sensor. The colours (Okabe-Ito palette) are paired
    with distinct markers and dash patterns, so the figure can be read without
    colour vision.],
-  alt: "Line chart of daily mean readings for sensors alpha, beta and gamma over 14 days, all rising.",
+  alt: [Line chart of daily mean readings for sensors alpha, beta and gamma over #metric("n_days") days, all rising.],
 ) <fig:trend>
 
 @fig:spread shows the distribution of individual readings per sensor;
@@ -84,7 +84,7 @@ the widest range] (#metric("range_gamma", unit: auto)).
 #verified-fig(
   "fig2",
   [Distribution of all readings per sensor (box: interquartile range; line:
-   median; whiskers: #literal[1.5] IQR).],
+   median; whiskers: #literal(reason: "the usual whisker length of a box plot")[1.5] IQR).],
   width: 80%,
   alt: "Box plots of all readings for sensors alpha, beta and gamma.",
 ) <fig:spread>

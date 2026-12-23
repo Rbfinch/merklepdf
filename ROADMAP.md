@@ -38,10 +38,11 @@ The last column shows the roadmap phase that addresses each one.
 
 | Limitation | Consequence | Phase |
 |---|---|---|
-| The prose lint is a list of number and comparison words, in English only | "The sensors are safe for clinical use" passes with no anchor | 2 |
+| The prose lint is a list of number and comparison words, and sentences are split by rules, both for English only | A result in other words, or in another language, is not recognised as one | 2 |
+| An anchor covers its sentence, not each word of it | "The rise of 3 mm proves that it is safe" passes in a strict section | 2, 3 |
+| Marks need the author's approval, but an agent can run `mpdf accept` | An unsupported sentence can be marked and accepted | 3 |
 | A claim's test is not compared with its sentence | `#claim("slope_alpha > 0")[Alpha is slower than every other sensor]` passes | 2, 3 |
-| `#literal[]` needs no reason | An invented number can be wrapped and accepted | 2, 3 |
-| The title is outside the lint | A number typed in the title is not checked | 2 |
+| A literal's reason is not checked | An invented number can be wrapped with an invented reason and accepted | 3 |
 | References are checked for existence and retraction, not support | A real paper can be cited for something it does not say | 2, 3 |
 
 ### Responsibility
@@ -144,12 +145,20 @@ Stronger isolation differs between Linux and macOS and is not planned yet.
 
 **Goal:** no unclassified statement in a checked section.
 
+Done, for version 0.4.0:
+
+- Sentence coverage: in strict sections (Abstract, Methods and Results, unless the
+  paper says otherwise) every sentence needs an anchor or a mark, and the rest are
+  findings. The report counts them by class and section.
+- Two marks for the author to approve: `#interpretation[...]` for judgement and
+  `#statement[...]` for definitions, methods and other plain facts.
+- A required reason on `#literal[...]`.
+- The lint covers the title and the descriptions of figures.
+
+Still to do:
+
 | Item | Priority | Size |
 |---|---|---|
-| `#interpretation[...]`: marks a sentence as judgement for the author to approve | P1 | S |
-| Sentence coverage: in strict sections, every sentence needs an anchor or an interpretation mark, and the rest are findings | P1 | L |
-| A required reason on `#literal[...]` | P1 | S |
-| Lint the title and other metadata | P1 | S |
 | Generated phrases for direction, comparison and size of change, so the wording comes from the values | P1 | M |
 | Linked metrics: an estimate carries its interval, sample size and test, and is cited with them | P2 | M |
 | Supporting passage: each citation may quote the text it relies on, which the author sees at review | P2 | M |

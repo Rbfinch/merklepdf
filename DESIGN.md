@@ -157,7 +157,8 @@ Authors use helpers instead of typing results:
 | `#claim("test")[...]` | A sentence to a test on metrics |
 | `#computed-by(...)`, `#source(...)` | A file named in the Methods to the graph |
 | `#verified-bibliography()` | References to DOI registry metadata |
-| `#literal[...]` | Nothing: it marks a deliberate constant, which the lock records |
+| `#literal(reason: "...")[...]` | Nothing: it marks a deliberate constant, which the lock records with its reason |
+| `#statement[...]`, `#interpretation[...]` | Nothing: they mark a sentence that the author vouches for, and the lock records its words |
 
 Each helper leaves a hidden marker in the document. The gate evaluates the
 document once, collects the markers and checks them in these groups:
@@ -166,7 +167,9 @@ document once, collects the markers and checks them in these groups:
   only from successful steps, and shares one dataset root (or the declared
   ones).
 - **Prose:** claims hold, and no number, comparison or file path bypasses the
-  helpers.
+  helpers. In the strict sections every sentence has an anchor or a mark. The
+  template records each paragraph as a list of text and markers before the layout,
+  and the gate splits and classifies the sentences.
 - **Correctness:** known answers match and metrics are within their limits.
 - **References:** entries come from DOI metadata, and none is retracted.
 - **Output:** no Typst warnings, missing alt text, unreferenced figures or
@@ -229,6 +232,8 @@ plan for addressing them.
   it.
 - **Claims are only as good as their tests.** The gate checks the test, not
   whether the sentence says the same thing.
+- **An anchor covers its sentence, not each word of it,** and a marked sentence
+  rests on the author's word.
 - **References are checked for existence and status,** not for whether they
   support the sentence that cites them.
 - **The store is not tamper-proof.** Hashes reveal corruption and accidental

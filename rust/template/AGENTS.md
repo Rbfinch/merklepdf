@@ -15,8 +15,9 @@ what only they can judge.
 3. **Never invent a reference.** Add it by DOI, and read the work, or tell the
    author that you have not: the checks prove that it exists, not that it
    supports your sentence.
-4. **Never use `#literal[]` to silence a finding.** It is for fixed text such as a
-   number in a method's name. Tell the author about each one you add.
+4. **Never use `#literal()`, `#statement[]` or `#interpretation[]` to silence a
+   finding.** First look for what can back the sentence. They are for what nothing can
+   compute, the author has to approve each one, and a literal needs its true reason.
 5. **Never run `mpdf accept`.** It records the results as approved, and that is the
    author's decision. Show them the changes that `mpdf verify` lists.
 6. **Never relax a check:** set no `MPDF_` variable, and do not loosen a `.schema`
@@ -49,7 +50,7 @@ Read `build/verify.json`. While `ok` is `false`, take each item of `findings` wh
 Fix the cause, then run `mpdf verify` again. Read the warnings and notes as well.
 
 **The finding `lock` is different.** It says that a result, claim, reference,
-literal or named script is not what the author last accepted. If you did not mean
+literal, marked sentence or named script is not what the author last accepted. If you did not mean
 to change it, find out why it changed. If you did, stop there and report the
 change. In a new paper, "no results lock" means that nothing has been accepted
 yet. When `lock` findings are the only errors left, your part is done.
@@ -82,6 +83,9 @@ Import what you use at the top of the paper:
 | The script behind a result | `#computed-by("rise", "analysis/summary.awk")` |
 | A dataset or another source file | `#source("data/doses.csv")` |
 | A reference | `@key`, with `#verified-bibliography()` at the end |
+| A definition, a method or another plain fact that nothing computes | `#statement[We define drift as the slope over time.]` |
+| A judgement | `#interpretation[A drift this small rarely matters in practice.]` |
+| A fixed number that nothing computes | `#literal(reason: "whisker length of a box plot")[1.5]` |
 
 A claim's test is Typst code. It can use every numeric metric by its key, with
 `>`, `<`, `==`, `and`, `or`, `not` and `calc.abs()`.
@@ -89,6 +93,19 @@ A claim's test is Typst code. It can use every numeric metric by its key, with
 Words such as "largest", "higher" and "similar" count as comparisons wherever they
 stand, also when the metric is itself a maximum. Test what the sentence compares, or
 say it another way: "the readings went up to" instead of "the largest reading was".
+
+### Every sentence needs something behind it
+
+In the abstract, Methods and Results, or the sections in `paper(strict: ...)`, each
+sentence needs a metric, a claim, a verified figure, a named file or a reference. The
+finding `coverage` lists those that have none. For each, in this order:
+
+1. Back it, if a result, a file or a reference can. Add the metric if it is missing.
+2. Remove it, if nothing supports it and the paper does not need it.
+3. Otherwise mark the whole sentence with `#statement[]` or `#interpretation[]`.
+
+An anchor must support the sentence. Do not add an unrelated metric or reference to make
+the finding go away, and do not shorten the list of strict sections.
 
 ## Adding a value
 
@@ -142,8 +159,9 @@ The paper needs `references = "manuscript/references.tsv"` in the `[paper]` tabl
 When you hand the paper back, list:
 
 - each `lock` change, with the old and the new value;
-- each `#literal[]` you added and why;
+- each `#literal()` you added and why;
+- each `#statement[]` and `#interpretation[]` you added or changed, word for word;
 - each new `#claim`, with its test beside its sentence;
 - each new reference, and whether you read it;
-- sentences that are your interpretation and have no check behind them;
+- sentences outside the strict sections that are your interpretation;
 - the warnings and notes that are left.

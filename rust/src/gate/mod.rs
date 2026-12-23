@@ -29,7 +29,9 @@
 //! 13. every metric is within its declared limits;
 //! 14. Typst gave no warnings, images have alt text, figures and tables are
 //!     referred to, and the PDF (`MPDF_PDF`) has its fonts embedded
-//!     (`MPDF_HYGIENE`).
+//!     (`MPDF_HYGIENE`);
+//! 15. every sentence of a strict section has an anchor, or a mark that the author
+//!     vouches for it (`MPDF_COVERAGE`).
 //!
 //! A setting is `error`, `warn` or `off`. Findings of the steps that ran before
 //! the gate (`--findings`, `--build-log`) join the report. When the build
@@ -40,6 +42,7 @@ pub mod report;
 
 mod citations;
 mod document;
+mod prose;
 mod references;
 mod results;
 
@@ -83,6 +86,7 @@ pub struct Settings {
     pub lock: String,
     pub retracted: String,
     pub hygiene: String,
+    pub coverage: String,
     pub unverified: String,
     /// Findings that the build left.
     pub findings: Option<PathBuf>,
@@ -126,6 +130,7 @@ impl Settings {
                 "error or warn",
             )?,
             hygiene: policy("MPDF_HYGIENE", "error", THREE.0, THREE.1)?,
+            coverage: policy("MPDF_COVERAGE", "error", THREE.0, THREE.1)?,
             unverified: policy(
                 "MPDF_UNVERIFIED_REFS",
                 "warn",
@@ -157,6 +162,12 @@ impl Settings {
         let all = [
             ("MPDF_LINT", &self.lint, "error", "prose lint"),
             ("MPDF_HYGIENE", &self.hygiene, "error", "output checks"),
+            (
+                "MPDF_COVERAGE",
+                &self.coverage,
+                "error",
+                "sentence coverage",
+            ),
             ("MPDF_KAT", &self.kat, "warn", "known-answer tests"),
             (
                 "MPDF_RETRACTED",
@@ -464,6 +475,10 @@ impl Gate<'_, '_> {
         let datasets = citations::check(self)?;
         document::claims(self);
         document::lint(self);
+        let coverage = prose::Coverage::read(facts);
+        if let Some(coverage) = &coverage {
+            prose::check(self, coverage);
+        }
         let files = document::methods(self)?;
         let references = references::check(self)?;
         let limits = document::metric_limits(self);
@@ -487,7 +502,7 @@ impl Gate<'_, '_> {
         }
         self.shows_relaxed_checks();
         let uncovered = results::known_answers(self, &metrics)?;
-        let lock = results::lock(self, &metrics, &references.lock, &files);
+        let lock = results::lock(self, &metrics, &references.lock, &files, coverage.as_ref());
 
         let settings = self.settings;
         let count = |field: &str| list(facts, field).len();
@@ -510,6 +525,7 @@ impl Gate<'_, '_> {
                 "literals": count("literals"),
             })
         });
+        let covered = coverage.as_ref().filter(|_| settings.coverage != "off");
         let clean = (settings.hygiene != "off").then(|| {
             json!({
                 "typst_warnings": hygiene.warnings, "figures": count("figs"),
@@ -529,7 +545,7 @@ impl Gate<'_, '_> {
                 "retracted": references.retracted, "notices": references.notices,
                 "unused": references.unused,
             },
-            "lint": lint, "methods": {"computed_by": computed, "sources": sources},
+            "lint": lint, "coverage": covered.map(prose::Coverage::json), "methods": {"computed_by": computed, "sources": sources},
             "metric_limits": limits, "hygiene": clean, "known_answer": answered,
             "dataset_roots": roots, "allowed_datasets": datasets.allowed,
             "hash_algo": self.store.algorithm,
@@ -570,6 +586,11 @@ impl Gate<'_, '_> {
                 count("paths"),
                 count("literals")
             ),
+        };
+        line += &match (&coverage, settings.coverage.as_str()) {
+            (_, "off") => ", sentence coverage off".to_string(),
+            (Some(coverage), _) => coverage.line(),
+            (None, _) => ", sentences not classified (older mpdf.typ)".to_string(),
         };
         if settings.hygiene != "off" {
             let (figures, images) = (count("figs"), number(facts, "images"));

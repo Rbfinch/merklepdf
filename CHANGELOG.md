@@ -1,5 +1,21 @@
 # Changes
 
+## Not released yet
+
+- **Every sentence of the abstract, Methods and Results needs something checked behind
+  it**: a metric, a claim, a verified figure, a named file or a reference. If nothing
+  can, mark the whole sentence with `#statement[...]` (a definition, a method or another
+  plain fact) or `#interpretation[...]` (a judgement). The results lock lists the words of
+  each mark. `paper(strict: ...)` chooses the sections, and `MPDF_COVERAGE` relaxes the
+  check. `build/verify.json` counts the sentences by class and section.
+- `#literal(reason: "...")[1.5]`: a literal needs a reason, which goes in the lock.
+- The number and comparison lint covers the title and the description of each figure.
+  Both can hold metrics.
+
+Existing papers stay as they are: no new findings, and the same lock. To use the new
+checks, copy `manuscript/mpdf.typ`, `manuscript/style.css` and `AGENTS.md` from a folder
+made by `mpdf init`, follow `mpdf verify`, then run `mpdf accept` once.
+
 ## 0.3.0
 
 - Each step runs in a new folder that holds only its declared inputs, and so does

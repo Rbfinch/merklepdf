@@ -94,6 +94,18 @@ pub fn lint(gate: &mut Gate) {
             gate.report.say(&format!("verify:   {hint}"));
         }
     }
+    // Older helpers do not ask for a reason, and record none.
+    for literal in list(gate.facts, "reasons") {
+        if text(literal, "reason").trim().is_empty() {
+            let (page, words) = (
+                number(literal, "page").to_string(),
+                tidy(text(literal, "text")),
+            );
+            let message = format!("literal without a reason on page {page}: {words}");
+            let finding = Finding::new("literal-reason", &words, message);
+            gate.report.add(severity, finding.page(&page));
+        }
+    }
 }
 
 /// Check 12: The files that Methods statements name were used as they say, and have

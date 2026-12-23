@@ -6,6 +6,7 @@ use std::io::Read;
 use serde_json::Value;
 use sha2::Digest;
 
+use super::prose::Coverage;
 use super::report::{Finding, Severity, Stop};
 use super::{Gate, is_hash, list, text, tidy};
 use crate::manifest::save;
@@ -100,6 +101,7 @@ fn shown(
     metrics: &[&str],
     references: &[[String; 3]],
     files: &[String],
+    coverage: Option<&Coverage>,
 ) -> BTreeSet<[String; 3]> {
     let mut lines = BTreeSet::new();
     let mut add = |kind: &str, key: &str, value: String| {
@@ -168,8 +170,23 @@ fn shown(
     {
         *literals.entry(literal).or_default() += 1;
     }
+    let mut reasons: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for literal in list(gate.facts, "reasons") {
+        let reason = tidy(text(literal, "reason"));
+        if !reason.is_empty() {
+            let of = reasons.entry(text(literal, "text")).or_default();
+            of.insert(reason);
+        }
+    }
     for (literal, count) in literals {
-        add("literal", literal, count.to_string());
+        let why = reasons.get(literal).map_or(String::new(), |why| {
+            let why: Vec<&str> = why.iter().map(String::as_str).collect();
+            format!(" ({})", why.join("; "))
+        });
+        add("literal", literal, format!("{count}{why}"));
+    }
+    for [kind, key, value] in coverage.map(Coverage::lock).unwrap_or_default() {
+        add(&kind, &key, value);
     }
     lines
 }
@@ -247,12 +264,13 @@ pub fn lock(
     metrics: &[&str],
     references: &[[String; 3]],
     files: &[String],
+    coverage: Option<&Coverage>,
 ) -> &'static str {
     let policy = gate.settings.lock.clone();
     if policy == "off" {
         return "off";
     }
-    let lines = shown(gate, metrics, references, files);
+    let lines = shown(gate, metrics, references, files, coverage);
     let now: Shown = lines
         .iter()
         .map(|[kind, key, value]| ((kind.clone(), key.clone()), value.clone()))
