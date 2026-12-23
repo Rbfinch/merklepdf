@@ -22,7 +22,8 @@ const STATE: &str = "build/preview/draft.json";
 const QUERY: &str = "queries/summary_stats.sql";
 const DATA: &str = "data/sample_readings.csv";
 /// Every source file that a case below changes.
-const SOURCES: [&str; 11] = [
+const SOURCES: [&str; 12] = [
+    "analysis/slope_interval.awk",
     PAPER,
     LOCK,
     SNAPSHOT,
@@ -197,6 +198,7 @@ const EDITS: &[Case] = &[
     ("sentence without an anchor", "coverage", |c| c.edit(PAPER, "= Results\n", "It is safe. It is #context [safe].\n\n= Results\n")),
     ("literal without a reason", "literal-reason", |c| insert(c, "At #literal[7].")),
     ("cited without its interval", "estimate-alone", |c| c.edit(PAPER, "#estimate(\"slope\", unit: \"a.u./day\")", "#metric(\"slope\", unit: \"a.u./day\")")),
+    ("an interval in another unit", "estimate", |c| c.edit("analysis/slope_interval.awk", "slope - half), \"a.u./day\"", "slope - half), \"a.u.\"")),
     ("new passage", "lock", |c| insert(c, "So say #cited(<wilkinson2016>, passage: \"A text\").")),
     ("new mark", "lock", |c| insert(c, "#statement[We say so.]")),
     ("strict section not found", "strict-section", |c| c.edit(PAPER, "  abstract: [", "  strict: (\"Nowhere\",),\n  abstract: [")),
