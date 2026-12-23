@@ -260,6 +260,7 @@ const CASES: &[(&str, Change, &[&str])] = &[
         &[
             "build/fig1.svg is not recorded as a result of step plot:fig1",
             "the database and the text of step plot:fig1 differ in their outputs",
+            "the manifest's lineage_root does not match the recorded steps",
         ],
     ),
     (
@@ -270,6 +271,7 @@ const CASES: &[(&str, Change, &[&str])] = &[
             "the database and the text of step plot:fig1 differ in their outputs",
             "the manifest and the database differ in artifact fig1",
             "origin of figure fig1",
+            "the manifest's lineage_root does not match the recorded steps",
         ],
     ),
     (
@@ -278,6 +280,7 @@ const CASES: &[(&str, Change, &[&str])] = &[
         &[
             "no current step made build/fig1.svg",
             "the manifest and the database differ in artifact fig1",
+            "the manifest's lineage_root does not match the recorded steps",
         ],
     ),
     (
@@ -342,6 +345,29 @@ const CASES: &[(&str, Change, &[&str])] = &[
         ],
     ),
     (
+        "forged-lineage",
+        |p| {
+            p.forge(MANIFEST, |t| {
+                t.replacen("\"lineage_root\": \"", "\"lineage_root\": \"0", 1)
+            })
+        },
+        &[
+            "the manifest's lineage_root does not match the recorded steps",
+            "the HTML names another lineage_root",
+            "build/provenance.json has changed",
+            "differ in their inputs",
+        ],
+    ),
+    (
+        "forged-lineage-mark",
+        |p| {
+            p.forge(HTML, |t| {
+                t.replacen("data-lineage-root=\"", "data-lineage-root=\"0", 1)
+            })
+        },
+        &["the HTML names another lineage_root than the manifest"],
+    ),
+    (
         "forged-json",
         |p| p.forge(MANIFEST, |t| t + "}"),
         &[
@@ -401,6 +427,7 @@ const CASES: &[(&str, Change, &[&str])] = &[
             "differ in their inputs",
             "build/summary_stats.tsv has changed",
             "build/provenance.json has changed",
+            "the manifest's lineage_root does not match the recorded steps",
         ],
     ),
 ];
@@ -498,6 +525,9 @@ fn both_hashes() {
                         .unwrap();
                     let said = String::from_utf8_lossy(&output.stdout);
                     assert!(output.status.success(), "{hash}: {said}");
+                    let lineage = copy.json(MANIFEST)["lineage_root"].clone();
+                    let line = format!("audit: lineage_root {}\n", lineage.as_str().unwrap());
+                    assert!(said.contains(&line), "{hash}: {said}");
                 }
             });
         }
@@ -594,6 +624,82 @@ fn unusual_steps() {
     place.agrees();
     let (_, _, said) = place.audit();
     assert!(said.contains(" 10 steps"), "{said}");
+}
+
+/// A record from before `lineage_root` still passes, and the audit says so.
+#[test]
+#[ignore = "needs a built project"]
+fn a_record_without_lineage() {
+    let copy = Copy::new("audit-older");
+    copy.change(MANIFEST, |manifest| {
+        manifest.as_object_mut().unwrap().remove("lineage_root");
+    });
+    let html = copy.read(HTML);
+    let mark = html.find("<p class=\"prov-lineage\"").unwrap();
+    let end = mark + html[mark..].find("</p>").unwrap() + 4;
+    copy.write("older.html", &(html[..mark].to_string() + &html[end..]));
+    std::fs::copy(copy.path(PDF), copy.path("older.pdf")).unwrap();
+    for (out, file) in [(PDF, "older.pdf"), (HTML, "older.html")] {
+        let inputs = copy.sql_text(&format!(
+            "SELECT group_concat(e.label, '|') FROM edges e JOIN refs r ON r.action_hash = e.dst
+             WHERE r.name = '{out}' AND e.kind = 'in'"
+        ));
+        let mut args = vec!["put", "-o", out, "-s", "older"];
+        args.extend(inputs.split('|').flat_map(|input| ["-i", input]));
+        args.extend(["--", "cat", file]);
+        copy.run(PROGRAM, &args);
+    }
+    let place = Place {
+        files: copy,
+        is_crate: false,
+    };
+    place.agrees();
+    let (_, _, said) = place.audit();
+    assert!(said.contains("audit: lineage_root is missing"), "{said}");
+}
+
+/// A published result that the papers do not use counts too, with the steps
+/// behind it: a crate has them, and a change in one is found.
+#[test]
+#[ignore = "needs a built project"]
+fn a_result_the_papers_do_not_use() {
+    let copy = Copy::new("audit-spare");
+    let step = |name: &str, from: &str, key: &str| {
+        format!(
+            "\n[step.{name}]\nrun = [\"cat\", \"{from}\"]\ninputs = [\"{from}\"]\n\
+             out = {{ path = \"build/{name}.txt\"{key} }}\n"
+        )
+    };
+    let steps = copy.read("mpdf.toml")
+        + &step("behind", "data/sample_readings.schema", "")
+        + &step("spare", "build/behind.txt", ", key = \"spare\"");
+    copy.write("mpdf.toml", &steps);
+    copy.run(PROGRAM, &["crate", "dist/crate"]);
+    let to = std::env::temp_dir().join(format!("mpdf-audit-{}-spare", std::process::id()));
+    std::fs::rename(copy.path("dist/crate"), &to).unwrap();
+    let project = Place {
+        files: copy,
+        is_crate: false,
+    };
+    let packed = Place {
+        files: Copy(to),
+        is_crate: true,
+    };
+    for place in [project, packed] {
+        place.agrees();
+        place.sql("UPDATE executions SET command = 'cat other' WHERE step = 'behind'");
+        let (code, problems, said) = place.audit();
+        let found = "the database and the text of step behind differ in their command";
+        assert!(code == 1 && problems == [found], "{said}");
+        // A forger who also makes the action hash again changes the root.
+        let old = place.action("build/behind.txt");
+        let text = std::fs::read_to_string(place.object(&old)).unwrap();
+        let text = text.replace("arg=data/sample_readings.schema", "arg=other");
+        place.replace(&old, text.as_bytes());
+        let (code, problems, said) = place.audit();
+        let found = "the manifest's lineage_root does not match the recorded steps";
+        assert!(code == 1 && problems == [found], "{said}");
+    }
 }
 
 /// A forger who also makes every hash again is not found: that takes a

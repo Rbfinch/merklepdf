@@ -21,7 +21,7 @@ Silicon are on the
 [releases page](https://github.com/Rbfinch/merklepdf/releases). For example:
 
 ```sh
-v=0.1.1 target=x86_64-unknown-linux-musl   # or aarch64-unknown-linux-musl, aarch64-apple-darwin
+v=0.2.0 target=x86_64-unknown-linux-musl   # or aarch64-unknown-linux-musl, aarch64-apple-darwin
 url=https://github.com/Rbfinch/merklepdf/releases/download/v$v
 curl -fLO "$url/merklepdf-$v-$target.tar.gz" -fLO "$url/SHA256SUMS"
 sha256sum -c --ignore-missing SHA256SUMS   # on macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
@@ -194,7 +194,9 @@ data/*.csv ──(registered)──▶ dataset root
   `mpdf.toml` gives a `key`. It maps these logical keys (`fig1`, `summary_stats`,
   ...) to path, hash, action hash, media type, CAS path and dataset root, and
   holds every scalar metric from the tables marked `metrics = true`. Keys are sorted and there are no
-  timestamps, so the file is byte-identical whenever the DAG is.
+  timestamps, so the file is byte-identical whenever the DAG is. It ends with
+  two hashes of the whole, `dag_root` and `lineage_root`
+  ([below](#one-hash-for-the-whole-history-lineage_root)).
 * **`manuscript/mpdf.typ`** provides `#metric("key")`,
   `#verified-fig("key", [caption])`, `#allow-datasets(...)` and the `paper`
   template. Each helper
@@ -831,6 +833,7 @@ data, and checks that:
 * the manifest is the one the papers were built from, and agrees with the
   database and the metrics tables;
 * every value and figure marked in the HTML is the one in the manifest;
+* the two hashes of the whole, `dag_root` and `lineage_root`, are right;
 * source files that are present have not changed since the build.
 
 The exit code is 0 when all agree, 1 when there are problems and 2 when it could
@@ -846,6 +849,39 @@ trust, not the one in the crate: its sender could have changed it.
 
 Each step's *action text*, from which its action hash is made, is kept in the
 store for this. Steps last run by an older version have none until they run again.
+
+### One hash for the whole history: `lineage_root`
+
+`build/provenance.json` holds two hashes that each stand for the whole paper's
+results:
+
+| Value | Question it answers | Covers |
+|---|---|---|
+| `dag_root` | Are these the same results? | The key and hash of every published result |
+| `lineage_root` | Were they made in the same way, from the same data? | The same, and every step behind them: commands, settings, tool versions, data, source files and outputs |
+
+If a command changes and its result does not, `dag_root` stays the same and
+`lineage_root` changes. Runs that are no longer behind a result do not count.
+
+**To publish it,** give the full value somewhere you cannot quietly change later,
+such as a preprint, a registration or a signed git tag. The HTML shows it at the
+top. The PDF does not, because the value includes tool versions, and the PDF
+would then differ between computers that otherwise give the same bytes. To print
+it anyway, add `lineage-root` to the `#import` line of the paper and write
+`#lineage-root()`.
+
+**To check it,** run `bin/audit` on the project or the crate. It works the value
+out on its own, reports a problem if the record names another, and prints it:
+
+```
+audit: lineage_root 36ee990c0286cae0df96136f73a8a587ea2a5d70a292caa0e6b73888722d9874
+```
+
+Compare all of it with the published one. If they are the same, so is the history.
+
+**What it does not cover:** the text of the paper, which is compiled after the
+manifest is written, and who made the record or when. The place where you publish
+the value can show who and when.
 
 ## Determinism notes
 

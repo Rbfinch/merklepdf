@@ -234,9 +234,12 @@ impl Copy {
         let mut names = names().unwrap_or_default();
         if let Ok(text) = std::fs::read_to_string(self.path(MANIFEST))
             && let Ok(manifest) = serde_json::from_str::<Value>(&text)
-            && let Some(root) = manifest["dag_root"].as_str()
         {
-            names.push((root.into(), "root".into()));
+            for (field, name) in [("dag_root", "root"), ("lineage_root", "lineage")] {
+                if let Some(root) = manifest[field].as_str() {
+                    names.push((root.into(), name.into()));
+                }
+            }
         }
         let folder = self.0.display().to_string();
         move |text| {

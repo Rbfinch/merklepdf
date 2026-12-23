@@ -110,6 +110,12 @@ Artifacts are never changed. Only `refs` moves when a result changes, which is
 how the gate recognises a stale citation. Recursive views walk the edges to
 find an artifact's dataset roots and every execution upstream of it.
 
+Two hashes in the manifest stand for the whole. `dag_root` covers the published
+results. `lineage_root` also covers every step behind them, back to the data, by
+its action hash and outputs. It is not in the PDF by default, because it includes
+tool versions and the PDF should be the same on every computer. Neither is a Merkle
+tree: they are one hash of a sorted list, which is enough to compare two records.
+
 The store uses BLAKE3, or SHA-256 if asked for when it is created, and never
 mixes them.
 The results lock always uses SHA-256, so it reads the same with either.
