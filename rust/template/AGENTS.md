@@ -1,1 +1,146 @@
-../../AGENTS.md
+# Guide for AI agents
+
+This paper is made with merklepdf. Its numbers, figures and references come from
+recorded steps, and `mpdf verify` refuses the paper when the text and the results
+do not match. Your work is done when `mpdf verify` passes and the author has seen
+what only they can judge.
+
+## Rules
+
+1. **Never type a result.** Cite it with `#metric("key")`. This includes numbers
+   written as words.
+2. **Never state a comparison without its test.** Put it in
+   `#claim("test")[sentence]`. The test must say what the sentence says: a test
+   that is true for another reason is an error that no program finds.
+3. **Never invent a reference.** Add it by DOI, and read the work, or tell the
+   author that you have not: the checks prove that it exists, not that it
+   supports your sentence.
+4. **Never use `#literal[]` to silence a finding.** It is for fixed text such as a
+   number in a method's name. Tell the author about each one you add.
+5. **Never run `mpdf accept`.** It records the results as approved, and that is the
+   author's decision. Show them the changes that `mpdf verify` lists.
+6. **Never relax a check:** set no `MPDF_` variable, and do not loosen a `.schema`
+   file, a metric's limits or a known answer to make a finding go away. If one of
+   them is wrong, say so and let the author decide.
+7. **Never edit what is generated:** `build/`, `.cas/`, `provenance.db`,
+   `manuscript/paper.lock` and `manuscript/references.json`. Leave
+   `manuscript/mpdf.typ` and `bin/` alone too.
+
+If the data do not support a sentence, change the sentence. Do not change the
+analysis until it does.
+
+## The loop
+
+```sh
+mpdf verify          # build, check, and write build/verify.json
+```
+
+Read `build/verify.json`. While `ok` is `false`, take each item of `findings` whose
+`severity` is `error`:
+
+| Field | Meaning |
+|---|---|
+| `check` | The kind of problem |
+| `key` | What to fix: a metric, a figure, a test, or `file:line:column` |
+| `page` | Where it is in the paper |
+| `expected`, `actual` | What was wanted and what was found. For an unknown key, `expected` lists the valid ones |
+| `hint` | How to fix it |
+
+Fix the cause, then run `mpdf verify` again. Read the warnings and notes as well.
+
+**The finding `lock` is different.** It says that a result, claim, reference,
+literal or named script is not what the author last accepted. If you did not mean
+to change it, find out why it changed. If you did, stop there and report the
+change. In a new paper, "no results lock" means that nothing has been accepted
+yet. When `lock` findings are the only errors left, your part is done.
+
+## Where things are
+
+| File | What it holds |
+|---|---|
+| `mpdf.toml` | The datasets, tools and steps, and the paper's own files |
+| `manuscript/paper.typ` | The text, in [Typst](https://typst.app/docs) |
+| `data/` | The datasets, each with a `.schema` that says what it must look like |
+| `kat/` | Small datasets with answers worked out by hand |
+| `build/provenance.json` | Every metric and artifact, with its value and its step. Made by the build |
+
+The scripts of the steps are where `mpdf.toml` says. `mpdf list metrics` shows the
+tables that hold metrics.
+
+## Writing
+
+Import what you use at the top of the paper:
+`#import "mpdf.typ": claim, computed-by, metric, paper, source, verified-fig`
+
+| To write | Use |
+|---|---|
+| A value | `#metric("rise")` |
+| A value with its unit | `#metric("rise", unit: "mm")`. It fails if the recorded unit differs |
+| A small count as a word | `#metric("n_doses", words: true)` |
+| A comparison or a trend | `#claim("mean_highest > mean_lowest")[The response rose]` |
+| A figure | `#verified-fig("response", [Caption.], alt: "What it shows") <fig:response>`, and `@fig:response` in the text |
+| The script behind a result | `#computed-by("rise", "analysis/summary.awk")` |
+| A dataset or another source file | `#source("data/doses.csv")` |
+| A reference | `@key`, with `#verified-bibliography()` at the end |
+
+A claim's test is Typst code. It can use every numeric metric by its key, with
+`>`, `<`, `==`, `and`, `or`, `not` and `calc.abs()`.
+
+Words such as "largest", "higher" and "similar" count as comparisons wherever they
+stand, also when the metric is itself a maximum. Test what the sentence compares, or
+say it another way: "the readings went up to" instead of "the largest reading was".
+
+## Adding a value
+
+1. Find the step whose table has `metrics = true` in `mpdf.toml`, or add a step.
+2. Let its script print one more line, with tabs between the columns:
+   `key`, value, unit, description, limits. `-` means none. Limits look like
+   `int >=1`, `>=0` or `[0,1]`.
+3. Work out the answer by hand for the small dataset, in `kat/<name>/metrics.tsv`:
+   the key, a tab and the answer. Show the working in a comment, which starts with
+   `#`. Do not copy the program's output: that would test nothing.
+4. Cite it in the paper and run `mpdf verify`.
+
+## Adding a figure or another step
+
+Add a table to `mpdf.toml`:
+
+```toml
+[step.response]
+run = ["gnuplot", "-e", "out='{out}'", "analysis/response.gp"]
+stdin = "build/data.csv"
+inputs = ["analysis/response.gp"]
+tools = ["gnuplot"]
+out = { path = "build/response.svg", key = "response", type = "image/svg+xml" }
+```
+
+- **List every file that the step reads** in `inputs` or `stdin`, its own script
+  too. A change to a file that is not listed goes unnoticed.
+- `{out}` becomes the path to write to. Without it, what the command prints is the
+  output.
+- Name each program in `tools`, with a `[tool.NAME]` table that says how to ask for
+  its version.
+- The same input must always give the same bytes: write no dates, set the seed of
+  random numbers, and sort what has no order of its own.
+
+## Adding a reference
+
+The paper needs `references = "manuscript/references.tsv"` in the `[paper]` table.
+
+1. Add a line to that file, with tabs between the columns: key, DOI, family name of
+   the first author, year, and some words of the title.
+2. Run `mpdf references`. It asks doi.org, so it needs the network. If it does not
+   agree with your line, you may have the wrong work: look it up again rather than
+   copying what the registry says.
+3. Cite it with `@key`.
+
+## What to tell the author
+
+When you hand the paper back, list:
+
+- each `lock` change, with the old and the new value;
+- each `#literal[]` you added and why;
+- each new `#claim`, with its test beside its sentence;
+- each new reference, and whether you read it;
+- sentences that are your interpretation and have no check behind them;
+- the warnings and notes that are left.

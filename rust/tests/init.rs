@@ -95,7 +95,7 @@ fn a_new_paper_passes_every_check() {
     assert_eq!(mode & 0o100, 0o100);
 }
 
-const GUIDE: &str = include_str!("../../AGENTS.md");
+const GUIDE: &str = include_str!("../template/AGENTS.md");
 
 /// An agent believes its guide, so every name in it must be real.
 #[test]

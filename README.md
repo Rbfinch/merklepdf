@@ -698,7 +698,7 @@ a different gnuplot or font also shows up as a change (see
 
 ## Feedback loop for AI agents: `verify --json`
 
-[AGENTS.md](AGENTS.md) is the guide for the agent: the rules, this loop, how to
+[AGENTS.md](rust/template/AGENTS.md) is the guide for the agent: the rules, this loop, how to
 add a value, a figure or a reference, and what to leave to the author, such as
 `mpdf accept`. `mpdf init` puts it in every new paper. Tools that read another file
 name need a pointer to it. For Claude Code, that is a file `CLAUDE.md` with the
