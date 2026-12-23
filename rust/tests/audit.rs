@@ -623,7 +623,7 @@ fn unusual_steps() {
     };
     place.agrees();
     let (_, _, said) = place.audit();
-    assert!(said.contains(" 10 steps"), "{said}");
+    assert!(said.contains(" 11 steps"), "{said}");
 }
 
 /// A record from before `lineage_root` still passes, and the audit says so.

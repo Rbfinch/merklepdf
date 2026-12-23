@@ -388,6 +388,240 @@ fn generated_numbers_pass_and_typed_ones_do_not() {
     }
 }
 
+/// A paper whose table also has the given rows: key, value and unit.
+fn paper_with(name: &str, rows: &[[&str; 3]]) -> Paper {
+    let paper = Paper::new(name);
+    let mut script = paper.read("analysis/summary.awk");
+    let end = script.rfind('}').unwrap();
+    let print = rows.iter().map(|[key, value, unit]| {
+        format!("  print \"{key}\", \"{value}\", \"{unit}\", \"A test\", \"-\"\n")
+    });
+    script.insert_str(end, &print.collect::<String>());
+    paper.write("analysis/summary.awk", &script);
+    let text = paper.read(FILE);
+    let import = text.lines().find(|line| line.starts_with("#import"));
+    paper.change(FILE, import.unwrap(), "#import \"mpdf.typ\": *");
+    paper
+}
+
+/// What the paper says in Results, without tags, or why it does not compile.
+fn said(paper: &Paper, original: &str, text: &str) -> String {
+    let text = format!("START {text} END");
+    paper.write(
+        FILE,
+        &original.replace(RESULTS, &format!("{text}\n\n{RESULTS}")),
+    );
+    paper.run_with(&["verify"], &[("MPDF_LOCK", "off")]);
+    let report = paper.json("build/verify.json");
+    let findings = report["findings"].as_array().unwrap();
+    if let Some(finding) = findings.iter().find(|f| f["severity"] == "error") {
+        return finding["message"].as_str().unwrap().into();
+    }
+    let html = paper.read("build/paper.html");
+    let html = html
+        .split_once("START")
+        .unwrap()
+        .1
+        .split_once("END")
+        .unwrap()
+        .0;
+    let mut inside = false;
+    let shown = html.chars().filter(|c| {
+        let tag = inside || *c == '<';
+        inside = if *c == '<' { true } else { inside && *c != '>' };
+        !tag
+    });
+    shown
+        .collect::<String>()
+        .replace(['\u{202f}', '\n'], " ")
+        .trim()
+        .into()
+}
+
+#[test]
+#[ignore = "needs typst and gnuplot"]
+fn phrases_follow_from_the_values() {
+    let rows = [
+        ["up", "2.0", "mm"],
+        ["down", "-1.5", "mm"],
+        ["zero", "0.00", "mm"],
+        ["near", "2.003", "mm"],
+        ["kilo", "2.0", "kg"],
+        ["word", "none", "mm"],
+        ["sure", "0.4", "mm"],
+        ["sure.low", "0.1", "mm"],
+        ["sure.high", "0.9", "mm"],
+        ["vague", "0.4", "mm"],
+        ["vague.low", "-0.1", "mm"],
+        ["vague.high", "0.9", "mm"],
+        ["edge", "-0.4", "mm"],
+        ["edge.low", "-0.9", "mm"],
+        ["edge.high", "0", "mm"],
+        ["share", "12", "%"],
+        ["more", "15.5", "%"],
+    ];
+    let paper = paper_with("phrases", &rows);
+    let original = paper.read(FILE);
+    let cases = [
+        ("#direction(\"up\")", "rose"),
+        ("#direction(\"down\")", "fell"),
+        ("#direction(\"zero\")", "did not change"),
+        ("#direction(\"sure\")", "rose"),
+        ("#direction(\"vague\")", "did not clearly change"),
+        ("#direction(\"edge\")", "did not clearly change"),
+        (
+            "#direction(\"down\", words: (\"grew\", \"shrank\", \"stayed\"))",
+            "shrank",
+        ),
+        (
+            "#direction(\"vague\", words: (\"grew\", \"shrank\", \"stayed\"))",
+            "stayed",
+        ),
+        ("#comparison(\"up\", \"down\")", "higher than"),
+        ("#comparison(\"down\", \"up\")", "lower than"),
+        ("#comparison(\"up\", \"up\")", "the same as"),
+        ("#change(\"up\", \"mean_highest\")", "rose by 150%"),
+        (
+            "#change(\"mean_highest\", \"up\", digits: 1)",
+            "fell by 60.0%",
+        ),
+        ("#change(\"up\", \"zero\")", "fell by 100%"),
+        ("#change(\"up\", \"up\")", "did not change"),
+        ("#change(\"up\", \"near\")", "rose by less than 1%"),
+        ("#change(\"up\", \"near\", digits: 2)", "rose by 0.15%"),
+        (
+            "#change(\"up\", \"near\", percent: false)",
+            "rose by 0.003 mm",
+        ),
+        (
+            "#change(\"up\", \"down\", percent: false)",
+            "fell by 3.5 mm",
+        ),
+        (
+            "#change(\"share\", \"more\", percent: false)",
+            "rose by 3.5 percentage points",
+        ),
+    ];
+    // All at once, since each is a sentence of its own.
+    let all: Vec<&str> = cases.iter().map(|c| c.0).collect();
+    let wanted: Vec<&str> = cases.iter().map(|c| c.1).collect();
+    assert_eq!(
+        said(&paper, &original, &all.join(" / ")),
+        wanted.join(" / ")
+    );
+    let wrong = [
+        (
+            "#direction(\"word\")",
+            "metric 'word' = 'none' is not a number",
+        ),
+        ("#direction(\"upp\")", "did you mean 'up'?"),
+        (
+            "#direction(\"up\", words: (\"a\", \"b\"))",
+            "expects 3 or 4 texts",
+        ),
+        (
+            "#comparison(\"up\", \"kilo\")",
+            "metric 'up' is in 'mm' and 'kilo' in 'kg'",
+        ),
+        (
+            "#change(\"up\", \"kilo\")",
+            "metric 'up' is in 'mm' and 'kilo' in 'kg'",
+        ),
+        (
+            "#change(\"zero\", \"up\")",
+            "a percentage needs a first value above zero",
+        ),
+        (
+            "#change(\"up\", \"down\")",
+            "a percentage needs a first value above zero",
+        ),
+    ];
+    for (text, message) in wrong {
+        let said = said(&paper, &original, text);
+        assert!(said.contains(message), "{text}: {said}");
+    }
+    // The phrase is an anchor, and its words are locked.
+    paper.write(
+        FILE,
+        &original.replace(RESULTS, &format!("It #direction(\"up\"). {RESULTS}")),
+    );
+    paper.good(&["accept"]);
+    let lock = paper.read("manuscript/paper.lock");
+    assert!(lock.contains("phrase\tdirection up\trose\n"), "{lock}");
+    paper.change(
+        "analysis/summary.awk",
+        "\"up\", \"2.0\"",
+        "\"up\", \"-2.0\"",
+    );
+    assert!(!paper.run(&["verify"]).ok);
+    assert_eq!(
+        paper.errors(),
+        [
+            "lock metric up",
+            "lock phrase direction up",
+            "lock source analysis/summary.awk"
+        ]
+    );
+}
+
+#[test]
+#[ignore = "needs typst and gnuplot"]
+fn estimates_show_all_that_belongs_to_a_value() {
+    let rows = [
+        ["full", "3.0", "mm"],
+        ["full.low", "-2.1", "mm"],
+        ["full.high", "3.9", "mm"],
+        ["full.level", "95", "%"],
+        ["full.n", "12", "-"],
+        ["full.p", "0.03", "-"],
+        ["full.test", "Welch t test", "-"],
+        ["small", "1", "mm"],
+        ["small.n", "4", "-"],
+        ["small.p", "<0.001", "-"],
+        ["half", "1", "mm"],
+        ["half.low", "0", "mm"],
+    ];
+    let paper = paper_with("estimates", &rows);
+    let original = paper.read(FILE);
+    let cases = [
+        (
+            "#estimate(\"full\", unit: auto)",
+            "3.0 mm (95% CI -2.1 to 3.9, n = 12, Welch t test, p = 0.03)",
+        ),
+        (
+            "#estimate(\"full\", interval: \"credible interval\")",
+            "3.0 (95% credible interval -2.1 to 3.9, n = 12, Welch t test, p = 0.03)",
+        ),
+        ("#estimate(\"small\")", "1 (n = 4, p &lt;0.001)"),
+    ];
+    for (text, wanted) in cases {
+        assert_eq!(said(&paper, &original, text), wanted, "{text}");
+    }
+    let wrong = [
+        (
+            "#estimate(\"half\")",
+            "needs both 'half.low' and 'half.high'",
+        ),
+        ("#estimate(\"rise\")", "nothing belongs to metric 'rise'"),
+        ("#estimate(\"full\", unit: \"kg\")", "is in 'mm', not 'kg'"),
+    ];
+    for (text, message) in wrong {
+        let said = said(&paper, &original, text);
+        assert!(said.contains(message), "{text}: {said}");
+    }
+}
+
+#[test]
+#[ignore = "needs typst and gnuplot"]
+fn passages_need_a_text() {
+    let paper = paper_with("passages", &[]);
+    let original = paper.read(FILE);
+    for text in ["#cited(<doe2020>)", "#cited(<doe2020>, passage: \" \")"] {
+        let said = said(&paper, &original, text);
+        assert!(said.contains("'doe2020' needs passage:"), "{text}: {said}");
+    }
+}
+
 /// Papers whose `mpdf.typ` comes from an earlier release stay as they are.
 #[test]
 #[ignore = "needs typst and gnuplot"]
@@ -399,6 +633,9 @@ fn older_helpers_give_no_new_findings() {
     let text = paper
         .read(FILE)
         .replace("source, statement,", "literal, source,");
+    let text = text
+        .replace("direction, ", "")
+        .replace("#direction(\"rise\")", "rose");
     paper.write(
         FILE,
         &text.replace("#statement[They are invented.]", "They are #literal[7]."),

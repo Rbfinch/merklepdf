@@ -13,6 +13,12 @@
 #   Sxx = 2 * sum (v - 11/3)^2 + 9 * (2 * 0.5^2) = 2 * 26 + 4.5 = 113/2
 #   sd = sqrt(Sxx / 17) = sqrt(113/34) = 1.8230549667
 #   r_squared = Sdx^2 / (Sdd * Sxx) = 64 / 678 = 32/339
+# 95% interval of the slope, with n - 2 = 16 degrees of freedom. A printed table of
+# Student's t gives 2.120 for 16 degrees and 97.5%.
+#   s^2 = (Sxx - Sdx^2 / Sdd) / 16 = (113/2 - 16/3) / 16 = 307/96
+#   half the interval = 2.120 * sqrt(307/96 / 12) = 2.120 * 0.51623 = 1.09441
+#   from 0.66667 - 1.09441 = -0.42774 to 0.66667 + 1.09441 = 1.76108
+# It includes zero: with one sensor falling, these data show no clear pooled drift.
 # Ranges: alpha 0.5..3.5 = 3; beta 2.5..7.5 = 5; gamma 2.5..5.5 = 3.
 #
 # key	expected (a number or a fraction a/b)	[tolerance]
@@ -24,6 +30,10 @@ n_replicates	2
 mean	11/3
 sd	1.8230549667
 slope	2/3
+slope.low	-0.42774
+slope.high	1.76108
+slope.level	95
+slope.n	18
 intercept	7/3
 r_squared	32/339
 slope_alpha	1

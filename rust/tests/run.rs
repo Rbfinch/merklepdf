@@ -63,6 +63,7 @@ impl Project {
             "data",
             "queries",
             "plots",
+            "analysis",
             "kat",
             "manuscript",
         ] {
@@ -332,8 +333,9 @@ fn only_changed_content_runs_again() {
     project
         .mpdf(&["build"])
         .good()
-        .says("0 run, 10 already up to date");
-    let touch = "find data queries plots manuscript bin mpdf.toml build -type f -exec touch {} +";
+        .says("0 run, 11 already up to date");
+    let touch =
+        "find data queries plots analysis manuscript bin mpdf.toml build -type f -exec touch {} +";
     project.call("sh", &["-c", touch]).good();
     project.append("mpdf.toml", "# a comment\n");
     project.mpdf(&["build"]).good();
@@ -558,7 +560,7 @@ fn more_steps_and_datasets() {
             .good()
             .text
     };
-    assert_eq!(ask(&metric), "\"2\"\ntrue\n10\n");
+    assert_eq!(ask(&metric), "\"2\"\ntrue\n11\n");
     assert_eq!(
         project.rows("SELECT name || '=' || value FROM params WHERE name = 'seed'"),
         ["seed=7"]
@@ -566,7 +568,7 @@ fn more_steps_and_datasets() {
 
     project.write("mpdf.toml", &before);
     project.mpdf(&["verify"]).good();
-    assert_eq!(ask(&metric), "null\nfalse\n7\n");
+    assert_eq!(ask(&metric), "null\nfalse\n8\n");
 }
 
 #[test]

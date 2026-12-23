@@ -96,6 +96,20 @@
           "path": "build/sensor_stats.tsv",
           "step": "query:sensor_stats"
         },
+        "slope_interval": {
+          "action_hash": "<action of build/slope_interval.tsv>",
+          "cas_path": ".cas/objects/f7/<build/slope_interval.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/slope_interval.tsv>",
+          "inputs": [
+            "analysis/slope_interval.awk",
+            "build/data.csv"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/slope_interval.tsv",
+          "step": "stats:slope_interval"
+        },
         "summary_stats": {
           "action_hash": "<action of build/summary_stats.tsv>",
           "cas_path": ".cas/objects/5e/<build/summary_stats.tsv>",
@@ -111,7 +125,7 @@
           "step": "query:summary_stats"
         }
       },
-      "dag_root": "4248fcffd813fa90fa1d2d46304589ac95fb83f78e726460380422d0cb9c8bdf",
+      "dag_root": "809a1742e09cb1fd560f59d35daae7fdd39c376b66b1599551d19f40cf49c063",
       "hash_algo": "blake3",
       "lineage_root": "<lineage>",
       "metrics": {
@@ -198,7 +212,7 @@
       },
       "schema": "merklepdf/manifest-v1"
     },
-    "messages": "manifest: wrote build/case.json (dag_root 4248fcffd813, lineage_root <lineage>, 8 artifacts, 8 metrics)\n",
+    "messages": "manifest: wrote build/case.json (dag_root 809a1742e09c, lineage_root <lineage>, 9 artifacts, 8 metrics)\n",
     "metrics": [
       "[\"all.of_it\",\"4\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"m/s\",\"it's \\\"quoted\\\" \\\\ back\\\\n é € 😀 %s $HOME `x`\",\"int >=0 [0,5]\"]",
       "[\"control\",\"6\",\"6D22DF4F22EB31F250F02397CC6E1931AC1CCDDEDF96CD0703E48BECD654EF98\",\"odd it's\",\"\u007f\\b\",\"form\\ffeed\",null]",

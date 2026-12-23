@@ -85,6 +85,20 @@
           "path": "build/sensor_stats.tsv",
           "step": "query:sensor_stats"
         },
+        "slope_interval": {
+          "action_hash": "<action of build/slope_interval.tsv>",
+          "cas_path": ".cas/objects/f7/<build/slope_interval.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/slope_interval.tsv>",
+          "inputs": [
+            "analysis/slope_interval.awk",
+            "build/data.csv"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/slope_interval.tsv",
+          "step": "stats:slope_interval"
+        },
         "summary_stats": {
           "action_hash": "<action of build/summary_stats.tsv>",
           "cas_path": ".cas/objects/5e/<build/summary_stats.tsv>",
@@ -224,6 +238,46 @@
           "unit": "a.u./day",
           "value": "0.346"
         },
+        "slope.high": {
+          "action_hash": "<action of build/slope_interval.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Upper end of the 95% confidence interval of the pooled slope",
+          "hash": "<build/slope_interval.tsv>",
+          "limits": "",
+          "source": "slope_interval",
+          "unit": "a.u./day",
+          "value": "0.396"
+        },
+        "slope.level": {
+          "action_hash": "<action of build/slope_interval.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Level of the confidence interval of the pooled slope",
+          "hash": "<build/slope_interval.tsv>",
+          "limits": "[0,100]",
+          "source": "slope_interval",
+          "unit": "%",
+          "value": "95"
+        },
+        "slope.low": {
+          "action_hash": "<action of build/slope_interval.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Lower end of the 95% confidence interval of the pooled slope",
+          "hash": "<build/slope_interval.tsv>",
+          "limits": "",
+          "source": "slope_interval",
+          "unit": "a.u./day",
+          "value": "0.297"
+        },
+        "slope.n": {
+          "action_hash": "<action of build/slope_interval.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "description": "Number of readings behind the pooled slope",
+          "hash": "<build/slope_interval.tsv>",
+          "limits": "int >=3",
+          "source": "slope_interval",
+          "unit": "",
+          "value": "126"
+        },
         "slope_alpha": {
           "action_hash": "<action of build/sensor_stats.tsv>",
           "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
@@ -257,7 +311,7 @@
       },
       "schema": "merklepdf/manifest-v1"
     },
-    "messages": "manifest: wrote build/case.json (dag_root <root>, lineage_root <lineage>, 7 artifacts, 15 metrics)\n",
+    "messages": "manifest: wrote build/case.json (dag_root <root>, lineage_root <lineage>, 8 artifacts, 19 metrics)\n",
     "metrics": [
       "[\"intercept\",\"12.19\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"OLS intercept (reading at day 0), pooled over sensors\",null]",
       "[\"mean\",\"14.79\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Mean of all readings, pooled over sensors and days\",null]",
@@ -271,6 +325,10 @@
       "[\"range_gamma\",\"7.21\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor gamma\",\">=0\"]",
       "[\"sd\",\"1.80\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u.\",\"Sample standard deviation (n - 1) of all readings\",\">=0\"]",
       "[\"slope\",\"0.346\",\"<build/summary_stats.tsv>\",\"summary_stats\",\"a.u./day\",\"OLS slope of reading on day, pooled over sensors\",null]",
+      "[\"slope.high\",\"0.396\",\"<build/slope_interval.tsv>\",\"slope_interval\",\"a.u./day\",\"Upper end of the 95% confidence interval of the pooled slope\",null]",
+      "[\"slope.level\",\"95\",\"<build/slope_interval.tsv>\",\"slope_interval\",\"%\",\"Level of the confidence interval of the pooled slope\",\"[0,100]\"]",
+      "[\"slope.low\",\"0.297\",\"<build/slope_interval.tsv>\",\"slope_interval\",\"a.u./day\",\"Lower end of the 95% confidence interval of the pooled slope\",null]",
+      "[\"slope.n\",\"126\",\"<build/slope_interval.tsv>\",\"slope_interval\",null,\"Number of readings behind the pooled slope\",\"int >=3\"]",
       "[\"slope_alpha\",\"0.347\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor alpha\",null]",
       "[\"slope_beta\",\"0.196\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor beta\",null]",
       "[\"slope_gamma\",\"0.496\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u./day\",\"OLS slope of reading on day for sensor gamma\",null]"
@@ -362,6 +420,20 @@
           "path": "build/sensor_stats.tsv",
           "step": "query:sensor_stats"
         },
+        "slope_interval": {
+          "action_hash": "<action of build/slope_interval.tsv>",
+          "cas_path": ".cas/objects/f7/<build/slope_interval.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/slope_interval.tsv>",
+          "inputs": [
+            "analysis/slope_interval.awk",
+            "build/data.csv"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/slope_interval.tsv",
+          "step": "stats:slope_interval"
+        },
         "summary_stats": {
           "action_hash": "<action of build/summary_stats.tsv>",
           "cas_path": ".cas/objects/5e/<build/summary_stats.tsv>",
@@ -383,7 +455,7 @@
       "metrics": {},
       "schema": "merklepdf/manifest-v1"
     },
-    "messages": "manifest: wrote build/case.json (dag_root <root>, lineage_root <lineage>, 7 artifacts, 0 metrics)\n",
+    "messages": "manifest: wrote build/case.json (dag_root <root>, lineage_root <lineage>, 8 artifacts, 0 metrics)\n",
     "metrics": []
   },
   "002": {
@@ -472,6 +544,20 @@
           "path": "build/sensor_stats.tsv",
           "step": "query:sensor_stats"
         },
+        "slope_interval": {
+          "action_hash": "<action of build/slope_interval.tsv>",
+          "cas_path": ".cas/objects/f7/<build/slope_interval.tsv>",
+          "dataset_root": "f98ab59c7230a93572776ab378340c05afab52fac188b272349fbf77af539b66",
+          "hash": "<build/slope_interval.tsv>",
+          "inputs": [
+            "analysis/slope_interval.awk",
+            "build/data.csv"
+          ],
+          "kind": "derived",
+          "media_type": "text/tab-separated-values",
+          "path": "build/slope_interval.tsv",
+          "step": "stats:slope_interval"
+        },
         "summary_stats": {
           "action_hash": "<action of build/summary_stats.tsv>",
           "cas_path": ".cas/objects/5e/<build/summary_stats.tsv>",
@@ -554,7 +640,7 @@
       },
       "schema": "merklepdf/manifest-v1"
     },
-    "messages": "manifest: wrote build/case.json (dag_root <root>, lineage_root <lineage>, 7 artifacts, 6 metrics)\n",
+    "messages": "manifest: wrote build/case.json (dag_root <root>, lineage_root <lineage>, 8 artifacts, 6 metrics)\n",
     "metrics": [
       "[\"range_alpha\",\"5.55\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor alpha\",\">=0\"]",
       "[\"range_beta\",\"3.35\",\"<build/sensor_stats.tsv>\",\"sensor_stats\",\"a.u.\",\"Range (max - min) of all readings from sensor beta\",\">=0\"]",

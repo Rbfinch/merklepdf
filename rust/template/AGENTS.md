@@ -71,21 +71,29 @@ tables that hold metrics.
 ## Writing
 
 Import what you use at the top of the paper:
-`#import "mpdf.typ": claim, computed-by, metric, paper, source, verified-fig`
+`#import "mpdf.typ": claim, computed-by, direction, metric, paper, source, verified-fig`
 
 | To write | Use |
 |---|---|
 | A value | `#metric("rise")` |
 | A value with its unit | `#metric("rise", unit: "mm")`. It fails if the recorded unit differs |
 | A small count as a word | `#metric("n_doses", words: true)` |
-| A comparison or a trend | `#claim("mean_highest > mean_lowest")[The response rose]` |
+| A value with its interval | `#estimate("rise", unit: auto)`, if the table has `rise.low` and `rise.high` |
+| Up or down | `The response #direction("rise")`: "rose", "fell" or "did not change" |
+| More or less | `#comparison("a", "b")`: "higher than"; `#change("a", "b")`: "rose by 12%" |
+| Another comparison or trend | `#claim("mean_highest > mean_lowest")[The response rose]` |
 | A figure | `#verified-fig("response", [Caption.], alt: "What it shows") <fig:response>`, and `@fig:response` in the text |
 | The script behind a result | `#computed-by("rise", "analysis/summary.awk")` |
 | A dataset or another source file | `#source("data/doses.csv")` |
 | A reference | `@key`, with `#verified-bibliography()` at the end |
+| A reference with the text it relies on | `#cited(<key>, passage: "...", where: "p. 3")` |
 | A definition, a method or another plain fact that nothing computes | `#statement[We define drift as the slope over time.]` |
 | A judgement | `#interpretation[A drift this small rarely matters in practice.]` |
 | A fixed number that nothing computes | `#literal(reason: "whisker length of a box plot")[1.5]` |
+
+Prefer the phrases that follow from the values: they cannot contradict them. A passage
+must be copied word for word from the work itself. If you have not read it there, write
+`@key` and tell the author.
 
 A claim's test is Typst code. It can use every numeric metric by its key, with
 `>`, `<`, `==`, `and`, `or`, `not` and `calc.abs()`.
@@ -162,6 +170,6 @@ When you hand the paper back, list:
 - each `#literal()` you added and why;
 - each `#statement[]` and `#interpretation[]` you added or changed, word for word;
 - each new `#claim`, with its test beside its sentence;
-- each new reference, and whether you read it;
+- each new reference, whether you read it, and each passage you quoted;
 - sentences outside the strict sections that are your interpretation;
 - the warnings and notes that are left.

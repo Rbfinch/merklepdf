@@ -15,7 +15,7 @@ use common::{Answers, Copy, PROGRAM};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
-const FOLDERS: &str = "bin data kat manuscript none plots queries";
+const FOLDERS: &str = "analysis bin data kat manuscript none plots queries";
 
 fn run(copy: &Copy, to: &str, set: &[(&str, &str)]) -> Output {
     copy.command(PROGRAM)

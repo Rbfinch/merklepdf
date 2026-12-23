@@ -6,6 +6,7 @@ use std::io::Read;
 use serde_json::Value;
 use sha2::Digest;
 
+use super::estimates;
 use super::prose::Coverage;
 use super::report::{Finding, Severity, Stop};
 use super::{Gate, is_hash, list, text, tidy};
@@ -185,6 +186,12 @@ fn shown(
         });
         add("literal", literal, format!("{count}{why}"));
     }
+    for (key, words) in estimates::phrases(gate.facts) {
+        add("phrase", &key, words);
+    }
+    for (key, passage) in estimates::passages(gate.facts) {
+        add("passage", &key, passage);
+    }
     for [kind, key, value] in coverage.map(Coverage::lock).unwrap_or_default() {
         add(&kind, &key, value);
     }
@@ -353,7 +360,7 @@ pub fn lock(
     for change in &changes {
         let page = match change.kind.as_str() {
             "metric" | "figure" => gate.page(&change.key),
-            "reference" => gate.citation_page(&change.key),
+            "reference" | "passage" => gate.citation_page(&change.key),
             _ => String::new(),
         };
         let message = format!("results lock: {}", change.line());
