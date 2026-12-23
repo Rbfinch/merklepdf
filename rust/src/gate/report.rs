@@ -161,6 +161,12 @@ impl<'a> Report<'a> {
         Err(Stop)
     }
 
+    /// Whether nothing is wrong but results that the author has not accepted.
+    pub fn only_unaccepted(&self) -> bool {
+        let mut errors = self.findings.iter().filter(|(s, _)| *s == Severity::Error);
+        errors.all(|(_, finding)| finding.check == "lock")
+    }
+
     /// The report for `--json`.
     pub fn json(&self, document: &str) -> Value {
         let findings: Vec<Value> = self.findings.iter().map(|(s, f)| fields(*s, f)).collect();

@@ -70,6 +70,7 @@ your own. It needs `gnuplot` and the DejaVu fonts, and never overwrites a file.
 | `mpdf verify` | `make verify` | build, run the known-answer tests and check the paper |
 | `mpdf watch` | `make watch` | show a draft and check it after every save |
 | `mpdf accept` | `make accept` | record the paper's current results in `manuscript/paper.lock` |
+| `mpdf review` | | verify, then list [what only the author can judge](#what-only-the-author-can-judge-mpdf-review) |
 | `mpdf reproduce` | | build, then run every step twice more and compare the bytes |
 | `mpdf kat` | `make kat` | the known-answer tests alone |
 | `mpdf references` | `make references` | save DOI metadata for `manuscript/references.tsv` (network) |
@@ -869,6 +870,36 @@ passes. `MPDF_LOCK=warn` reports without failing; `off` skips the check.
 Figures are locked by SHA-256 of their bytes, whatever the store's hash, so
 a different gnuplot or font also shows up as a change (see
 [Pinned toolchain](#pinned-toolchain-byte-identical-output-across-machines)).
+
+### What only the author can judge: `mpdf review`
+
+The checks show that a number, a test or a reference exists. Whether the sentence says
+the same is for a person to decide. `mpdf review` runs `mpdf verify`, then lists each
+sentence with what stands behind it, and what to ask:
+
+```
+Claims (1): does each test say what its sentence says?
+
+  The sensors drift in the same direction.  [page 1, Results]
+      test slope_alpha > 0 and slope_beta > 0 [slope_alpha=0.347 a.u./day, slope_beta=0.196 a.u./day]
+
+Citations (1): does the work say this? Compare each passage with it
+
+  It follows common rules @sandve2013.  [page 1, Introduction]
+      cites sandve2013: "For Every Result, Keep Track of How It Was Produced" (Rule 1)
+```
+
+What needs the most judgement comes first: interpretations, statements and sentences
+with nothing behind them, then claims, citations and typed numbers, then the title,
+captions and descriptions. Sentences with values come last, since a value does not
+prove the rest of its sentence.
+
+- It works when `mpdf verify` passes, and also when only your approval of the results is
+  missing, so that you can read before you run `mpdf accept`. It changes nothing.
+- It names what it cannot list, such as the text of a table made by hand.
+- The same list is in `build/review.txt`, with the hash of each file the paper is made
+  from. The [next step](ROADMAP.md#phase-3-human-sign-off) is for the author to sign it,
+  and then to see only what is new. Until then it always lists everything.
 
 ### Relaxed checks show
 

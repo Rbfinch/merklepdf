@@ -3,6 +3,7 @@
 ```sh
 mpdf verify     # build the paper and check it: build/paper.pdf, build/paper.html
 mpdf watch      # write: shows a draft, and checks it after every save
+mpdf review     # list what only you can judge, each with what stands behind it
 mpdf accept     # record the results the paper now shows, once you have reviewed them
 ```
 

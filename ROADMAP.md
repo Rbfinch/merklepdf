@@ -176,9 +176,16 @@ finding that lists the ways to fix it, and the report gives coverage by class.
 **Goal:** the author's responsibility is explicit, and an agent cannot stand
 in for it.
 
+Done, not released yet:
+
+- `mpdf review` lists what needs judgement: each claim beside its test, and each
+  literal, interpretation, statement and citation. It can show only what is new since
+  the last signature, once there are signatures.
+
+Still to do:
+
 | Item | Priority | Size |
 |---|---|---|
-| `mpdf review`: show what needs judgement since the last signature, with each claim beside its test, and each literal, interpretation and citation | P1 | M |
 | `mpdf sign`: sign that record, the lock and the paper's hashes with the author's SSH or GPG key | P1 | M |
 | Check signatures in the gate, against a list of authors | P1 | M |
 | Show the state in the paper: draft, or signed by whom | P1 | S |

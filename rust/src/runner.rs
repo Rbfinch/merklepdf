@@ -14,7 +14,7 @@ use std::time::Instant;
 
 use crate::action::Output;
 use crate::bibliography;
-use crate::config::{BIBLIOGRAPHY, Config, FILE, MANIFEST, Problem, Step};
+use crate::config::{BIBLIOGRAPHY, Config, FILE, MANIFEST, Paper, Problem, Step};
 use crate::contract;
 use crate::crate_;
 use crate::findings::{self, Finding};
@@ -26,6 +26,7 @@ use crate::manifest::{self, save};
 use crate::project::{CAS, DB, FINDINGS, Surroundings, report, typst_options};
 use crate::put::{self, Context, Failure, Isolation, Outcome, Request};
 use crate::references::snapshot_of;
+use crate::review::{self, REVIEW, Record};
 use crate::store::Store;
 
 pub(crate) const LOG: &str = "build/build.log";
@@ -43,6 +44,8 @@ usage: mpdf init FOLDER                   start a new paper in FOLDER
        mpdf watch [OPTION]...             show a draft of the paper and check it after every
                                           save (see mpdf watch -h)
        mpdf accept [OPTION]...            verify, then record what the paper now shows as its lock
+       mpdf review [--all]                verify, then list what only the author can judge:
+                                          what is new since the paper was signed, or --all
        mpdf list steps|published|metrics  show what mpdf.toml describes
        mpdf reproduce [STEP]...           build, then run every step twice more and compare
                                           the bytes
@@ -56,6 +59,7 @@ Run from the project's root, where mpdf.toml is.
   -j N               run N steps at once (default: the number of CPUs)
   --data [KEY=]FILE  use FILE for the dataset KEY (default: the first one)
   --claim-marks      put a tick after each claim in the paper
+  --all              review: list everything, not only what is new
   --no-build         crate: package what is there
   --version          show the version
 ";
@@ -66,6 +70,7 @@ struct Options {
     data: Vec<String>,
     claim_marks: bool,
     no_build: bool,
+    all: bool,
     words: Vec<String>,
 }
 
@@ -81,6 +86,7 @@ impl Options {
             };
             match arg.as_str() {
                 "--claim-marks" => options.claim_marks = true,
+                "--all" => options.all = true,
                 "--no-build" => options.no_build = true,
                 a if a == "--data" || a.starts_with("--data=") => {
                     options.data.push(value("--data")?);
@@ -97,7 +103,7 @@ impl Options {
     }
 }
 
-/// Run `build`, `verify`, `accept`, `list` or `crate`. Returns the exit code.
+/// Run `build`, `verify`, `accept`, `review`, `list` or `crate`. Returns the exit code.
 pub fn main(command: &str, args: &[String]) -> u8 {
     if args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{USAGE}");
@@ -106,10 +112,14 @@ pub fn main(command: &str, args: &[String]) -> u8 {
     let result = Options::parse(args).and_then(|options| match command {
         "list" => list(&options),
         _ if options.no_build && command != "crate" => Err("--no-build is for crate".into()),
+        _ if options.all && command != "review" => Err("--all is for review".into()),
         "crate" => package(&options),
-        "verify" | "accept" if !options.words.is_empty() => Err(format!("{command} takes no PATH")),
+        "verify" | "accept" | "review" if !options.words.is_empty() => {
+            Err(format!("{command} takes no PATH"))
+        }
         "verify" => start(Goal::Verify, &options, None),
         "accept" => start(Goal::Accept, &options, None),
+        "review" => start(Goal::Review, &options, None),
         _ => start(Goal::Build, &options, None),
     });
     result.unwrap_or_else(|message| {
@@ -218,13 +228,15 @@ enum Goal {
     Verify,
     /// Verify, and make what the paper shows its results lock.
     Accept,
+    /// Verify, and list what only the author can judge.
+    Review,
     /// Everything but the paper: what a draft shows (see `watch`).
     Draft,
 }
 
 impl Goal {
     fn checks(self) -> bool {
-        matches!(self, Self::Verify | Self::Accept)
+        matches!(self, Self::Verify | Self::Accept | Self::Review)
     }
 }
 
@@ -306,7 +318,7 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
     if let Some(message) = wrong {
         return Err(message);
     }
-    let (built, document, not_isolated, surroundings) = match ready {
+    let (built, paper, not_isolated, surroundings) = match ready {
         Ok((config, surroundings)) => {
             let jobs = options.jobs.unwrap_or_else(processors);
             let build = Build::new(&config, &surroundings, options.claim_marks, jobs, log);
@@ -326,7 +338,7 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
             };
             let open = config.steps.iter().filter(|step| !step.isolate);
             let open = open.map(|step| step.name.clone()).collect();
-            (built, config.paper.source, open, Some(surroundings))
+            (built, config.paper, open, Some(surroundings))
         }
         Err(problems) => {
             let text = report(&problems);
@@ -336,7 +348,11 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
                 "mpdf: {} problem(s) in {FILE}; nothing was run",
                 problems.len()
             );
-            (false, "manuscript/paper.typ".into(), Vec::new(), None)
+            let paper = Paper {
+                source: "manuscript/paper.typ".into(),
+                ..Paper::default()
+            };
+            (false, paper, Vec::new(), None)
         }
     };
     if let Some(kept) = kept
@@ -349,7 +365,8 @@ fn start(goal: Goal, options: &Options, kept: Option<&Kept>) -> Result<u8, Strin
     }
     let environment = surroundings.map(|s| s.environment).unwrap_or_default();
     let made = Made {
-        document,
+        paper,
+        all: options.all,
         claim_marks: options.claim_marks,
         not_isolated,
     };
@@ -393,7 +410,9 @@ pub(crate) fn settings(
 
 /// What the gate needs to know about how a paper was made.
 struct Made {
-    document: String,
+    paper: Paper,
+    /// Review everything, not only what is new.
+    all: bool,
     claim_marks: bool,
     not_isolated: Vec<String>,
 }
@@ -405,10 +424,11 @@ fn gate(
     environment: Vec<(&'static str, PathBuf)>,
     goal: Goal,
 ) -> Result<bool, String> {
-    let mut settings = settings(&made.document, environment)?;
+    let mut settings = settings(&made.paper.source, environment)?;
     settings.findings = Some(FINDINGS.into());
     settings.claim_marks = made.claim_marks;
     settings.not_isolated = made.not_isolated;
+    settings.review = goal == Goal::Review;
     if goal == Goal::Accept {
         settings.lock = "update".into();
     }
@@ -428,6 +448,35 @@ fn gate(
     }
     save(REPORT.as_ref(), &json::pretty(&verdict.report))
         .map_err(|e| format!("could not write {REPORT}: {e}"))?;
+    if goal == Goal::Review {
+        let Some(found) = &verdict.review else {
+            eprintln!("review: fix the problems above first; there is nothing to review yet");
+            return Ok(false);
+        };
+        let manifest = fs::read(MANIFEST).map_err(|e| format!("could not read {MANIFEST}: {e}"))?;
+        let manifest: serde_json::Value = serde_json::from_slice(&manifest)
+            .map_err(|e| format!("could not read {MANIFEST}: {e}"))?;
+        let root = manifest["dag_root"].as_str().unwrap_or_default();
+        let record = Record::make(&made.paper, &settings.lock_file, root, found)?;
+        let signed = review::record_file(&made.paper.source);
+        let signed = fs::read_to_string(signed).ok();
+        let signed = signed.and_then(|text| Record::parse(&text));
+        let document = &made.paper.source;
+        print!(
+            "\n{}",
+            review::show(document, found, &record, signed.as_ref(), made.all)
+        );
+        if !verdict.ok {
+            let _ = fs::remove_file(REVIEW);
+            println!(
+                "\nThe results are not accepted yet: see the changes above. When you agree \
+                 with both, run mpdf accept."
+            );
+            return Ok(true);
+        }
+        save(REVIEW.as_ref(), &record.text())
+            .map_err(|e| format!("could not write {REVIEW}: {e}"))?;
+    }
     Ok(verdict.ok)
 }
 

@@ -8,6 +8,7 @@
 //! than hidden behind its neighbour.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 use serde_json::{Value, json};
 
@@ -36,7 +37,12 @@ pub struct Sentence {
     chapter: String,
     pub strict: bool,
     /// It holds text that only the layout knows.
-    unseen: bool,
+    pub unseen: bool,
+    /// What stands behind it, in the order of the text: the tests of its claims, what
+    /// it refers to (works, figures and other labels), and its literals.
+    pub tests: Vec<String>,
+    pub cites: Vec<String>,
+    pub literals: Vec<String>,
     /// A mark covers a part of it.
     partly_marked: bool,
 }
@@ -67,7 +73,10 @@ enum Piece {
 struct Cell {
     piece: Piece,
     mark: Option<Class>,
-    claimed: bool,
+    /// The tests of the claims around it.
+    claims: Rc<Vec<String>>,
+    /// The number of the literal it is a part of.
+    literal: Option<usize>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -263,7 +272,8 @@ fn paragraphs(blocks: &[Value]) -> (Vec<Paragraph>, Vec<String>, Vec<String>) {
     let (mut all, mut headings, mut figures) = (Vec::new(), Vec::new(), Vec::new());
     // A mark or a claim can hold several paragraphs.
     let mut marks: Vec<Class> = Vec::new();
-    let mut claims = 0;
+    let mut claims: Rc<Vec<String>> = Rc::default();
+    let (mut literals, mut literal) = (0, None);
     for block in blocks {
         let mut now = Paragraph {
             page: number(block, "page"),
@@ -277,12 +287,12 @@ fn paragraphs(blocks: &[Value]) -> (Vec<Paragraph>, Vec<String>, Vec<String>) {
             let (kind, value) = (token[0].as_str(), token[1].as_str());
             let value = value.unwrap_or_default();
             let mark = marks.last().copied();
-            let claimed = claims > 0;
             let mut add = |piece| {
                 now.cells.push(Cell {
                     piece,
                     mark,
-                    claimed,
+                    claims: claims.clone(),
+                    literal,
                 });
             };
             match kind.unwrap_or_default() {
@@ -304,7 +314,11 @@ fn paragraphs(blocks: &[Value]) -> (Vec<Paragraph>, Vec<String>, Vec<String>) {
                     all.push(tidy(words));
                 }
                 "item" => now.item = true,
-                "claim" => claims += 1,
+                "claim" => Rc::make_mut(&mut claims).push(value.into()),
+                "lit" => {
+                    literals += 1;
+                    literal = Some(literals);
+                }
                 "mark" if value == "interpretation" => marks.push(Class::Interpretation),
                 "mark" => marks.push(Class::Statement),
                 "note" => {
@@ -317,7 +331,8 @@ fn paragraphs(blocks: &[Value]) -> (Vec<Paragraph>, Vec<String>, Vec<String>) {
                     outer.push(std::mem::replace(&mut now, note));
                 }
                 "end" => match value {
-                    "claim" => claims -= 1,
+                    "claim" => _ = Rc::make_mut(&mut claims).pop(),
+                    "lit" => literal = None,
                     "mark" => _ = marks.pop(),
                     "note" => {
                         if let Some(text) = outer.pop() {
@@ -338,7 +353,8 @@ fn paragraphs(blocks: &[Value]) -> (Vec<Paragraph>, Vec<String>, Vec<String>) {
                     last.cells.push(Cell {
                         piece: Piece::Char(' ', false),
                         mark: paragraph.cells[0].mark,
-                        claimed: false,
+                        claims: Rc::default(),
+                        literal: None,
                     });
                     last.cells.extend(paragraph.cells);
                 }
@@ -440,12 +456,16 @@ fn classify(cells: &[Cell], anchors: &BTreeSet<&str>) -> Option<Sentence> {
     let (mut anchored, mut unseen) = (false, false);
     // Letters, and text nobody can see, under each mark.
     let (mut marked, mut open) = (BTreeSet::new(), false);
-    for Cell {
-        piece,
-        mark,
-        claimed,
-    } in cells
-    {
+    let (mut tests, mut cites): (Vec<String>, Vec<String>) = Default::default();
+    let mut literals: Vec<(usize, String)> = Vec::new();
+    for cell in cells {
+        let Cell { piece, mark, .. } = cell;
+        if let (Some(number), Piece::Char(c, _)) = (cell.literal, piece) {
+            match literals.last_mut().filter(|(last, _)| *last == number) {
+                Some((_, words)) => words.push(*c),
+                None => literals.push((number, c.to_string())),
+            }
+        }
         let counts = match piece {
             Piece::Char(c, _) => {
                 text.push(*c);
@@ -457,6 +477,9 @@ fn classify(cells: &[Cell], anchors: &BTreeSet<&str>) -> Option<Sentence> {
             }
             Piece::Reference(key) => {
                 anchored |= anchors.contains(key.as_str());
+                if !cites.contains(key) {
+                    cites.push(key.clone());
+                }
                 text += &format!("@{key}");
                 false
             }
@@ -471,7 +494,12 @@ fn classify(cells: &[Cell], anchors: &BTreeSet<&str>) -> Option<Sentence> {
             }
         };
         if counts {
-            anchored |= claimed;
+            for test in cell.claims.iter() {
+                anchored = true;
+                if !tests.contains(test) {
+                    tests.push(test.clone());
+                }
+            }
             match mark {
                 Some(mark) => _ = marked.insert(*mark),
                 None => open = true,
@@ -491,6 +519,9 @@ fn classify(cells: &[Cell], anchors: &BTreeSet<&str>) -> Option<Sentence> {
         class,
         unseen,
         partly_marked: open && !marked.is_empty(),
+        tests,
+        cites,
+        literals: literals.into_iter().map(|(_, words)| words).collect(),
         page: 0,
         section: String::new(),
         chapter: String::new(),

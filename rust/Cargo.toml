@@ -22,7 +22,7 @@ default = ["paper"]
 # is the store, `put` and the step runner: a much smaller and faster build.
 paper = [
     "dep:typst", "dep:typst-kit", "dep:typst-pdf", "dep:typst-html", "dep:typst-layout",
-    "dep:typst-syntax", "dep:typst-eval", "dep:serde", "dep:notify",
+    "dep:typst-syntax", "dep:typst-eval", "dep:notify",
     "dep:flate2", "dep:miniz_oxide", "dep:zlib-rs",
 ]
 
@@ -39,7 +39,6 @@ rusqlite = { version = "0.44", features = ["bundled", "backup"] }
 blake3 = "1.8"
 sha2 = "0.10"
 serde_json = "1"
-serde = { version = "1", features = ["derive"], optional = true }
 toml_edit = { version = "0.22", default-features = false, features = ["parse"] }
 
 # The compressor decides the exact bytes of the PDF. These are the versions in

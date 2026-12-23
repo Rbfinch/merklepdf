@@ -1457,7 +1457,6 @@ dependencies = [
  "miniz_oxide",
  "notify",
  "rusqlite",
- "serde",
  "serde_json",
  "sha2",
  "toml_edit",

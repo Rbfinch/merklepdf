@@ -47,6 +47,7 @@ mod estimates;
 mod prose;
 mod references;
 mod results;
+pub mod review;
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -61,6 +62,8 @@ use crate::put::place;
 use crate::store::Store;
 use evaluation::Evaluation;
 use report::{Finding, Report, Severity, Stop};
+pub(crate) use results::sha256;
+use review::Review;
 
 /// What to check, and how strictly.
 #[derive(Debug, Clone)]
@@ -79,6 +82,8 @@ pub struct Settings {
     pub project: bool,
     /// Steps that do not run in a folder of their own.
     pub not_isolated: Vec<String>,
+    /// Also list what only a person can judge.
+    pub review: bool,
     pub pdf: PathBuf,
     pub lock_file: PathBuf,
     pub snapshot: PathBuf,
@@ -147,6 +152,7 @@ impl Settings {
             claim_marks: false,
             project: false,
             not_isolated: Vec::new(),
+            review: false,
             pdf: place("MPDF_PDF", &format!("build/{stem}.pdf")),
             lock_file: place("MPDF_LOCK_FILE", &format!("{lock}.lock")),
             snapshot: place("MPDF_REFS_SNAP", "manuscript/references.json"),
@@ -226,6 +232,9 @@ pub struct Verdict {
     pub report: Value,
     /// One line that sums up a verified paper.
     pub summary: Option<String>,
+    /// What only a person can judge in it. Also there while its results are not
+    /// accepted, so that the author can read before accepting.
+    pub review: Option<Review>,
 }
 
 /// Where the document's facts come from.
@@ -305,7 +314,7 @@ fn command(args: &[String]) -> Result<bool, String> {
 /// Check the paper. Messages go to `out`.
 pub fn run(settings: &Settings, facts: Facts, out: &mut dyn Write) -> Verdict {
     let mut report = Report::new(out);
-    let summary = check(settings, facts, &mut report).unwrap_or(None);
+    let (summary, review) = check(settings, facts, &mut report).unwrap_or_default();
     if report.fails > 0 {
         let line = format!(
             "verify: {} problem(s) found in {}",
@@ -314,6 +323,7 @@ pub fn run(settings: &Settings, facts: Facts, out: &mut dyn Write) -> Verdict {
         report.say(&line);
     }
     let ok = report.fails == 0;
+    let readable = report.only_unaccepted();
     let mut json = report.json(&settings.document);
     let relaxed = settings.relaxed();
     if !relaxed.is_empty() {
@@ -329,10 +339,13 @@ pub fn run(settings: &Settings, facts: Facts, out: &mut dyn Write) -> Verdict {
         ok,
         report: json,
         summary: summary.filter(|_| ok),
+        review: review.filter(|_| readable),
     }
 }
 
-fn check(settings: &Settings, facts: Facts, report: &mut Report) -> Result<Option<String>, Stop> {
+type Outcome = (Option<String>, Option<Review>);
+
+fn check(settings: &Settings, facts: Facts, report: &mut Report) -> Result<Outcome, Stop> {
     // Findings of the build come first. When the paper's own compile step
     // failed, evaluating the document below gives a finding at the place of
     // the mistake, which is better than the step's raw error output.
@@ -444,7 +457,11 @@ fn check(settings: &Settings, facts: Facts, report: &mut Report) -> Result<Optio
         store,
         report,
     };
-    gate.checks(&evaluation).map(Some)
+    let line = gate.checks(&evaluation)?;
+    let review = settings
+        .review
+        .then(|| Review::read(&facts, prose::Coverage::read(&facts).as_ref()));
+    Ok((Some(line), review))
 }
 
 /// Everything the checks share.
