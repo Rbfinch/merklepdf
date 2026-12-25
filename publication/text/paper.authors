@@ -1,0 +1,8 @@
+# Who must sign this paper. Until each of them has run mpdf sign, it is a draft.
+# One line per author: an ID (one word, for the name of the signature's file), the
+# public key as in the .pub file, and the name to print. For example:
+#
+#   ada ssh-ed25519 AAAAC3Nza... Ada Lovelace
+#
+# Whoever can change this list decides who signs. Protect it, and never let an AI
+# agent edit it.

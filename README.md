@@ -13,6 +13,8 @@ daemons.
 
 [DESIGN.md](DESIGN.md) explains how it works, with a diagram.
 [ROADMAP.md](ROADMAP.md) lists the current limitations and what is planned.
+[publication/](publication/README.md) is for a paper about merklepdf itself, and is separate
+from the sample paper in `manuscript/`.
 
 **The name** honours Ralph Merkle, who invented the Merkle tree. merklepdf does not
 arrange its records in one, but draws on a similar idea: each step's hash covers the
