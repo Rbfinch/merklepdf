@@ -1,30 +1,43 @@
 # The paper about merklepdf
 
-This folder is for the paper that will be written about merklepdf, and for the
-references it cites.
+This folder is for the paper about merklepdf, which is made with merklepdf. It is a
+project of its own, with its own `mpdf.toml`, `build/` and store.
 
 It is **not** [`manuscript/`](../manuscript). That folder is part of merklepdf: it holds
-the sample paper that `mpdf` builds and the tests check. `mpdf`, the `Makefile` and the
-tests do not read anything in `publication/`, so nothing here can change them.
+the sample paper that the tests check. The two projects do not read each other's files.
+
+## Build it
+
+Run `mpdf` in this folder. `TOOLCHAIN` makes it use the pinned tools of the repository,
+if you [installed them](../README.md#pinned-toolchain-byte-identical-output-across-machines):
+
+```sh
+cd publication
+export TOOLCHAIN=../.toolchain
+mpdf watch      # write: shows a draft, and checks it after every save
+mpdf verify     # build the paper and check it: build/paper.pdf, build/paper.html
+mpdf accept     # record the results the paper now shows, once you have reviewed them
+```
+
+Until the first `mpdf accept`, `mpdf verify` fails with "no results lock".
 
 | Path | What it holds |
 |---|---|
-| `references/references.bib` | The references, in BibTeX. Typst, LaTeX and Pandoc can all read it |
-| `references/*.pdf` | Your own copies of the cited works. Git ignores them, because most may not be redistributed in a public repository |
+| `text/paper.typ` | The text: only headings so far |
+| `mpdf.toml` | The datasets, the steps and the paper. There are no datasets or steps yet |
+| `references/references.tsv` | The references, by DOI |
+| `references/references.json` | Their metadata from the DOI registry. `mpdf references` writes it |
+| `text/paper.authors` | Who must sign the paper, and their public keys |
+| `text/mpdf.typ`, `text/style.css` | The helpers and the layout: copies, so that work on merklepdf does not change the paper. Copy them again from `../manuscript/` to update |
+| `AGENTS.md` | The rules for an AI agent that helps to write, and how to add values, figures and steps |
+| `sources/` | Your own copies of the cited works, named after their key. Git ignores this folder, and `mpdf crate` leaves it out |
 
-Add the text of the paper to this folder, and its figures to `figures/`, once the journal
-and its format are chosen.
+## Add a reference
 
-## Adding a reference
+1. Add a line to `references/references.tsv`, with tabs between the columns: key, DOI,
+   family name of the first author, year, and some words of the title.
+2. Run `mpdf references`. It needs the network, for doi.org.
+3. Cite it in `text/paper.typ` with `@key`.
 
-1. Add an entry to `references/references.bib`. For a work with a DOI, take the entry
-   from the registry rather than typing it:
-
-   ```sh
-   curl -LH "Accept: application/x-bibtex" https://doi.org/10.1371/journal.pcbi.1003285
-   ```
-
-2. Name it by first author and year, such as `sandve2013`, with `a`, `b` and so on when
-   two would be the same.
-3. Put braces around words in the title that must keep their capitals: `{FAIR}`.
-4. If you keep a copy of the work, name it after the key: `references/sandve2013.pdf`.
+[Verified bibliography](../README.md#verified-bibliography) explains the checks, and what
+to do for a work without a DOI.

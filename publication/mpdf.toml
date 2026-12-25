@@ -1,0 +1,12 @@
+# The pipeline of the paper about merklepdf. It is a project of its own: run mpdf in
+# this folder. The mpdf.toml one folder up describes the sample paper instead.
+# AGENTS.md shows how to add a step, and ../rust/PORT.md describes every field.
+
+[paper]
+source = "text/paper.typ"
+inputs = ["text/mpdf.typ", "text/style.css"]
+references = "references/references.tsv"
+authors = "text/paper.authors"  # who must sign it: see mpdf sign -h
+
+# There are no datasets or steps yet. Each result in the paper needs one: a
+# [dataset.NAME] for the data, and a [step.NAME] for the table or figure made from it.

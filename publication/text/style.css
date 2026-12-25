@@ -1,0 +1,85 @@
+/* style.css: a lightweight academic stylesheet for the HTML5 output.
+   Inlined into paper.html by mpdf.typ, so the HTML is a single file. */
+
+:root {
+  --ink: #1d1d1f;
+  --muted: #5a5a5f;
+  --rule: #d9d9de;
+  --accent: #0072B2;   /* Okabe-Ito blue, as in the figures */
+  --badge-bg: #f3f4f6;
+}
+
+html { font-size: 17px; }
+
+body {
+  max-width: 44rem;
+  margin: 2.5rem auto 4rem;
+  padding: 0 1.25rem;
+  color: var(--ink);
+  background: #fff;
+  font-family: "Libertinus Serif", "Linux Libertine", Georgia, "Times New Roman", serif;
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 { line-height: 1.25; font-weight: 600; }
+h1 { font-size: 1.75rem; margin: 0 0 .4rem; text-align: center; }
+h2 { font-size: 1.3rem; margin-top: 2.2rem; border-bottom: 1px solid var(--rule); padding-bottom: .2rem; }
+h3 { font-size: 1.1rem; margin-top: 1.6rem; }
+
+p { margin: .7rem 0; text-align: justify; hyphens: auto; }
+a { color: var(--accent); }
+
+.prov-header { margin-bottom: 2rem; text-align: center; }
+.prov-header .byline { text-align: center; color: var(--muted); margin: .2rem 0; }
+.prov-preview { position: sticky; top: 0; z-index: 1; margin: 0 0 1rem; padding: .35rem .6rem;
+  text-align: center; font-weight: bold; color: #fff; background: #9E3A00; border-radius: 4px; }
+.prov-relaxed { margin: 0 0 1rem; padding: .35rem .6rem; text-align: center; font-weight: bold;
+  color: #9E3A00; background: #fff; border: 2px solid #9E3A00; border-radius: 4px; }
+.prov-signed { text-align: center; font-size: .9rem; margin: .2rem 0; }
+.prov-signed:not([data-state="signed"]) { color: #9E3A00; font-weight: bold; }
+.prov-signed .key { display: block; font-size: .78rem; font-weight: normal; color: var(--muted); }
+.prov-signed .key code { overflow-wrap: anywhere; }
+.prov-dag, .prov-lineage { text-align: center; font-size: .78rem; color: var(--muted); margin: .2rem 0; }
+.prov-lineage code { overflow-wrap: anywhere; }
+
+.abstract {
+  margin: 1.5rem 2rem 2rem;
+  font-size: .95rem;
+  border-left: 3px solid var(--rule);
+  padding-left: 1rem;
+}
+
+code, .prov-hash {
+  font-family: "DejaVu Sans Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: .78em;
+}
+
+.prov-hash {
+  background: var(--badge-bg);
+  color: var(--muted);
+  border-radius: 3px;
+  padding: .05em .35em;
+  white-space: nowrap;
+}
+
+.prov-metric {
+  border-bottom: 1px dotted var(--accent);
+  cursor: help;
+}
+
+.prov-mark { font-weight: bold; margin-left: .1em; cursor: help; }
+.prov-mark.holds { color: #009E73; }
+.prov-mark.fails { color: #D55E00; }
+
+figure { margin: 2rem 0; text-align: center; }
+figure img { max-width: 100%; height: auto; }
+figcaption { font-size: .92rem; color: var(--muted); margin-top: .5rem; text-align: left; }
+.prov-figure { display: block; }
+
+math[display="block"] { margin: 1rem 0; }
+
+@media print {
+  body { max-width: none; margin: 0; font-size: 11pt; }
+  .prov-metric { border-bottom: none; }
+}
