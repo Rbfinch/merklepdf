@@ -7,3 +7,5 @@
 /provenance.db-shm
 /.toolchain/
 /rust/target/
+# Copies of the works cited by the paper about merklepdf: most may not be redistributed
+/publication/references/*.pdf
